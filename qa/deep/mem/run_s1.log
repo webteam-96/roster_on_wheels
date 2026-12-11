@@ -1,0 +1,16 @@
+  PREVIEW SHAPE 200 {"items":[],"totalCount":0,"page":1,"pageSize":100,"totalPages":0,"memberCount":null,"honoraryCount":null}
+  STANDING 200 {"from":"2026-07-01","to":"2027-06-30","windowDays":14,"meetings":1,"counted":8,"credited":2,"clubPercent":25,"members":[{"memberId":2212,"memberName":"Aditya","counted":0,"present":0,"madeUp":0,"excused":0,"exempt":false,"percent":null,"rule85":false,"memberType":"active","inClubTotal":true},{"memb | me [{'memberId': 2223, 'memberName': 'QA TEST deep vone bcebbd ed', 'counted': 1, 'present': 0, 'madeUp': 0, 'excused': 0, 'exempt': False, 'percent': 0, 'rule85': False, 'memberType': 'active', 'inClubTotal': True}]
+PASS    DEEP-MEM-HON-01 {'honorary list': [], 'active list has A': True, 'honorary list has A': False, 'attendance standing row': {'me
+PASS    DEEP-MEM-HON-02 calls ['PUT /api/members/2223 204', 'PATCH /api/clubs/31753/members/2223/honorary-status 200']; 'Member Update
+PASS    DEEP-MEM-HON-03 box was ticked on reopen True; club link [{'h': '0', 'a': '1', 'd': '0', 'td': 'NULL', 'tr': 'NULL', 'trc': 'N
+  SRV board: 350-character non-member name => 400 {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"NonMemberName":["The field NonMembe
+  SRV board: letters in mobile => 200 {"id":4851} -> SAVED row 4851 (deleted again: 200)
+  SRV board: 45-digit mobile => 400 {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"NonMemberMobile":["The field NonMem
+  SRV sub-group: 350-character name => 400 {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"GroupName":["The field GroupName mu
+  SRV web link: 350-character title => 400 {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"Title":["The field Title must be a 
+  SRV web link: sort order as text => 400 {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"SortOrder":["The value 'abc' is not
+FAIL    DEEP-MEM-SRV-01 board: 350-character non-member name: 400 {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title"
+PASS    DEEP-MEM-SRV-02 sub-group: 350-character name: 400 {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One o
+PASS    DEEP-MEM-OLD-06 calls ['POST /api/members 201']; 'Member Created |  | The member has been added successfully. |  | OK'; member
+BID 2224
+TALLY {'hon': {'PASS': 3, 'FAIL': 0, 'BLOCKED': 0}, 'srv': {'PASS': 1, 'FAIL': 1, 'BLOCKED': 0}, 'mkb': {'PASS': 1, 'FAIL': 0, 'BLOCKED': 0}}

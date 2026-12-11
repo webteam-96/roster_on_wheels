@@ -1,0 +1,22 @@
+from common import *
+import json, re
+D = lambda p, sel="main": p.locator(sel).inner_text()
+with sync_playwright() as pw:
+    s = Session(pw, "district_admin"); p = s.page; main = p.locator("main")
+    s.close()
+    s = Session(pw, "club_admin"); p = s.page; main = p.locator("main")
+    s.go("/club-admin-dashboard/goal-setting"); p.wait_for_timeout(2500); t = main.locator("input[type=text], input:not([type])").nth(1); t.fill("99999999999999"); main.get_by_role("button", name="Save goals").click(); p.wait_for_timeout(3000); print("MSG", dismiss(s))
+    print("SQL 769", sql("select pk_id, NumericValue from goal_entries where pk_id=769"))
+    s.go("/club-admin-dashboard/goal-setting"); p.wait_for_timeout(2500); t = main.locator("input[type=text], input:not([type])").nth(1); print("shown", t.input_value(), "| tile", main.inner_text()[:260].replace("\n", " / ")); s.shot("goal-setting", "DEEP-DST-CGL-03")
+    t.fill(""); main.get_by_role("button", name="Save goals").click(); p.wait_for_timeout(3000); dismiss(s); print("SQL 769 after", sql("select pk_id, NumericValue from goal_entries where pk_id=769"))
+    s.close()
+    s = Session(pw, "super_admin"); p = s.page; main = p.locator("main")
+    s.go("/settings/global-search"); p.wait_for_timeout(1500); s.mark(); main.locator("input[type=search]").fill("Thane"); p.wait_for_timeout(3000)
+    print("GS", main.inner_text()[:700].replace("\n", " / ")); print("GS API", [a for a in s.api if "/api/" in a][-4:]); print("GS BTN", s.form_dump()["buttons"][:20])
+    s.go("/settings/global-member-search"); p.wait_for_timeout(1500); s.mark(); main.locator("input[type=text]").fill("QA_TEST_ Member"); main.get_by_role("button", name="Search").click(); p.wait_for_timeout(3500)
+    print("GMS", main.inner_text()[:900].replace("\n", " / ")); print("GMS API", [a for a in s.api if "/api/" in a][-4:]); print("GMS BTN", s.form_dump()["buttons"][:20])
+    s.go("/settings/district-governor"); p.wait_for_timeout(2000); main.get_by_role("button", name="Add District Governor").click(); p.wait_for_timeout(1500)
+    print("DG DLG", p.locator("[role=dialog]").last.inner_text()[:600].replace("\n", " / "))
+    print("DG CTRL", p.evaluate("() => [...document.querySelectorAll('[role=dialog] input, [role=dialog] button, [role=dialog] select, [role=dialog] textarea')].filter(e=>e.offsetWidth||e.type=='file').map(e => e.tagName+':'+(e.type||'')+':'+(e.getAttribute('role')||'')+':'+(e.placeholder||e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,40))"))
+    print("DG rows", sql("select * from district_governor order by 1 desc limit 2") if True else "")
+    s.close()

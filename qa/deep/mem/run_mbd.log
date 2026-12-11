@@ -1,0 +1,3 @@
+FAIL    DEEP-MEM-MBD-01 row menu for the club admin: none (the list is read-only for a club admin; only Super Admin gets Edit / Make A
+PASS    DEEP-MEM-MBD-02 row menu: ['Edit', 'Make Admin', 'Delete']; dialog: "Fully Remove Member |  | Removing QA TEST deep member abe
+TALLY {'PASS': 1, 'FAIL': 1, 'BLOCKED': 0}

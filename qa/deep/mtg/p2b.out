@@ -1,0 +1,27 @@
+PASS    DEEP-MTG-LST-01 rows 1; columns ['#', 'EVENT', 'DATE', 'MEMBERS', 'ANNS', 'ANNETS', 'VISITORS', 'ROTARIANS', 'DELEGATES', 'ACT
+PASS    DEEP-MTG-LST-02 rows 4; columns ['GROUP NAME', 'MEMBERS', '']; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-03 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-04 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-05 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-06 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-07 rows 9; columns ['Rank', 'Member', 'Meetings', 'Duties', 'Volunteering', 'Service hours', 'Awards', 'Points'];
+PASS    DEEP-MTG-LST-08 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-09 rows 1; columns ['SR', 'TITLE', 'STATUS', 'EVENT DATE', 'PUBLISH DATE', 'EXPIRY DATE', '']; sort: no sortable 
+PASS    DEEP-MTG-LST-10 rows 3; columns ['SR', 'DATE', 'MEETING TYPE', 'TYPE', 'ATTENDANCE', 'ATT %', 'EDIT', 'DELETE']; sort: no sort
+PASS    DEEP-MTG-LST-11 rows 2; columns ['SR', 'DATE', 'TITLE', 'TYPE', 'AREA OF FOCUS', 'COST', 'DIRECT BENF', 'EDIT', 'DELETE']; sor
+PASS    DEEP-MTG-LST-12 rows 6; columns ['S.NO.', 'MONTH', 'STATUS', 'ACTIONS']; sort: no sortable column header; paging: no pager sho
+PASS    DEEP-MTG-LST-13 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-14 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-15 rows 5; columns ['CLUB', 'HELD OF REQUIRED', 'STATUS', 'CLUB RULE']; sort: no sortable column header; paging: 
+PASS    DEEP-MTG-LST-16 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-17 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-18 rows 0; columns []; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-LST-19 rows 2; columns ['#', 'EVENT', 'DATE', 'MEMBERS', 'ANNS', 'ANNETS', 'VISITORS', 'ROTARIANS', 'DELEGATES', 'ACT
+PASS    DEEP-MTG-LST-20 rows 20; columns ['SR', 'DATE', 'TITLE', 'TYPE', 'AREA OF FOCUS', 'COST', 'DIRECT BENF', 'EDIT', 'DELETE']; so
+PASS    DEEP-MTG-LST-21 rows 20; columns ['SR', 'DATE', 'MEETING TYPE', 'TYPE', 'ATTENDANCE', 'ATT %', 'EDIT', 'DELETE']; sort: no sor
+PASS    DEEP-MTG-LST-22 rows 20; columns ['SR', 'TITLE', 'STATUS', 'EVENT DATE', 'PUBLISH DATE', 'EXPIRY DATE', '']; sort: no sortable
+PASS    DEEP-MTG-LST-23 rows 18; columns ['GROUP NAME', 'MEMBERS', '']; sort: no sortable column header; paging: no pager shown
+PASS    DEEP-MTG-EVQ-01 {'/events': {'landed': '/club-admin-dashboard/dashboard/overview?yearId=47', 'text': 'Ctrl L CLUB ROW Test Clu
+PASS    DEEP-MTG-EVQ-02 event links 0; QA / test-named ones []
+BLOCKED DEEP-MTG-EVQ-03 
+BLOCKED DEEP-MTG-EVQ-04 

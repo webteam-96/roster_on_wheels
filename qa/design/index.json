@@ -1,0 +1,191 @@
+{
+  "hld": "hld.md",
+  "lldCommon": "lld-common.md",
+  "sections": [
+    {
+      "file": "hld.md",
+      "anchor": "1-purpose-and-users",
+      "title": "1 Purpose and users"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "2-system-context-diagram",
+      "title": "2 System context diagram"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "3-container-diagram",
+      "title": "3 Container diagram"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "4-tenancy-model",
+      "title": "4 Tenancy model"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "5-identity-and-access",
+      "title": "5 Identity and access"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "6-data-architecture",
+      "title": "6 Data architecture"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "7-integrations",
+      "title": "7 Integrations"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "8-background-processing",
+      "title": "8 Background processing"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "9-notifications",
+      "title": "9 Notifications"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "10-payments",
+      "title": "10 Payments"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "11-subscriptions-and-module-switches",
+      "title": "11 Subscriptions and module switches"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "12-localization",
+      "title": "12 Localization"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "13-deployment-view",
+      "title": "13 Deployment view"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "14-cross-cutting-concerns",
+      "title": "14 Cross-cutting concerns"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "15-known-limits-and-risks",
+      "title": "15 Known limits and risks"
+    },
+    {
+      "file": "hld.md",
+      "anchor": "16-design-decisions-and-why",
+      "title": "16 Design decisions and why"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "api-request-pipeline",
+      "title": "API request pipeline"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "authentication-and-jwt",
+      "title": "Authentication and JWT"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "tenant-guard-and-scope-helpers",
+      "title": "Tenant guard and scope helpers"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "controller-service-and-dapper-pattern",
+      "title": "Controller, service and Dapper pattern"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "validation-and-error-envelope",
+      "title": "Validation and error envelope"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "pagination",
+      "title": "Pagination"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "file-upload-and-serving",
+      "title": "File upload and serving"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "export-to-excel-csv-and-pdf",
+      "title": "Export to Excel, CSV and PDF"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "email-pipeline-and-email_log",
+      "title": "Email pipeline and email_log"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "push-pipeline",
+      "title": "Push pipeline"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "audit-logging",
+      "title": "Audit logging"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "feature-flags-and-menu-switches",
+      "title": "Feature flags and menu switches"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "subscription-gate",
+      "title": "Subscription gate"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "localization-service",
+      "title": "Localization service"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "admin-api-client",
+      "title": "Admin API client"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "authcontext-and-scope-selection",
+      "title": "AuthContext and scope selection"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "protectedroute-and-page-guards",
+      "title": "ProtectedRoute and page guards"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "shared-table-and-form-components",
+      "title": "Shared table and form components"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "background-service-base-pattern",
+      "title": "Background service base pattern"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "worker-program-pattern",
+      "title": "Worker program pattern"
+    },
+    {
+      "file": "lld-common.md",
+      "anchor": "database-conventions",
+      "title": "Database conventions"
+    }
+  ]
+}

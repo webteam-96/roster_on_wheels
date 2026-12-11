@@ -1,0 +1,22 @@
+PASS    DEEP-MEM-LST-01 Save disabled when empty: False; message 'Error |  | Please enter a tag name. |  | OK'; writes none; name kept
+PASS    DEEP-MEM-LST-02 calls ['POST /api/clubs/31753/tags 200', 'POST /api/clubs/31753/smart-lists/preview 200']; message 'Done |  | 
+PASS    DEEP-MEM-LST-03 message 'Error |  | A tag with this name already exists. |  | OK'; tags with this name: 1
+PASS    DEEP-MEM-LST-04 saved [{'id': '12', 'name': 'QA_TEST_ <img src=x onerror=alert(1)> 021411'}]; shown as text True; left after d
+PASS    DEEP-MEM-LST-05 dialog showed 'QA_TEST_ deep tag 021411'; calls ['PUT /api/clubs/31753/tags/11 200', 'POST /api/clubs/31753/sm
+PASS    DEEP-MEM-LST-06 empty: Save disabled False, message 'Error |  | Please enter a field name. |  | OK'; name kept 100; Choice wit
+PASS    DEEP-MEM-LST-07 db [{'id': '7', 'label': 'QA_TEST_ deep choice 021411', 'field_type': 'choice', 'options_json': '["QA Red","QA
+PASS    DEEP-MEM-LST-08 type locked on edit: True; calls ['PUT /api/clubs/31753/profile-fields/8 200', 'POST /api/clubs/31753/smart-li
+PASS    DEEP-MEM-LST-09 dialog: QA TEST deep member abedfg edited |  | Tags |  | Family Member | QA_TEST_ deep tag 021411 ed |  | Prof
+PASS    DEEP-MEM-LST-10 dialog showed 'QA_TEST_ value <img src=x onerror=alert(1)>'; 1500 chars kept 1000; now [{"value":"QA_TEST_ val
+PASS    DEEP-MEM-LST-11 rows before 10; after 1: ['QT\nQA TEST deep member abedfg edited\nqa+deep+mem+0']; calls POST /api/clubs/31753
+PASS    DEEP-MEM-LST-12 conditions offered ['is', 'has an answer', 'has no answer']; values offered ['QA Red', 'QA Green', '<img src=x
+PASS    DEEP-MEM-LST-13 Save disabled when empty True; name kept 100; calls ['POST /api/clubs/31753/smart-lists 200', 'POST /api/clubs
+PASS    DEEP-MEM-LST-14 screen rows ['QT\nQA TEST deep member abedfg edited\nqa+deep+mem+0']; API 200 {"items":[{"memberId":2221,"name
+PASS    DEEP-MEM-LST-15 smartlist-QA_TEST_ deep list 021411.csv: [['Name', 'Email', 'Mobile', 'Joined', 'Member type', 'Tags', 'QA_TES
+PASS    DEEP-MEM-LST-16 dialog "Email this list |  | A mass email draft addressed to the list's current members is ready. Write the me
+FAIL    DEEP-MEM-LST-17 calls ['PUT /api/clubs/31753/smart-lists/5 200', 'POST /api/clubs/31753/smart-lists/preview 200', 'POST /api/c
+PASS    DEEP-MEM-LST-18 answers {k: v[0] for k, v in calls.items()} -> not refused: none; {'tags list': 403, 'tag create': 403, 'tag d
+PASS    DEEP-MEM-LST-19 sideways overflow 0px
+PASS    DEEP-MEM-LST-20 confirm 'Delete list\n\nDelete the list QA_TEST_ deep list 021411? Members are not changed.\n\nCancel\nDelete'
+PASS    DEEP-MEM-LST-21 confirm texts ['Delete tag\n\nDelete QA_TEST_ deep tag 021411 ed? It is removed from every member and contact.
+TALLY {'PASS': 20, 'FAIL': 1, 'BLOCKED': 0}

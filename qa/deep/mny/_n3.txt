@@ -1,0 +1,55 @@
+JOURNAL first: [{'id': 20, 'entryDate': '2026-12-11T00:00:00', 'memo': 'QA_TEST_ deep acct reversal of invoice receipt entry 18', 'sourceType': None, 'sourceId': None, 'reversesEntryId': 18, 'reversedByEntryId': None, 'createdAt': '2026-12-11T06:20:49Z', 'createdByName': 'Club Tester', 'total': 20.25, 'lines': [{'accountId': 37, 'code': '1000', 'name': 'Bank account', 'debit': 0, 'credit': 20.25, 'description': 
+VOUCHER: 400 
+FAIL    DEEP-MNY-MEA-20 HTTP 400 72 bytes; journal row {'id': 20, 'entryDate': '2026-12-11T00:00:00', 'memo': 'QA_TEST_ deep acct reve
+PAYEES: 404 
+BILL: (200, {'invoicesCreated': 1, 'invoicesUpdated': 0, 'chargesBilled': 1, 'invoiceNos': ['INV-00005']})
+MEMBER after login: /admin/login | token: False | English | Sign In | Email | Password | Remember Me | Forgot Password? | Invalid credentials. Please try again. | Sign In | Email me a sign-in link instead | Club executive without a password? Sign in with an email code
+FAIL    DEEP-MNY-MEM-01 lands on /admin/login; session token stored: False; page: English | Sign In | Email | Password | Remember Me |
+BLOCKED DEEP-MNY-MEM-02 No session after sign-in: English | Sign In | Email | Password | Remember Me | Forgot Password? | Invalid cred
+{'PASS': 0, 'FAIL': 1, 'BLOCKED': 1}
+void: 200
+clear meal sheet: 200 | charges left: 0 | invoice status: void | meeting: {'attendanceId': 741, 'eventName': 'meeting attendance_1', 'eventDate': '2026-11-19', 'meetingPrice': 12.5}
+PASS    DEEP-MNY-PHN-01 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Wallet & Credits | Email balanc
+PASS    DEEP-MNY-PHN-02 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Email Settings | Subscription |
+PASS    DEEP-MNY-PHN-03 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Your club website is active | G
+PASS    DEEP-MNY-PHN-04 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Payment accounts | Connect an a
+PASS    DEEP-MNY-PHN-05 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Payment Links | Manage in full 
+PASS    DEEP-MNY-PHN-06 page width 390 vs screen 390; elements past the edge outside a scroll box: []; The Rotary Foundation | Foundat
+PASS    DEEP-MNY-PHN-07 page width 390 vs screen 390; elements past the edge outside a scroll box: []; The Rotary Foundation | Foundat
+PASS    DEEP-MNY-PHN-08 page width 390 vs screen 390; elements past the edge outside a scroll box: []; The Rotary Foundation | Foundat
+PASS    DEEP-MNY-PHN-09 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Total Links | 0 | All payment l
+PASS    DEEP-MNY-PHN-10 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Club Dues | Total Amount | ₹0 |
+PASS    DEEP-MNY-PHN-11 page width 390 vs screen 390; elements past the edge outside a scroll box: []; District Dues | Members billed 
+ONLINE: Wallet | Offline | Online | Online: wallet, top-up links and purchase reports | Close | Club Wallet | District Wallet | Reports | Default website price | New | $14,999.00 | Renewal | $10,999.00 | Totals include 0% tax. | Edit default | Links for any club | Club website | Email credits | Clubs in this list | Pick a district, search, or set an expiry filter. The split between new and renewal clubs shows here. | Rotary year | 2026-27 (current) | 2026-27 (current) | 2027-28 | 2025-26 | 2024-25 | 2023-24 | 2022-23 | 2021-22 | 2020-21 | 2019-20 | 2018-19 | 2017-18 | 2016-17 | 2015-16 | 2014-15 | 2013-14 | 2012-13 | 2011-12 | 2010-11 | 2009-10 | 2008-09 | 2007-08 | 2006-07 | 2005-06 | 2004-05 | 2003-04 | 2002-03 | 2001-02 | 2000-01 | 1999-00 | 1998-99 | 1997-98 | 1996-97 | 1995-96 | 1994-95 | 1993-94 | 1992-93 | 1991-92 | 1990-91 | 1989-90 | 1988-89 | 1987-88 | 1986-87 | 1985-86 | 1984-85 | 1983-84 | 1982-83 | 1981-82 | 1980-81 | District | All (search required) | Expiring in (days) | Expiry from | Expiry to | Search club | Load clubs | Check balance | Set price for district | Send reminders (0) | No clubs listed yet | Pick a district, search for a club, or set an expiring within filter. 
+BTNS: ['Offline', 'Online', 'Close', 'Club Wallet', 'District Wallet', 'Reports', 'Edit default', 'Club website', 'Email credits', '2026-27 (current)', 'All (search required)', 'Open calendar', 'Open calendar', 'Clear search', 'Load clubs', 'Check balance', 'Set price for district', 'Send reminders (0)', 'Offline + Online', 'All types', 'All districts', 'District + all clubs', 'Open calendar', 'Open calendar', 'Load', 'Download']
+PASS    DEEP-MNY-ONL-01 Wallet | Offline | Online | Online: wallet, top-up links and purchase reports | Close | Club Wallet | District
+EDIT DEFAULT: Default pricing: system-wide | These prices apply to every club that has no district- or club-specific override. Saving requires an OTP sent to the authorised approver. | New amount in USD (excl. tax) | Renewal amount in USD (excl. tax) | Tax % | New total payable | $14,999.00 | Renewal total payable | $10,999.00 | OTP | Send OTP | Click “Send OTP”: a code goes to the authorised approver to confirm the change. | Cancel | Verify & Save | Close
+INPUTS: [{"tag": "input", "type": "number", "name": "", "ph": "", "label": "New amount in USD (excl. tax)", "val": "14999", "min": "0", "max": "", "maxlen": null, "opts": null}, {"tag": "input", "type": "number", "name": "", "ph": "", "label": "Renewal amount in USD (excl. tax)", "val": "10999", "min": "0", "max": "", "maxlen": null, "opts": null}, {"tag": "input", "type": "number", "name": "", "ph": "", "label": "Tax %", "val": "0", "min": "0", "max": "100", "maxlen": null, "opts": null}, {"tag": "input", "type": "text", "name": "", "ph": "6-digit code", "label": "OTP", "val": "", "min": "", "max": "", "maxlen": null, "opts": null}]
+FAIL    DEEP-MNY-ONL-02 form opened with ['14999', '10999', '0', '']; Save disabled with -5: None; form text ...d OTP | Click “Send OT
+BLOCKED DEEP-MNY-ONL-03 Not saved, no link created.
+DISTRICT WALLET: Wallet | Offline | Online | Online: wallet, top-up links and purchase reports | Close | Club Wallet | District Wallet | Reports | Refresh | 5 districts | DISTRICT	EMAIL BALANCE	PAY LINK | District 2451	0 | District 3220	0 | District 3292	0 | District 3461	0 | District 9101	0 | Where the credits sit | No district holds email credits yet. Share a pay link to let a district top up. | Link for any district | Copy email credits link | All email credits | Source | Offline + Online | Offline + Online | Offline | Online | Type | All types | All types | Email | District | All districts | Club | District + all clubs | District + all clubs | District level only | From | To | Search | Load | Download | 
+PASS    DEEP-MNY-ONL-04 District Wallet | Reports | Refresh | 5 districts | DISTRICT	EMAIL BALANCE	PAY LINK | District 2451	0 | Distri
+REPORTS: Wallet | Offline | Online | Online: wallet, top-up links and purchase reports | Close | Club Wallet | District Wallet | Reports | Report | Club Website Purchases | Club Website Purchases | Email Credit Purchases (Club) | Email Credit Purchases (District) | From | 12 September 2026 | To | District | All districts | Club name | Download report | Load | Settlement | $14,999.00 | purchased in total | Settled (0) | $0.00 | 0% | Pending (1) | $14,999.00 | 100% | In this report | Purchases | 1 | Settled | $0.00 | SR NO	DISTRICT NO	CLUB	PURCHASE DATE	AMOUNT	SETTLEMENT AMT	SETTLEMENT DATE	TRANSACTION ID	PRESIDENT	SECRETARY	SETTLES IN	START	END | 1	5656	ROW Test Club	Nov 04, 2026	$14,999.00	–	Pending	
+PASS    DEEP-MNY-ONL-05 Reports | Report | Club Website Purchases | Club Website Purchases | Email Credit Purchases (Club) | Email Cre
+PASS    DEEP-MNY-PHN-12 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Wallet | Offline | Online | All
+PASS    DEEP-MNY-PHN-13 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Wallet | Offline | Online | Onl
+PASS    DEEP-MNY-PHN-14 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Wallet | Offline | Online | Off
+PASS    DEEP-MNY-PHN-15 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Payments and dues | Event Payme
+PASS    DEEP-MNY-PHN-16 page width 390 vs screen 390; elements past the edge outside a scroll box: []; Payment links | Create Payment 
+FAIL    DEEP-MNY-PHN-17 page width 1125 vs screen 390; elements past the edge outside a scroll box: ['NAV.absolute -start-px -top-px r
+FAIL    DEEP-MNY-PHN-18 page width 1299 vs screen 390; elements past the edge outside a scroll box: ['NAV.absolute -start-px -top-px r
+FAIL    DEEP-MNY-PHN-19 page width 1125 vs screen 390; elements past the edge outside a scroll box: ['NAV.absolute -start-px -top-px r
+FAIL    DEEP-MNY-PHN-20 page width 1299 vs screen 390; elements past the edge outside a scroll box: ['NAV.absolute -start-px -top-px r
+FAIL    DEEP-MNY-PHN-21 page width 420 vs screen 390; elements past the edge outside a scroll box: ['NAV.absolute -start-px -top-px ro
+FAIL    DEEP-MNY-PHN-22 page width 420 vs screen 390; elements past the edge outside a scroll box: ['NAV.absolute -start-px -top-px ro
+PASS    DEEP-MNY-RCK-01 +----+--------+--------------+-----------+ | id | a | cc | nopurpose | +----+--------+--------------+---------
+PASS    DEEP-MNY-RCK-02 +----+-------+-----------+ | id | r | nopurpose | +----+-------+-----------+ | 11 | -5.00 | 0 | | 12 | 1.01 | 
+CLUBS OF PLAN 15: 200 [{'clubDuesClubId': 34, 'fkClubId': 31766, 'clubName': 'QA_TEST_ Club A', 'isSyncedFromRotaryOrg': False, 'perMemberRate': 12.5, 'onlinePerMemberRate': 12.5, 'offlinePerMemberRate': 12.5, 'memberCount': 3, 'paidCount': 0, 'unpaidCount': 3, 'amountPaid': 0, 'onlineAmount': 37.5, 'onlinePaid': 0, 'onlineAccountBreakdown': [], 'offlineAmount': 37.5, 'offlinePaid': 0, 'offlineAccountBreakdown': [], 't
+PASS    DEEP-MNY-RCK-03 HTTP 404 {'message': 'Club not found in this campaign.'}; put back HTTP 404
+FAIL    DEEP-MNY-RCK-04 HTTP 500 {'message': 'Something went wrong. Please try again.', 'type': 'ServerError'}
+FAIL    DEEP-MNY-RCK-05 HTTP 404; payee names []; duplicates []
+{'PASS': 0, 'FAIL': 1, 'BLOCKED': 0}
+{'PASS': 11, 'FAIL': 0, 'BLOCKED': 0}
+{'PASS': 3, 'FAIL': 1, 'BLOCKED': 1}
+{'PASS': 5, 'FAIL': 6, 'BLOCKED': 0}
+{'PASS': 3, 'FAIL': 2, 'BLOCKED': 0}

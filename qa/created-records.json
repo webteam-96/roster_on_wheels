@@ -1,0 +1,2826 @@
+[
+ {
+  "kind": "district_master",
+  "id": 484,
+  "name": "QA_TEST_9901",
+  "how": "Super Admin UI /districts/new",
+  "cleanup": "soft delete: UPDATE district_master SET isdeleted=1 WHERE pk_district_id=484 (or Delete in /districts)",
+  "at": "2026-12-10 15:46:54"
+ },
+ {
+  "kind": "club_master",
+  "id": 31766,
+  "name": "QA_TEST_ Club A",
+  "how": "Super Admin API POST /api/Clubs (same call as /clubs/new)",
+  "cleanup": "Delete in /clubs or UPDATE club_master SET isdeleted=1",
+  "at": "2026-12-10 15:47:21"
+ },
+ {
+  "kind": "club_master",
+  "id": 31767,
+  "name": "QA_TEST_ Club B",
+  "how": "Super Admin API POST /api/Clubs (same call as /clubs/new)",
+  "cleanup": "Delete in /clubs or UPDATE club_master SET isdeleted=1",
+  "at": "2026-12-10 15:47:22"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": 2215,
+  "name": "QA_TEST_ District Admin Two",
+  "how": "Super Admin API POST /api/Members (same call as /members/new); password set by direct SQL on member_credentials because the temporary password is only emailed",
+  "cleanup": "Delete member in UI or UPDATE member_master_profile SET isdeleted=1; DELETE FROM member_credentials WHERE fk_member_master_profile_id=<id>",
+  "at": "2026-12-10 15:47:39"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": 2216,
+  "name": "QA_TEST_ Club Admin Two",
+  "how": "Super Admin API POST /api/Members (same call as /members/new); password set by direct SQL on member_credentials because the temporary password is only emailed",
+  "cleanup": "Delete member in UI or UPDATE member_master_profile SET isdeleted=1; DELETE FROM member_credentials WHERE fk_member_master_profile_id=<id>",
+  "at": "2026-12-10 15:47:40"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": 2217,
+  "name": "QA_TEST_ AG Two",
+  "how": "Super Admin API POST /api/Members (same call as /members/new); password set by direct SQL on member_credentials because the temporary password is only emailed",
+  "cleanup": "Delete member in UI or UPDATE member_master_profile SET isdeleted=1; DELETE FROM member_credentials WHERE fk_member_master_profile_id=<id>",
+  "at": "2026-12-10 15:47:41"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": 2218,
+  "name": "QA_TEST_ AG One",
+  "how": "Super Admin API POST /api/Members (same call as /members/new); password set by direct SQL on member_credentials because the temporary password is only emailed",
+  "cleanup": "Delete member in UI or UPDATE member_master_profile SET isdeleted=1; DELETE FROM member_credentials WHERE fk_member_master_profile_id=<id>",
+  "at": "2026-12-10 15:47:42"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": 2219,
+  "name": "QA_TEST_ Member One",
+  "how": "Super Admin API POST /api/Members (same call as /members/new); password set by direct SQL on member_credentials because the temporary password is only emailed",
+  "cleanup": "Delete member in UI or UPDATE member_master_profile SET isdeleted=1; DELETE FROM member_credentials WHERE fk_member_master_profile_id=<id>",
+  "at": "2026-12-10 15:47:43"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": 2220,
+  "name": "QA_TEST_ Member Two",
+  "how": "Super Admin API POST /api/Members (same call as /members/new); password set by direct SQL on member_credentials because the temporary password is only emailed",
+  "cleanup": "Delete member in UI or UPDATE member_master_profile SET isdeleted=1; DELETE FROM member_credentials WHERE fk_member_master_profile_id=<id>",
+  "at": "2026-12-10 15:47:45"
+ },
+ {
+  "kind": "club_master",
+  "id": 31768,
+  "name": "QA_TEST_ Club C",
+  "how": "Super Admin API POST /api/Clubs, in district 5656 (id 1), for the QA AG",
+  "cleanup": "Delete in /clubs or soft delete",
+  "at": "2026-12-10 15:48:29"
+ },
+ {
+  "kind": "district_ag",
+  "id": "member 2217 / district 484 + member 2218 / district 1",
+  "name": "QA_TEST_ AG assignments",
+  "how": "Super Admin API POST /api/districts/{id}/ag",
+  "cleanup": "UPDATE district_ag SET isdeleted=1 WHERE fk_member_id IN (2217,2218)",
+  "at": "2026-12-10 15:48:32"
+ },
+ {
+  "kind": "member_roles",
+  "id": "members 2215 (district admin 484), 2216 (club admin 31766)",
+  "name": "QA_TEST_ role grants",
+  "how": "Super Admin API assign-admin / assign-role",
+  "cleanup": "remove role in UI or delete member_roles rows for those members",
+  "at": "2026-12-10 15:48:32"
+ },
+ {
+  "kind": "upcoming event",
+  "id": 2959,
+  "name": "QA_TEST_ XSS probe event",
+  "how": "QA club admin API",
+  "cleanup": "deleted in the same test (HTTP 200)",
+  "at": "2026-12-10 15:57:21"
+ },
+ {
+  "kind": "upcoming event (ROW Test Club)",
+  "id": 2960,
+  "name": "QA_TEST_ XSS probe event",
+  "how": "club admin API",
+  "cleanup": "deleted in the same test (HTTP 200)",
+  "at": "2026-12-10 15:57:52"
+ },
+ {
+  "kind": "uploaded file (no DB row)",
+  "id": "QA_TEST_poc_6d0b784610122026102723AM.xht",
+  "name": "QA_TEST_ upload probe",
+  "how": "QA district admin API upload to district 484",
+  "cleanup": "delete on the server: api/wwwroot/Documents/documentsafe/Group484/QA_TEST_poc_6d0b784610122026102723AM.xht (no API deletes an unattached upload)",
+  "at": "2026-12-10 15:58:36"
+ },
+ {
+  "kind": "uploaded file (no DB row)",
+  "id": "QA_TEST_poc_978d093010122026102725AM.svg",
+  "name": "QA_TEST_ upload probe",
+  "how": "QA district admin API upload to district 484",
+  "cleanup": "delete on the server: api/wwwroot/Documents/documentsafe/Group484/QA_TEST_poc_978d093010122026102725AM.svg (no API deletes an unattached upload)",
+  "at": "2026-12-10 15:58:36"
+ },
+ {
+  "kind": "uploaded file (no DB row)",
+  "id": "QA_TEST_ok_ead9504710122026102727AM.pdf",
+  "name": "QA_TEST_ upload probe",
+  "how": "QA district admin API upload to district 484",
+  "cleanup": "delete on the server: api/wwwroot/Documents/documentsafe/Group484/QA_TEST_ok_ead9504710122026102727AM.pdf (no API deletes an unattached upload)",
+  "at": "2026-12-10 15:58:36"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA 162916 dates",
+  "how": "crud_comm.py club_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:29:41"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA 162916",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:29:48"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/clubs/31753/upcoming-events 200",
+  "name": "QA_TEST_ upcom CA 162916",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:30:47"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA 163325 dates",
+  "how": "crud_comm.py club_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:33:58"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA 163325",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:34:05"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/clubs/31753/upcoming-events 200",
+  "name": "QA_TEST_ upcom CA 163325",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:35:40"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA 163704 dates",
+  "how": "crud_comm.py club_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:37:31"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA 163704",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:37:38"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/clubs/31753/upcoming-events 200",
+  "name": "QA_TEST_ upcom CA 163704",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:38:33"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/1/announcements 200",
+  "name": "QA_TEST_ annou TC 163858 dates",
+  "how": "crud_comm.py club_tcv case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:39:39"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/clubs/1/upcoming-events 200",
+  "name": "QA_TEST_ upcom TC 163858",
+  "how": "crud_comm.py club_tcv",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:40:40"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/1/announcements 200",
+  "name": "QA_TEST_ annou TC 164231 dates",
+  "how": "crud_comm.py club_tcv case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:43:08"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/1/announcements 200",
+  "name": "QA_TEST_ annou TC 164231",
+  "how": "crud_comm.py club_tcv",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:43:14"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/clubs/1/upcoming-events 200",
+  "name": "QA_TEST_ upcom TC 164231",
+  "how": "crud_comm.py club_tcv",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:44:12"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA 164438 dates",
+  "how": "crud_comm.py club_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:45:06"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA 164438",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:45:15"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/clubs/31753/upcoming-events 200",
+  "name": "QA_TEST_ upcom CA 164438",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:46:12"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/1/announcements 200",
+  "name": "QA_TEST_ annou TC dates",
+  "how": "crud_comm.py club_tcv case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:47:56"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/1/announcements 200",
+  "name": "QA_TEST_ annou TC 164720",
+  "how": "crud_comm.py club_tcv",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:48:04"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/clubs/1/upcoming-events 200",
+  "name": "QA_TEST_ upcom TC 164720",
+  "how": "crud_comm.py club_tcv",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:48:55"
+ },
+ {
+  "kind": "newsletters",
+  "id": "POST /api/clubs/1/newsletters 200",
+  "name": "QA_TEST_ newsl TC 164720",
+  "how": "crud_comm.py club_tcv",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:49:40"
+ },
+ {
+  "kind": "documents",
+  "id": "POST /api/clubs/1/documents/upload 200; POST /api/clubs/1/documents 200",
+  "name": "QA_TEST_ docum TC dates",
+  "how": "crud_comm.py club_tcv case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:50:24"
+ },
+ {
+  "kind": "documents",
+  "id": "POST /api/clubs/1/documents 200",
+  "name": "QA_TEST_ docum TC 164720",
+  "how": "crud_comm.py club_tcv",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:50:34"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA dates",
+  "how": "crud_comm.py club_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:51:37"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/clubs/31753/announcements 200",
+  "name": "QA_TEST_ annou CA 165106",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:51:46"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/clubs/31753/upcoming-events 200",
+  "name": "QA_TEST_ upcom CA 165106",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:52:48"
+ },
+ {
+  "kind": "newsletters",
+  "id": "POST /api/clubs/31753/newsletters 200",
+  "name": "QA_TEST_ newsl CA 165106",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:53:37"
+ },
+ {
+  "kind": "documents",
+  "id": "POST /api/clubs/31753/documents/upload 200; POST /api/clubs/31753/documents 200",
+  "name": "QA_TEST_ docum CA dates",
+  "how": "crud_comm.py club_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:54:37"
+ },
+ {
+  "kind": "documents",
+  "id": "POST /api/clubs/31753/documents 200",
+  "name": "QA_TEST_ docum CA 165106",
+  "how": "crud_comm.py club_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:54:50"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/districts/1/announcements 200",
+  "name": "QA_TEST_ annou DA dates",
+  "how": "crud_comm.py district_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 16:56:12"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/districts/1/announcements 200",
+  "name": "QA_TEST_ annou DA 165540",
+  "how": "crud_comm.py district_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:56:19"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/districts/1/upcoming-events 200",
+  "name": "QA_TEST_ upcom DA 165540",
+  "how": "crud_comm.py district_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:57:29"
+ },
+ {
+  "kind": "newsletters",
+  "id": "POST /api/districts/1/newsletters 200",
+  "name": "QA_TEST_ newsl DA 165540",
+  "how": "crud_comm.py district_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 16:59:06"
+ },
+ {
+  "kind": "documents",
+  "id": "POST /api/districts/1/documents/upload 200; POST /api/districts/1/documents 200",
+  "name": "QA_TEST_ docum DA dates",
+  "how": "crud_comm.py district_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 17:00:43"
+ },
+ {
+  "kind": "documents",
+  "id": "POST /api/districts/1/documents 200",
+  "name": "QA_TEST_ docum DA 165540",
+  "how": "crud_comm.py district_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 17:00:53"
+ },
+ {
+  "kind": "upcoming-events",
+  "id": "POST /api/districts/1/upcoming-events 200",
+  "name": "QA_TEST_ upcom DA 170413",
+  "how": "crud_comm.py district_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 17:04:49"
+ },
+ {
+  "kind": "newsletters",
+  "id": "POST /api/districts/1/newsletters 200",
+  "name": "QA_TEST_ newsl DA 170413",
+  "how": "crud_comm.py district_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 17:05:33"
+ },
+ {
+  "kind": "documents",
+  "id": "POST /api/districts/1/documents/upload 200; POST /api/districts/1/documents 200",
+  "name": "QA_TEST_ docum DA dates",
+  "how": "crud_comm.py district_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 17:06:18"
+ },
+ {
+  "kind": "documents",
+  "id": "POST /api/districts/1/documents 200",
+  "name": "QA_TEST_ docum DA 170413",
+  "how": "crud_comm.py district_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 17:06:28"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/393 200",
+  "name": "empty record from /clubs/1/community-service/v2/393/edit",
+  "how": "exercise.py as club_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:08:09"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/districts/1/announcements 200",
+  "name": "QA_TEST_ annou DA dates",
+  "how": "crud_comm.py district_admin case 3",
+  "cleanup": "delete in Communication list (title starts QA_TEST_)",
+  "at": "2026-12-10 17:08:19"
+ },
+ {
+  "kind": "announcements",
+  "id": "POST /api/districts/1/announcements 200",
+  "name": "QA_TEST_ annou DA 170746",
+  "how": "crud_comm.py district_admin",
+  "cleanup": "deleted by case 9 of the same run; if still present delete in Communication list",
+  "at": "2026-12-10 17:08:27"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/332 200",
+  "name": "empty record from /clubs/1/new-generation-service/v2/332/edit",
+  "how": "exercise.py as club_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:08:36"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/302 200",
+  "name": "empty record from /clubs/1/public-image-initiative/v2/302/edit",
+  "how": "exercise.py as club_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:10:11"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/31753/projects/47/433 200",
+  "name": "empty record from /clubs/31753/community-service/v2/433/edit",
+  "how": "exercise.py as club_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:12:08"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/31753/projects/47/441 200",
+  "name": "empty record from /clubs/31753/new-generation-service/v2/441/edit",
+  "how": "exercise.py as club_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:12:31"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/31753/upcoming-events/2918 200",
+  "name": "empty record from /clubs/31753/upcoming-events/2918/edit",
+  "how": "exercise.py as club_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:13:20"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/313 200",
+  "name": "empty record from /clubs/1/international-service/v2/313/edit",
+  "how": "exercise.py as club_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:13:30"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/31753/projects/47/437 200",
+  "name": "empty record from /clubs/31753/vocational-service/v2/437/edit",
+  "how": "exercise.py as club_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:13:42"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/31753/projects/47/439 200",
+  "name": "empty record from /clubs/31753/international-service/v2/439/edit",
+  "how": "exercise.py as club_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:17:34"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/313 200",
+  "name": "empty record from /clubs/1/international-service/v2/313/edit",
+  "how": "exercise.py as district_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:27:33"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/302 200",
+  "name": "empty record from /clubs/1/public-image-initiative/v2/302/edit",
+  "how": "exercise.py as district_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:27:55"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/297 200",
+  "name": "empty record from /clubs/1/vocational-service/v2/297/edit",
+  "how": "exercise.py as district_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:29:10"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/313 200",
+  "name": "empty record from /clubs/1/international-service/v2/313/edit",
+  "how": "exercise.py as super_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:34:44"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/297 200",
+  "name": "empty record from /clubs/1/vocational-service/v2/297/edit",
+  "how": "exercise.py as super_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:36:26"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/393 200",
+  "name": "empty record from /clubs/1/community-service/v2/393/edit",
+  "how": "exercise.py as super_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:38:02"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/332 200",
+  "name": "empty record from /clubs/1/new-generation-service/v2/332/edit",
+  "how": "exercise.py as super_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:38:37"
+ },
+ {
+  "kind": "unknown (empty-form save)",
+  "id": "PUT /api/clubs/1/projects/47/302 200",
+  "name": "empty record from /clubs/1/public-image-initiative/v2/302/edit",
+  "how": "exercise.py as super_admin",
+  "cleanup": "find by created time and remove",
+  "at": "2026-12-10 17:40:34"
+ },
+ {
+  "kind": "ocv_documents",
+  "id": "913",
+  "name": "QA_TEST_ deep ocv 013915",
+  "how": "OCV v2 upload",
+  "cleanup": "delete in OCV screen",
+  "at": "2026-12-11 01:39:36"
+ },
+ {
+  "kind": "ocv_documents",
+  "id": "914",
+  "name": "QA_TEST_ deep ocv 013948",
+  "how": "OCV v2 upload",
+  "cleanup": "delete in OCV screen",
+  "at": "2026-12-11 01:40:06"
+ },
+ {
+  "kind": "mass_email_templates",
+  "id": "2",
+  "name": "QA_TEST_ deep tpl 014115",
+  "how": "mass_email.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 01:41:31"
+ },
+ {
+  "kind": "club_mass_emails",
+  "id": "768",
+  "name": "QA_TEST_ deep massemail 014115",
+  "how": "mass_email.py",
+  "cleanup": "deleted by the same run when the screen allows; else listed in the report",
+  "at": "2026-12-11 01:42:29"
+ },
+ {
+  "kind": "mass_email_templates",
+  "id": "2",
+  "name": "QA_TEST_ deep tpl 014314",
+  "how": "mass_email.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 01:43:29"
+ },
+ {
+  "kind": "membership_dues",
+  "id": 10,
+  "name": "QA_TEST_ deep dues",
+  "how": "POST /api/membership-dues as super_admin",
+  "cleanup": "DELETE /api/membership-dues/10",
+  "at": "2026-12-11 01:44:24"
+ },
+ {
+  "kind": "club_mass_emails",
+  "id": "769",
+  "name": "QA_TEST_ deep massemail 014314",
+  "how": "mass_email.py",
+  "cleanup": "deleted by the same run when the screen allows; else listed in the report",
+  "at": "2026-12-11 01:44:28"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": "2221",
+  "name": "QA TEST deep member abedfg",
+  "how": "m_members.py club_admin",
+  "cleanup": "remove from club in /clubs/[id]/members; profile row stays (no member delete in UI)",
+  "at": "2026-12-11 01:44:32"
+ },
+ {
+  "kind": "membership_dues",
+  "id": 11,
+  "name": "QA_TEST_ deep dues",
+  "how": "POST /api/membership-dues as super_admin",
+  "cleanup": "DELETE /api/membership-dues/11",
+  "at": "2026-12-11 01:45:15"
+ },
+ {
+  "kind": "membership_dues",
+  "id": 12,
+  "name": "QA_TEST_ deep dues",
+  "how": "POST /api/membership-dues as super_admin",
+  "cleanup": "DELETE /api/membership-dues/12",
+  "at": "2026-12-11 01:45:15"
+ },
+ {
+  "kind": "membership_dues",
+  "id": 14,
+  "name": "QA_TEST_ deep dues",
+  "how": "POST /api/membership-dues as super_admin",
+  "cleanup": "DELETE /api/membership-dues/14",
+  "at": "2026-12-11 01:45:15"
+ },
+ {
+  "kind": "membership_dues",
+  "id": 15,
+  "name": "QA_TEST_ deep dues",
+  "how": "POST /api/membership-dues as super_admin",
+  "cleanup": "DELETE /api/membership-dues/15",
+  "at": "2026-12-11 01:45:15"
+ },
+ {
+  "kind": "membership_dues",
+  "id": 16,
+  "name": "QA_TEST_ deep dues",
+  "how": "POST /api/membership-dues as super_admin",
+  "cleanup": "DELETE /api/membership-dues/16",
+  "at": "2026-12-11 01:45:15"
+ },
+ {
+  "kind": "club_attendance",
+  "id": 750,
+  "name": "QA_TEST_ deep attendance 014632",
+  "how": "att.py ca",
+  "cleanup": "deleted at the end of the run; else Attendance list > Delete",
+  "at": "2026-12-11 01:46:57"
+ },
+ {
+  "kind": "club_mass_emails",
+  "id": "770",
+  "name": "QA_TEST_ deep resend 014932",
+  "how": "mass_email3.py resend",
+  "cleanup": "sent emails have no delete on screen; left in place",
+  "at": "2026-12-11 01:50:29"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": "2222",
+  "name": "QA TEST deep member abfcbh",
+  "how": "m_members.py club_tcv",
+  "cleanup": "remove from club in /clubs/[id]/members; profile row stays (no member delete in UI)",
+  "at": "2026-12-11 01:52:44"
+ },
+ {
+  "kind": "area_of_focus_master",
+  "id": "186",
+  "name": "QA_TEST_ deep aof 015251",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 01:53:07"
+ },
+ {
+  "kind": "module_categories",
+  "id": "9",
+  "name": "QA_TEST_ deep cat 015251",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 01:53:54"
+ },
+ {
+  "kind": "club_attendance",
+  "id": 751,
+  "name": "QA_TEST_ deep attendance 015337",
+  "how": "att.py ca",
+  "cleanup": "deleted at the end of the run; else Attendance list > Delete",
+  "at": "2026-12-11 01:54:02"
+ },
+ {
+  "kind": "club_stories",
+  "id": 2,
+  "name": "QA_TEST_ deep story",
+  "how": "bulletins.py",
+  "cleanup": "withdrawn by the same run",
+  "at": "2026-12-11 01:54:32"
+ },
+ {
+  "kind": "club_stories",
+  "id": 3,
+  "name": "QA_TEST_ deep story",
+  "how": "bulletins.py",
+  "cleanup": "withdrawn by the same run",
+  "at": "2026-12-11 01:54:32"
+ },
+ {
+  "kind": "club_attendance_makeups",
+  "id": "2",
+  "name": "QA_TEST_ deep makeup",
+  "how": "att.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 01:55:01"
+ },
+ {
+  "kind": "contact_groups",
+  "id": "28",
+  "name": "QA_TEST_ deep group 015407",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Groups > Delete",
+  "at": "2026-12-11 01:57:00"
+ },
+ {
+  "kind": "contacts",
+  "id": "92",
+  "name": "QA_TEST_ deep import one 015407",
+  "how": "m_contacts.py import",
+  "cleanup": "Contacts > Delete",
+  "at": "2026-12-11 01:57:40"
+ },
+ {
+  "kind": "participation_point_awards",
+  "id": "1",
+  "name": "QA_TEST_ deep points 015642",
+  "how": "spk.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 01:58:10"
+ },
+ {
+  "kind": "participation_point_awards",
+  "id": "2",
+  "name": "QA_TEST_ deep points 015642",
+  "how": "spk.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 01:58:10"
+ },
+ {
+  "kind": "district_access_grants",
+  "id": "3",
+  "name": "QA_TEST_ deep grant 015848 <img src=x on",
+  "how": "UI New grant",
+  "cleanup": "Revoke on the same screen (grants are never deleted)",
+  "at": "2026-12-11 01:59:10"
+ },
+ {
+  "kind": "club_attendance",
+  "id": 752,
+  "name": "QA_TEST_ deep attendance 015939",
+  "how": "att.py ca",
+  "cleanup": "deleted at the end of the run; else Attendance list > Delete",
+  "at": "2026-12-11 02:00:05"
+ },
+ {
+  "kind": "district_access_grants",
+  "id": "4",
+  "name": "QA_TEST_ deep grant 020004 <img src=x on",
+  "how": "UI New grant",
+  "cleanup": "Revoke on the same screen (grants are never deleted)",
+  "at": "2026-12-11 02:00:26"
+ },
+ {
+  "kind": "district_access_grants",
+  "id": "3",
+  "name": "QA_TEST_ deep grant 020004 <img src=x on",
+  "how": "UI New grant",
+  "cleanup": "Revoke on the same screen (grants are never deleted)",
+  "at": "2026-12-11 02:00:26"
+ },
+ {
+  "kind": "club_mass_emails",
+  "id": "771",
+  "name": "QA_TEST_ deep bulletin 015427",
+  "how": "bulletins.py send",
+  "cleanup": "sent; no delete on screen",
+  "at": "2026-12-11 02:00:37"
+ },
+ {
+  "kind": "club_attendance_makeups",
+  "id": "3",
+  "name": "QA_TEST_ deep makeup",
+  "how": "att.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:00:43"
+ },
+ {
+  "kind": "participation_point_awards",
+  "id": "3",
+  "name": "QA_TEST_ deep points 015941",
+  "how": "spk.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:01:08"
+ },
+ {
+  "kind": "participation_point_awards",
+  "id": "4",
+  "name": "QA_TEST_ deep points 015941",
+  "how": "spk.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:01:08"
+ },
+ {
+  "kind": "club_tags",
+  "id": "7",
+  "name": "QA_TEST_ deep tag 020206",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Tags and fields > Delete",
+  "at": "2026-12-11 02:02:21"
+ },
+ {
+  "kind": "contact_groups",
+  "id": "29",
+  "name": "QA_TEST_ deep group 015937",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Groups > Delete",
+  "at": "2026-12-11 02:02:33"
+ },
+ {
+  "kind": "club_tags",
+  "id": "8",
+  "name": "QA_TEST_ <img src=x onerror=alert(1)> 020206",
+  "how": "m_lists.py script-text tag",
+  "cleanup": "deleted in the same case",
+  "at": "2026-12-11 02:02:33"
+ },
+ {
+  "kind": "club_speakers",
+  "id": "2",
+  "name": "QA_TEST_ deep speaker 020210",
+  "how": "spk.py",
+  "cleanup": "deleted in the same run; else Speakers > delete",
+  "at": "2026-12-11 02:02:33"
+ },
+ {
+  "kind": "district_access_grants",
+  "id": "5",
+  "name": "QA_TEST_ deep grant 020227 <img src=x on",
+  "how": "UI New grant",
+  "cleanup": "Revoke on the same screen (grants are never deleted)",
+  "at": "2026-12-11 02:02:53"
+ },
+ {
+  "kind": "club_profile_fields",
+  "id": "3",
+  "name": "QA_TEST_ deep choice 020206",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Tags and fields > Delete",
+  "at": "2026-12-11 02:02:54"
+ },
+ {
+  "kind": "club_profile_fields",
+  "id": "4",
+  "name": "QA_TEST_ deep text 020206",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Tags and fields > Delete",
+  "at": "2026-12-11 02:02:54"
+ },
+ {
+  "kind": "contacts",
+  "id": "94",
+  "name": "QA_TEST_ deep import one 015937",
+  "how": "m_contacts.py import",
+  "cleanup": "Contacts > Delete",
+  "at": "2026-12-11 02:03:13"
+ },
+ {
+  "kind": "contacts",
+  "id": "96",
+  "name": "QA_TEST_ deep contact A 020326",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Delete",
+  "at": "2026-12-11 02:03:45"
+ },
+ {
+  "kind": "club_speakers",
+  "id": "3",
+  "name": "QA_TEST_ deep speaker 020345",
+  "how": "spk.py",
+  "cleanup": "deleted in the same run; else Speakers > delete",
+  "at": "2026-12-11 02:04:04"
+ },
+ {
+  "kind": "district_access_grants",
+  "id": "6",
+  "name": "QA_TEST_ deep grant 020415 revoke",
+  "how": "API as Super Admin",
+  "cleanup": "revoked in the same script",
+  "at": "2026-12-11 02:04:17"
+ },
+ {
+  "kind": "meeting_duties",
+  "id": "1",
+  "name": "QA_TEST_ deep duty 020345",
+  "how": "spk.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:04:31"
+ },
+ {
+  "kind": "contact_groups",
+  "id": "30",
+  "name": "QA_TEST_ deep group 020326",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Groups > Delete",
+  "at": "2026-12-11 02:04:33"
+ },
+ {
+  "kind": "club_tags",
+  "id": "9",
+  "name": "QA_TEST_ deep tag 020501",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Tags and fields > Delete",
+  "at": "2026-12-11 02:05:17"
+ },
+ {
+  "kind": "club_attendance",
+  "id": 753,
+  "name": "QA_TEST_ deep attendance 020447",
+  "how": "att.py tcv",
+  "cleanup": "deleted at the end of the run; else Attendance list > Delete",
+  "at": "2026-12-11 02:05:17"
+ },
+ {
+  "kind": "district_access_grants",
+  "id": "7",
+  "name": "QA_TEST_ deep grant 020508 revoke",
+  "how": "API as Super Admin",
+  "cleanup": "revoked in the same script",
+  "at": "2026-12-11 02:05:17"
+ },
+ {
+  "kind": "contacts",
+  "id": "97",
+  "name": "QA_TEST_ deep import one 020326",
+  "how": "m_contacts.py import",
+  "cleanup": "Contacts > Delete",
+  "at": "2026-12-11 02:05:19"
+ },
+ {
+  "kind": "club_tags",
+  "id": "10",
+  "name": "QA_TEST_ <img src=x onerror=alert(1)> 020501",
+  "how": "m_lists.py script-text tag",
+  "cleanup": "deleted in the same case",
+  "at": "2026-12-11 02:05:25"
+ },
+ {
+  "kind": "club_profile_fields",
+  "id": "5",
+  "name": "QA_TEST_ deep choice 020501",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Tags and fields > Delete",
+  "at": "2026-12-11 02:05:46"
+ },
+ {
+  "kind": "club_profile_fields",
+  "id": "6",
+  "name": "QA_TEST_ deep text 020501",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Tags and fields > Delete",
+  "at": "2026-12-11 02:05:46"
+ },
+ {
+  "kind": "district_access_grants",
+  "id": "8",
+  "name": "QA_TEST_ deep grant 020622 revoke",
+  "how": "API as Super Admin",
+  "cleanup": "revoked in the same script",
+  "at": "2026-12-11 02:06:24"
+ },
+ {
+  "kind": "contacts",
+  "id": "98",
+  "name": "QA_TEST_ deep contact A 020648",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Delete",
+  "at": "2026-12-11 02:07:10"
+ },
+ {
+  "kind": "district_access_grants",
+  "id": "9",
+  "name": "QA_TEST_ deep grant 020707 revoke",
+  "how": "API as Super Admin",
+  "cleanup": "revoked in the same script",
+  "at": "2026-12-11 02:07:11"
+ },
+ {
+  "kind": "upcoming_event_types",
+  "id": "1",
+  "name": "QA_TEST_ deep type 020704",
+  "how": "evt.py ca",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 02:07:19"
+ },
+ {
+  "kind": "upcoming_event_types",
+  "id": "2",
+  "name": "QA_TEST_ deep type 020704 <img src=x onerror=alert(1)>",
+  "how": "evt.py ca",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 02:07:19"
+ },
+ {
+  "kind": "contacts",
+  "id": "99",
+  "name": "QA_TEST_ deep contact B 020648",
+  "how": "m_contacts.py",
+  "cleanup": "merged into contact A or Contacts > Delete",
+  "at": "2026-12-11 02:07:35"
+ },
+ {
+  "kind": "contact_groups",
+  "id": "31",
+  "name": "QA_TEST_ deep group 020648",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Groups > Delete",
+  "at": "2026-12-11 02:07:51"
+ },
+ {
+  "kind": "district_access_grants",
+  "id": "10",
+  "name": "QA_TEST_ deep grant 020830 revoke",
+  "how": "API as Super Admin",
+  "cleanup": "revoked in the same script",
+  "at": "2026-12-11 02:08:32"
+ },
+ {
+  "kind": "login_announcements",
+  "id": "2",
+  "name": "QA_TEST_ deep login notice 020812",
+  "how": "login_ann.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 02:08:32"
+ },
+ {
+  "kind": "upcoming_event_types",
+  "id": "3",
+  "name": "QA_TEST_ deep type 020826",
+  "how": "evt.py ca",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 02:08:40"
+ },
+ {
+  "kind": "upcoming_event_types",
+  "id": "4",
+  "name": "QA_TEST_ deep type 020826 <img src=x onerror=alert(1)>",
+  "how": "evt.py ca",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 02:08:40"
+ },
+ {
+  "kind": "upcoming_event_templates",
+  "id": "1",
+  "name": "QA_TEST_ deep tpl 020826",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:09:48"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7137",
+  "name": "QA_TEST_ deep ev 020826",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:09:58"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7138",
+  "name": "QA_TEST_ deep ev 020826",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:09:58"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7139",
+  "name": "QA_TEST_ deep ev 020826",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:09:58"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7140",
+  "name": "QA_TEST_ deep ev 020826",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:09:58"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7141",
+  "name": "QA_TEST_ deep evT 020826",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:10:05"
+ },
+ {
+  "kind": "potential_members",
+  "id": "15",
+  "name": "QA_TEST_ deep prospect 020938",
+  "how": "m_prospects.py",
+  "cleanup": "Potential Members > Delete",
+  "at": "2026-12-11 02:10:33"
+ },
+ {
+  "kind": "upcoming_event_types",
+  "id": "5",
+  "name": "QA_TEST_ deep type 021135",
+  "how": "evt.py ca",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 02:12:12"
+ },
+ {
+  "kind": "upcoming_event_types",
+  "id": "6",
+  "name": "QA_TEST_ deep type 021135 <img src=x onerror=alert(1)>",
+  "how": "evt.py ca",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 02:12:12"
+ },
+ {
+  "kind": "potential_members",
+  "id": "16",
+  "name": "QA_TEST_ deep prospect 021135",
+  "how": "m_prospects.py",
+  "cleanup": "Potential Members > Delete",
+  "at": "2026-12-11 02:12:14"
+ },
+ {
+  "kind": "login_announcements",
+  "id": "3",
+  "name": "QA_TEST_ deep login notice 021159",
+  "how": "login_ann2.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 02:12:14"
+ },
+ {
+  "kind": "upcoming_event_templates",
+  "id": "2",
+  "name": "QA_TEST_ deep tpl 021135",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:12:21"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7142",
+  "name": "QA_TEST_ deep ev 021135",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:12:30"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7143",
+  "name": "QA_TEST_ deep ev 021135",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:12:30"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7144",
+  "name": "QA_TEST_ deep ev 021135",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:12:30"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7145",
+  "name": "QA_TEST_ deep ev 021135",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:12:30"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7146",
+  "name": "QA_TEST_ deep evT 021135",
+  "how": "evt.py ca",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:12:38"
+ },
+ {
+  "kind": "contacts",
+  "id": "101",
+  "name": "QA_TEST_ deep contact A 021220",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Delete",
+  "at": "2026-12-11 02:12:38"
+ },
+ {
+  "kind": "login_announcements",
+  "id": "3",
+  "name": "QA_TEST_ deep login notice 021159",
+  "how": "login_ann2.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 02:12:42"
+ },
+ {
+  "kind": "prospect_tasks",
+  "id": "2",
+  "name": "QA_TEST_ deep task 021135 <img src=x one",
+  "how": "m_prospects.py",
+  "cleanup": "Follow-ups > Delete task",
+  "at": "2026-12-11 02:13:07"
+ },
+ {
+  "kind": "contacts",
+  "id": "102",
+  "name": "QA_TEST_ deep contact B 021220",
+  "how": "m_contacts.py",
+  "cleanup": "merged into contact A or Contacts > Delete",
+  "at": "2026-12-11 02:13:17"
+ },
+ {
+  "kind": "contact_groups",
+  "id": "32",
+  "name": "QA_TEST_ deep group 021220",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Groups > Delete",
+  "at": "2026-12-11 02:13:34"
+ },
+ {
+  "kind": "contacts",
+  "id": "103",
+  "name": "QA_TEST_ deep friend 021220",
+  "how": "m_contacts.py",
+  "cleanup": "Friends of the club > Delete",
+  "at": "2026-12-11 02:13:59"
+ },
+ {
+  "kind": "contacts",
+  "id": "104",
+  "name": "QA_TEST_ deep import one 021220",
+  "how": "m_contacts.py import",
+  "cleanup": "Contacts > Delete",
+  "at": "2026-12-11 02:14:15"
+ },
+ {
+  "kind": "club_tags",
+  "id": "11",
+  "name": "QA_TEST_ deep tag 021411",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Tags and fields > Delete",
+  "at": "2026-12-11 02:14:27"
+ },
+ {
+  "kind": "upcoming_event_types",
+  "id": "7",
+  "name": "QA_TEST_ deep type 021417",
+  "how": "evt.py tcv",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 02:14:33"
+ },
+ {
+  "kind": "upcoming_event_types",
+  "id": "8",
+  "name": "QA_TEST_ deep type 021417 <img src=x onerror=alert(1)>",
+  "how": "evt.py tcv",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 02:14:33"
+ },
+ {
+  "kind": "club_tags",
+  "id": "12",
+  "name": "QA_TEST_ <img src=x onerror=alert(1)> 021411",
+  "how": "m_lists.py script-text tag",
+  "cleanup": "deleted in the same case",
+  "at": "2026-12-11 02:14:35"
+ },
+ {
+  "kind": "upcoming_event_templates",
+  "id": "3",
+  "name": "QA_TEST_ deep tpl 021417",
+  "how": "evt.py tcv",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:14:43"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7147",
+  "name": "QA_TEST_ deep ev 021417",
+  "how": "evt.py tcv",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:14:52"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7148",
+  "name": "QA_TEST_ deep ev 021417",
+  "how": "evt.py tcv",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:14:52"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7149",
+  "name": "QA_TEST_ deep ev 021417",
+  "how": "evt.py tcv",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:14:52"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7150",
+  "name": "QA_TEST_ deep ev 021417",
+  "how": "evt.py tcv",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:14:52"
+ },
+ {
+  "kind": "club_profile_fields",
+  "id": "7",
+  "name": "QA_TEST_ deep choice 021411",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Tags and fields > Delete",
+  "at": "2026-12-11 02:14:55"
+ },
+ {
+  "kind": "club_profile_fields",
+  "id": "8",
+  "name": "QA_TEST_ deep text 021411",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Tags and fields > Delete",
+  "at": "2026-12-11 02:14:55"
+ },
+ {
+  "kind": "upcoming_events",
+  "id": "7151",
+  "name": "QA_TEST_ deep evT 021417",
+  "how": "evt.py tcv",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 02:15:00"
+ },
+ {
+  "kind": "district_committee_member",
+  "id": "193",
+  "name": "QA_TEST_ deep committee 021453",
+  "how": "UI add",
+  "cleanup": "Delete on the same screen",
+  "at": "2026-12-11 02:15:16"
+ },
+ {
+  "kind": "club_smart_lists",
+  "id": "5",
+  "name": "QA_TEST_ deep list 021411",
+  "how": "m_lists.py",
+  "cleanup": "Member lists > Saved lists > Delete",
+  "at": "2026-12-11 02:15:30"
+ },
+ {
+  "kind": "club_mass_emails",
+  "id": "772",
+  "name": "QA_TEST_ deep list email 021411",
+  "how": "m_lists.py Email this list (draft, not sent)",
+  "cleanup": "delete the draft in Communication > Mass Email",
+  "at": "2026-12-11 02:15:41"
+ },
+ {
+  "kind": "website_pages",
+  "id": "2",
+  "name": "QA_TEST_ deep page 021529",
+  "how": "website_pages.py club",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 02:15:46"
+ },
+ {
+  "kind": "contacts",
+  "id": "105",
+  "name": "QA_TEST_ deep contact A 021603",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Delete",
+  "at": "2026-12-11 02:16:24"
+ },
+ {
+  "kind": "website_pages",
+  "id": "3",
+  "name": "QA_TEST_ deep page 021608",
+  "how": "website_pages.py club",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 02:16:25"
+ },
+ {
+  "kind": "district_committee_member",
+  "id": "194",
+  "name": "QA_TEST_ deep committee 021614",
+  "how": "UI add",
+  "cleanup": "Delete on the same screen",
+  "at": "2026-12-11 02:16:36"
+ },
+ {
+  "kind": "contacts",
+  "id": "106",
+  "name": "QA_TEST_ deep contact B 021603",
+  "how": "m_contacts.py",
+  "cleanup": "merged into contact A or Contacts > Delete",
+  "at": "2026-12-11 02:16:52"
+ },
+ {
+  "kind": "volunteer_sheets",
+  "id": "3",
+  "name": "QA_TEST_ deep volunteer 021640",
+  "how": "vol.py",
+  "cleanup": "deleted in the same run; else Volunteers > open > Delete",
+  "at": "2026-12-11 02:16:54"
+ },
+ {
+  "kind": "contact_groups",
+  "id": "33",
+  "name": "QA_TEST_ deep group 021603",
+  "how": "m_contacts.py",
+  "cleanup": "Contacts > Groups > Delete",
+  "at": "2026-12-11 02:17:09"
+ },
+ {
+  "kind": "website_media",
+  "id": "1",
+  "name": "QA_TEST_deep.png",
+  "how": "website_pages.py club",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 02:17:14"
+ },
+ {
+  "kind": "contacts",
+  "id": "107",
+  "name": "QA_TEST_ deep friend 021603",
+  "how": "m_contacts.py",
+  "cleanup": "Friends of the club > Delete",
+  "at": "2026-12-11 02:17:32"
+ },
+ {
+  "kind": "contacts",
+  "id": "108",
+  "name": "QA_TEST_ deep import one 021603",
+  "how": "m_contacts.py import",
+  "cleanup": "Contacts > Delete",
+  "at": "2026-12-11 02:17:48"
+ },
+ {
+  "kind": "website_pages",
+  "id": "4",
+  "name": "QA_TEST_ deep page 115045",
+  "how": "website_pages.py district",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 11:51:01"
+ },
+ {
+  "kind": "potential_members",
+  "id": "17",
+  "name": "QA_TEST_ deep prospect 115104",
+  "how": "m_prospects.py",
+  "cleanup": "Potential Members > Delete",
+  "at": "2026-12-11 11:51:26"
+ },
+ {
+  "kind": "website_media",
+  "id": "3",
+  "name": "QA_TEST_deep.png",
+  "how": "website_pages.py district",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 11:51:45"
+ },
+ {
+  "kind": "volunteer_sheets",
+  "id": "4",
+  "name": "QA_TEST_ deep volunteer 115144",
+  "how": "vol.py",
+  "cleanup": "deleted in the same run; else Volunteers > open > Delete",
+  "at": "2026-12-11 11:51:57"
+ },
+ {
+  "kind": "volunteer_sheets",
+  "id": "5",
+  "name": "QA_TEST_ deep volunteer 115144 edited (copy)",
+  "how": "vol.py copy",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 11:53:08"
+ },
+ {
+  "kind": "club_dues",
+  "id": 0,
+  "name": "QA_TEST_ deep cdues 115310",
+  "how": "POST /api/club-dues as super_admin",
+  "cleanup": "toggle off + DELETE /api/club-dues/0",
+  "at": "2026-12-11 11:53:51"
+ },
+ {
+  "kind": "club_dues",
+  "id": 15,
+  "name": "QA_TEST_ deep cdues 115417",
+  "how": "POST /api/club-dues as super_admin",
+  "cleanup": "toggle off + DELETE /api/club-dues/15",
+  "at": "2026-12-11 11:54:36"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4841",
+  "name": "QA TEST deep member abedfg edited",
+  "how": "m_board.py",
+  "cleanup": "Board of Directors > Delete board member",
+  "at": "2026-12-11 11:55:40"
+ },
+ {
+  "kind": "website_api_keys",
+  "id": "2",
+  "name": "QA_TEST_ deep key",
+  "how": "website_misc.py",
+  "cleanup": "revoked by the same run (keys are revoked, not deleted)",
+  "at": "2026-12-11 11:55:57"
+ },
+ {
+  "kind": "service_hours",
+  "id": "1",
+  "name": "QA_TEST_ deep service 115626",
+  "how": "svc.py (app API as QA member)",
+  "cleanup": "set back to not approved and deleted by the member in the same run",
+  "at": "2026-12-11 11:56:32"
+ },
+ {
+  "kind": "service_hours",
+  "id": "2",
+  "name": "QA_TEST_ deep service 115626",
+  "how": "svc.py (app API as QA member)",
+  "cleanup": "set back to not approved and deleted by the member in the same run",
+  "at": "2026-12-11 11:56:32"
+ },
+ {
+  "kind": "club_website_menu",
+  "id": "170",
+  "name": "QA_TEST_ deep menu 115718",
+  "how": "website_misc.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 11:57:40"
+ },
+ {
+  "kind": "service_hours",
+  "id": "3",
+  "name": "QA_TEST_ deep service 115850",
+  "how": "svc.py (app API as QA member)",
+  "cleanup": "set back to not approved and deleted by the member in the same run",
+  "at": "2026-12-11 11:58:56"
+ },
+ {
+  "kind": "service_hours",
+  "id": "4",
+  "name": "QA_TEST_ deep service 115850",
+  "how": "svc.py (app API as QA member)",
+  "cleanup": "set back to not approved and deleted by the member in the same run",
+  "at": "2026-12-11 11:58:56"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4843",
+  "name": "QA_TEST_ deep director 115847",
+  "how": "m_board.py",
+  "cleanup": "Board of Directors > Delete board member",
+  "at": "2026-12-11 11:59:16"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4844",
+  "name": "QA TEST deep member abedfg edited",
+  "how": "m_board.py",
+  "cleanup": "Board of Directors > Delete board member",
+  "at": "2026-12-11 11:59:30"
+ },
+ {
+  "kind": "service_contributions",
+  "id": "5",
+  "name": "QA_TEST_ deep donor 115850",
+  "how": "svc.py",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 11:59:36"
+ },
+ {
+  "kind": "officer_progression",
+  "id": "3",
+  "name": "QA TEST deep member abedfg edited",
+  "how": "m_board.py",
+  "cleanup": "Board of Directors > Officer progression > Remove chain",
+  "at": "2026-12-11 12:00:22"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4844",
+  "name": "QA TEST deep member abedfg edited",
+  "how": "m_board.py progression confirm",
+  "cleanup": "Board of Directors > Delete board member",
+  "at": "2026-12-11 12:00:29"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4845",
+  "name": "QA TEST deep member abedfg edited",
+  "how": "m_board.py progression confirm",
+  "cleanup": "Board of Directors > Delete board member",
+  "at": "2026-12-11 12:00:29"
+ },
+ {
+  "kind": "past_presidents",
+  "id": "215",
+  "name": "QA_TEST_ deep pastpres 115847",
+  "how": "m_board.py",
+  "cleanup": "Past Presidents > Delete",
+  "at": "2026-12-11 12:00:51"
+ },
+ {
+  "kind": "help_articles",
+  "id": "24",
+  "name": "QA_TEST_ deep help 120050",
+  "how": "help_centre.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:01:21"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4846",
+  "name": "QA_TEST_ deep director 120315",
+  "how": "m_board.py",
+  "cleanup": "Board of Directors > Delete board member",
+  "at": "2026-12-11 12:03:46"
+ },
+ {
+  "kind": "past_presidents",
+  "id": "216",
+  "name": "QA_TEST_ deep pastpres 120315",
+  "how": "m_board.py",
+  "cleanup": "Past Presidents > Delete",
+  "at": "2026-12-11 12:04:11"
+ },
+ {
+  "kind": "speaker_bureau_entries",
+  "id": "6",
+  "name": "QA_TEST_ deep bureau 120404",
+  "how": "dst.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:04:18"
+ },
+ {
+  "kind": "speaker_bureau_entries",
+  "id": "7",
+  "name": "QA_TEST_ deep bureau 120404 proposed",
+  "how": "dst.py (club proposal)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:04:36"
+ },
+ {
+  "kind": "job_board_posts",
+  "id": "1",
+  "name": "QA_TEST_ deep job 120404 A <img src=x onerror=alert(1)>",
+  "how": "dst.py (app API as QA member)",
+  "cleanup": "deleted by the member in the same run",
+  "at": "2026-12-11 12:05:02"
+ },
+ {
+  "kind": "job_board_posts",
+  "id": "2",
+  "name": "QA_TEST_ deep job 120404 B offer",
+  "how": "dst.py (app API as QA member)",
+  "cleanup": "deleted by the member in the same run",
+  "at": "2026-12-11 12:05:02"
+ },
+ {
+  "kind": "custom_reports",
+  "id": "6",
+  "name": "QA_TEST_ deep report 120532",
+  "how": "Report builder Save",
+  "cleanup": "Delete in Saved reports",
+  "at": "2026-12-11 12:05:52"
+ },
+ {
+  "kind": "chat_conversations",
+  "id": 4,
+  "name": "QA_TEST_ deep chat 120608",
+  "how": "chat_account.py",
+  "cleanup": "QA-only chat between members 2219 and 2218; no delete in the product",
+  "at": "2026-12-11 12:06:09"
+ },
+ {
+  "kind": "profile_update_requests",
+  "id": "7",
+  "name": "request to QA member 2221",
+  "how": "m_profile.py",
+  "cleanup": "no delete in the UI; the link expires by itself",
+  "at": "2026-12-11 12:06:34"
+ },
+ {
+  "kind": "profile_update_requests",
+  "id": "6",
+  "name": "request to QA member 2219",
+  "how": "m_profile.py",
+  "cleanup": "no delete in the UI; the link expires by itself",
+  "at": "2026-12-11 12:06:34"
+ },
+ {
+  "kind": "speaker_bureau_entries",
+  "id": "8",
+  "name": "QA_TEST_ deep bureau 120623",
+  "how": "dst.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:06:37"
+ },
+ {
+  "kind": "speaker_bureau_entries",
+  "id": "9",
+  "name": "QA_TEST_ deep bureau 120623 proposed",
+  "how": "dst.py (club proposal)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:06:58"
+ },
+ {
+  "kind": "custom_reports",
+  "id": "7",
+  "name": "QA_TEST_ deep report 120702",
+  "how": "Report builder Save",
+  "cleanup": "Delete in Saved reports",
+  "at": "2026-12-11 12:07:22"
+ },
+ {
+  "kind": "job_board_posts",
+  "id": "3",
+  "name": "QA_TEST_ deep job 120623 A <img src=x onerror=alert(1)>",
+  "how": "dst.py (app API as QA member)",
+  "cleanup": "deleted by the member in the same run",
+  "at": "2026-12-11 12:07:25"
+ },
+ {
+  "kind": "job_board_posts",
+  "id": "4",
+  "name": "QA_TEST_ deep job 120623 B offer",
+  "how": "dst.py (app API as QA member)",
+  "cleanup": "deleted by the member in the same run",
+  "at": "2026-12-11 12:07:25"
+ },
+ {
+  "kind": "weblinks",
+  "id": "207",
+  "name": "QA_TEST_ deep weblink 120645 bad",
+  "how": "m_groups.py validation",
+  "cleanup": "deleted at the end",
+  "at": "2026-12-11 12:07:34"
+ },
+ {
+  "kind": "sub_groups",
+  "id": "1064",
+  "name": "QA_TEST_ deep subgroup 120805",
+  "how": "m_groups.py",
+  "cleanup": "Sub Groups > Delete",
+  "at": "2026-12-11 12:08:21"
+ },
+ {
+  "kind": "custom_reports",
+  "id": "8",
+  "name": "QA_TEST_ deep report 120832",
+  "how": "Report builder Save",
+  "cleanup": "Delete in Saved reports",
+  "at": "2026-12-11 12:08:53"
+ },
+ {
+  "kind": "weblinks",
+  "id": "208",
+  "name": "QA_TEST_ deep weblink 120805 bad",
+  "how": "m_groups.py validation",
+  "cleanup": "deleted at the end",
+  "at": "2026-12-11 12:09:16"
+ },
+ {
+  "kind": "youth_officers",
+  "id": "6",
+  "name": "QA_TEST_ Member One",
+  "how": "dst.py",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 12:11:40"
+ },
+ {
+  "kind": "sub_groups",
+  "id": "1065",
+  "name": "QA_TEST_ deep subgroup 121156",
+  "how": "m_groups.py",
+  "cleanup": "Sub Groups > Delete",
+  "at": "2026-12-11 12:12:12"
+ },
+ {
+  "kind": "youth_officers",
+  "id": "7",
+  "name": "QA_TEST_ Member One",
+  "how": "dst.py",
+  "cleanup": "removed in the same run",
+  "at": "2026-12-11 12:12:23"
+ },
+ {
+  "kind": "youth_participants",
+  "id": "1",
+  "name": "QA_TEST_ deep youth 121208 <img src=x onerror=aler",
+  "how": "dst.py (as the youth officer)",
+  "cleanup": "no delete exists; left withdrawn (see report)",
+  "at": "2026-12-11 12:12:26"
+ },
+ {
+  "kind": "weblinks",
+  "id": "209",
+  "name": "QA_TEST_ deep weblink 121339",
+  "how": "m_groups.py",
+  "cleanup": "Weblinks > Delete",
+  "at": "2026-12-11 12:13:59"
+ },
+ {
+  "kind": "weblinks",
+  "id": "210",
+  "name": "QA_TEST_ deep weblink 121443",
+  "how": "m_groups.py",
+  "cleanup": "Weblinks > Delete",
+  "at": "2026-12-11 12:15:04"
+ },
+ {
+  "kind": "weblinks",
+  "id": "211",
+  "name": "QA_TEST_ deep weblink 121443 child",
+  "how": "m_groups.py",
+  "cleanup": "deleted with / before the parent",
+  "at": "2026-12-11 12:15:35"
+ },
+ {
+  "kind": "sub_groups",
+  "id": "1066",
+  "name": "QA_TEST_ deep committee 121625",
+  "how": "cms.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:16:38"
+ },
+ {
+  "kind": "sub_groups",
+  "id": 1068,
+  "name": "QA_TEST_ deep committee 121625 sub",
+  "how": "cms.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:16:42"
+ },
+ {
+  "kind": "weblinks",
+  "id": "212",
+  "name": "QA_TEST_ deep weblink 121626",
+  "how": "m_groups.py",
+  "cleanup": "Weblinks > Delete",
+  "at": "2026-12-11 12:16:48"
+ },
+ {
+  "kind": "committee_documents",
+  "id": "3",
+  "name": "QA_TEST_ deep doc",
+  "how": "cms.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:17:00"
+ },
+ {
+  "kind": "weblinks",
+  "id": "213",
+  "name": "QA_TEST_ deep weblink 121626 child",
+  "how": "m_groups.py",
+  "cleanup": "deleted with / before the parent",
+  "at": "2026-12-11 12:17:19"
+ },
+ {
+  "kind": "sub_groups",
+  "id": 1069,
+  "name": "QA_TEST_ deep survey group 121747",
+  "how": "cms.py (survey audience: QA member only)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:17:51"
+ },
+ {
+  "kind": "club_website_social_link",
+  "id": "65",
+  "name": "QA_TEST_deep_social",
+  "how": "web1.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:17:54"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4847",
+  "name": "QA_TEST_ deep director 121756",
+  "how": "m_board.py",
+  "cleanup": "Board of Directors > Delete board member",
+  "at": "2026-12-11 12:18:27"
+ },
+ {
+  "kind": "sub_groups",
+  "id": 1070,
+  "name": "QA_TEST_ deep survey group 121833",
+  "how": "cms.py (survey audience: QA member only)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:18:38"
+ },
+ {
+  "kind": "surveys",
+  "id": "10",
+  "name": "QA_TEST_ deep survey 121833",
+  "how": "cms.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:18:50"
+ },
+ {
+  "kind": "past_presidents",
+  "id": "216",
+  "name": "QA_TEST_ deep pastpres 121756",
+  "how": "m_board.py",
+  "cleanup": "Past Presidents > Delete",
+  "at": "2026-12-11 12:19:10"
+ },
+ {
+  "kind": "sub_groups",
+  "id": 1072,
+  "name": "QA_TEST_ deep survey group 121937",
+  "how": "cms.py (survey audience: QA member only)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:19:41"
+ },
+ {
+  "kind": "club_website_menu",
+  "id": "171",
+  "name": "QA_TEST_ deep menu 121729",
+  "how": "web1.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:19:52"
+ },
+ {
+  "kind": "surveys",
+  "id": "13",
+  "name": "QA_TEST_ deep survey 121937",
+  "how": "cms.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:19:53"
+ },
+ {
+  "kind": "sub_groups",
+  "id": 1073,
+  "name": "QA_TEST_ deep survey group 122028",
+  "how": "cms.py (survey audience: QA member only)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:20:33"
+ },
+ {
+  "kind": "surveys",
+  "id": "14",
+  "name": "QA_TEST_ deep survey 122028",
+  "how": "cms.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:20:45"
+ },
+ {
+  "kind": "sub_groups",
+  "id": 1074,
+  "name": "QA_TEST_ deep survey group 122121",
+  "how": "cms.py (survey audience: QA member only)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:21:26"
+ },
+ {
+  "kind": "club_website_social_link",
+  "id": "67",
+  "name": "QA_TEST_deep_social",
+  "how": "web1.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:21:30"
+ },
+ {
+  "kind": "surveys",
+  "id": "15",
+  "name": "QA_TEST_ deep survey 122121",
+  "how": "cms.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:21:38"
+ },
+ {
+  "kind": "profile_update_requests",
+  "id": "9",
+  "name": "request to QA member 2221",
+  "how": "m_profile.py",
+  "cleanup": "no delete in the UI; the link expires by itself",
+  "at": "2026-12-11 12:21:49"
+ },
+ {
+  "kind": "profile_update_requests",
+  "id": "8",
+  "name": "request to QA member 2219",
+  "how": "m_profile.py",
+  "cleanup": "no delete in the UI; the link expires by itself",
+  "at": "2026-12-11 12:21:49"
+ },
+ {
+  "kind": "surveys",
+  "id": 16,
+  "name": "QA_TEST_ deep survey 122121 anonymous",
+  "how": "cms.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:22:05"
+ },
+ {
+  "kind": "club_website_contact_detail",
+  "id": "104",
+  "name": "qa+contact",
+  "how": "web1.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:22:25"
+ },
+ {
+  "kind": "club_website_about",
+  "id": "18",
+  "name": "QA_TEST_ deep about",
+  "how": "web1.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:23:08"
+ },
+ {
+  "kind": "profile_update_requests",
+  "id": "11",
+  "name": "request to QA member 2221",
+  "how": "m_profile.py",
+  "cleanup": "no delete in the UI; the link expires by itself",
+  "at": "2026-12-11 12:23:17"
+ },
+ {
+  "kind": "profile_update_requests",
+  "id": "10",
+  "name": "request to QA member 2219",
+  "how": "m_profile.py",
+  "cleanup": "no delete in the UI; the link expires by itself",
+  "at": "2026-12-11 12:23:17"
+ },
+ {
+  "kind": "club_website_menu",
+  "id": "172",
+  "name": "QA_TEST_ deep menu 122104",
+  "how": "web1.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:23:45"
+ },
+ {
+  "kind": "district_citation_category",
+  "id": "69",
+  "name": "QA_TEST_ deep cit 122425",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 12:24:43"
+ },
+ {
+  "kind": "business_listings",
+  "id": "1",
+  "name": "QA_TEST_ deep business 122419",
+  "how": "m_insights.py as QA_TEST_ Member One (app API)",
+  "cleanup": "member deletes own listing: DELETE /api/business-directory/me",
+  "at": "2026-12-11 12:25:03"
+ },
+ {
+  "kind": "district_citation_category",
+  "id": "71",
+  "name": "QA_TEST_ deep cit 122609",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 12:26:26"
+ },
+ {
+  "kind": "business_listings",
+  "id": "1",
+  "name": "QA_TEST_ deep business 122630",
+  "how": "m_insights.py as QA_TEST_ Member One (app API)",
+  "cleanup": "member deletes own listing: DELETE /api/business-directory/me",
+  "at": "2026-12-11 12:26:34"
+ },
+ {
+  "kind": "business_listings",
+  "id": "1",
+  "name": "QA_TEST_ deep business 122721",
+  "how": "m_insights.py as QA_TEST_ Member One (app API)",
+  "cleanup": "member deletes own listing: DELETE /api/business-directory/me",
+  "at": "2026-12-11 12:27:25"
+ },
+ {
+  "kind": "club_website_banner",
+  "id": "305",
+  "name": "QA_TEST_ deep banners 122744",
+  "how": "web2.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:28:11"
+ },
+ {
+  "kind": "projects (year table)",
+  "id": 485,
+  "name": "QA_TEST_ deep CS 122753",
+  "how": "prj.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:28:21"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4848",
+  "name": "QA_TEST_ deep director 122800",
+  "how": "m_board.py",
+  "cleanup": "Board of Directors > Delete board member",
+  "at": "2026-12-11 12:28:31"
+ },
+ {
+  "kind": "past_presidents",
+  "id": "216",
+  "name": "QA_TEST_ deep pastpres 122800",
+  "how": "m_board.py",
+  "cleanup": "Past Presidents > Delete",
+  "at": "2026-12-11 12:29:14"
+ },
+ {
+  "kind": "club_website_advertisement",
+  "id": "293",
+  "name": "QA_TEST_ deep advertisements 122744",
+  "how": "web2.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:29:24"
+ },
+ {
+  "kind": "projects (year table)",
+  "id": 487,
+  "name": "QA_TEST_ deep CS 122856",
+  "how": "prj.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:29:25"
+ },
+ {
+  "kind": "privacy_requests",
+  "id": 6,
+  "name": "export of QA member 2221",
+  "how": "m_privacy.py",
+  "cleanup": "no delete in the UI; the export file expires by itself",
+  "at": "2026-12-11 12:31:33"
+ },
+ {
+  "kind": "projects (year table)",
+  "id": 489,
+  "name": "QA_TEST_ deep CS 123220",
+  "how": "prj.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:32:52"
+ },
+ {
+  "kind": "club_website_menu",
+  "id": "174",
+  "name": "QA_TEST_ deep menu 122744",
+  "how": "web2.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:32:53"
+ },
+ {
+  "kind": "privacy_requests",
+  "id": "7",
+  "name": "erase of QA member 2222",
+  "how": "m_privacy.py",
+  "cleanup": "kept as the audit record",
+  "at": "2026-12-11 12:34:43"
+ },
+ {
+  "kind": "privacy_requests",
+  "id": "8",
+  "name": "erase of QA member 2222",
+  "how": "m_privacy.py",
+  "cleanup": "kept as the audit record",
+  "at": "2026-12-11 12:34:43"
+ },
+ {
+  "kind": "privacy_requests",
+  "id": 9,
+  "name": "erase of QA member 2222",
+  "how": "m_privacy.py",
+  "cleanup": "kept as the audit record",
+  "at": "2026-12-11 12:34:59"
+ },
+ {
+  "kind": "privacy_requests",
+  "id": "10",
+  "name": "erase of QA member 2221",
+  "how": "m_privacy.py",
+  "cleanup": "kept as the audit record",
+  "at": "2026-12-11 12:35:27"
+ },
+ {
+  "kind": "club_website_advertisement",
+  "id": "294",
+  "name": "QA_TEST_ deep advertisements 123503 recheck",
+  "how": "recheck.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:36:09"
+ },
+ {
+  "kind": "projects (year table)",
+  "id": 490,
+  "name": "QA_TEST_ deep CS 123717",
+  "how": "prj.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:37:50"
+ },
+ {
+  "kind": "projects (year table)",
+  "id": 491,
+  "name": "QA_TEST_ deep CM 123717",
+  "how": "prj.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:38:54"
+ },
+ {
+  "kind": "projects (year table)",
+  "id": 492,
+  "name": "QA_TEST_ deep IN 123717",
+  "how": "prj.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:39:56"
+ },
+ {
+  "kind": "projects (year table)",
+  "id": 493,
+  "name": "QA_TEST_ deep VO 123717",
+  "how": "prj.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:40:59"
+ },
+ {
+  "kind": "projects (year table)",
+  "id": 494,
+  "name": "QA_TEST_ deep NG 123717",
+  "how": "prj.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:42:02"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": "2223",
+  "name": "QA TEST deep vone bcebbd",
+  "how": "m_v1.py",
+  "cleanup": "removed from the club and erased at the end",
+  "at": "2026-12-11 12:42:59"
+ },
+ {
+  "kind": "projects (year table)",
+  "id": 495,
+  "name": "QA_TEST_ deep PI 123717",
+  "how": "prj.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:43:08"
+ },
+ {
+  "kind": "sub_groups",
+  "id": "1075",
+  "name": "QA_TEST_ deep survey group 124340",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:43:41"
+ },
+ {
+  "kind": "surveys",
+  "id": "18",
+  "name": "QA_TEST_ deep survey 124340 district",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:44:39"
+ },
+ {
+  "kind": "sub_groups",
+  "id": "1076",
+  "name": "QA_TEST_ deep survey group 124526",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:45:27"
+ },
+ {
+  "kind": "surveys",
+  "id": "19",
+  "name": "QA_TEST_ deep survey 124526 district",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:46:26"
+ },
+ {
+  "kind": "sub_groups",
+  "id": "1077",
+  "name": "QA_TEST_ deep survey group 124742",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:47:46"
+ },
+ {
+  "kind": "speaker_bureau_entries",
+  "id": "10",
+  "name": "QA_TEST_ deep bureau cancel 124744",
+  "how": "p2a.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:47:48"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4850",
+  "name": "board: letters in mobile",
+  "how": "m_second.py srv",
+  "cleanup": "deleted straight away",
+  "at": "2026-12-11 12:47:59"
+ },
+ {
+  "kind": "volunteer_sheets",
+  "id": "6",
+  "name": "QA_TEST_ deep volunteer full 124807",
+  "how": "p2a.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:48:08"
+ },
+ {
+  "kind": "surveys",
+  "id": "20",
+  "name": "QA_TEST_ deep survey 124742",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:48:10"
+ },
+ {
+  "kind": "service_hours",
+  "id": "6",
+  "name": "QA_TEST_ deep service link 124807",
+  "how": "p2a.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:48:19"
+ },
+ {
+  "kind": "surveys",
+  "id": 21,
+  "name": "QA_TEST_ deep survey all 124827",
+  "how": "p2a.py (draft, never published)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:48:32"
+ },
+ {
+  "kind": "surveys",
+  "id": "22",
+  "name": "QA_TEST_ deep survey 124742 district",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:48:42"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4851",
+  "name": "board: letters in mobile",
+  "how": "m_second.py srv",
+  "cleanup": "deleted straight away",
+  "at": "2026-12-11 12:48:53"
+ },
+ {
+  "kind": "surveys",
+  "id": 23,
+  "name": "QA_TEST_ deep district survey 124827",
+  "how": "p2a.py (district draft, never published)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:48:53"
+ },
+ {
+  "kind": "member_master_profile",
+  "id": 2224,
+  "name": "QA TEST deep vtwo bceice",
+  "how": "m_second.py",
+  "cleanup": "terminated, then erased at the end",
+  "at": "2026-12-11 12:49:11"
+ },
+ {
+  "kind": "sub_groups",
+  "id": "1078",
+  "name": "QA_TEST_ deep survey group 124936",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:49:37"
+ },
+ {
+  "kind": "surveys",
+  "id": "24",
+  "name": "QA_TEST_ deep survey 124936",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:50:00"
+ },
+ {
+  "kind": "board_of_directors",
+  "id": "4853",
+  "name": "QA TEST deep vone bcebbd ed",
+  "how": "m_second.py adm",
+  "cleanup": "deleted at the end of this case",
+  "at": "2026-12-11 12:50:34"
+ },
+ {
+  "kind": "surveys",
+  "id": "25",
+  "name": "QA_TEST_ deep survey 124936 district",
+  "how": "survey.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:51:01"
+ },
+ {
+  "kind": "sub_groups",
+  "id": "1080",
+  "name": "QA_TEST_ deep mail group",
+  "how": "mass2.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 12:52:21"
+ },
+ {
+  "kind": "club_mass_emails",
+  "id": "774",
+  "name": "QA_TEST_ deep sg email 125140",
+  "how": "mass2.py",
+  "cleanup": "sent to the QA member only; a sent email cannot be deleted",
+  "at": "2026-12-11 12:52:37"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 496,
+  "name": "QA_TEST_ deep CMR 125243",
+  "how": "cmr.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:53:24"
+ },
+ {
+  "kind": "district_governors",
+  "id": "13",
+  "name": "QA_TEST_ deep governor",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 12:54:54"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 498,
+  "name": "QA_TEST_ deep CMA 125754",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:58:23"
+ },
+ {
+  "kind": "ocv_documents",
+  "id": "928",
+  "name": "QA_TEST_deep.docx",
+  "how": "UI upload",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 12:58:30"
+ },
+ {
+  "kind": "ocv_documents",
+  "id": "929",
+  "name": "QA_TEST_deep.xlsx",
+  "how": "UI upload",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 12:58:39"
+ },
+ {
+  "kind": "ocv_documents",
+  "id": "930",
+  "name": "QA_TEST_deep.jpg",
+  "how": "UI upload",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 12:58:48"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 499,
+  "name": "QA_TEST_ deep CMB 125754",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 12:59:18"
+ },
+ {
+  "kind": "website_pages",
+  "id": "5",
+  "name": "QA_TEST_ deep members page 130017",
+  "how": "web3.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 13:00:31"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 500,
+  "name": "QA_TEST_ deep CMA 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:00:34"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 501,
+  "name": "QA_TEST_ deep CMB 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:02:44"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 502,
+  "name": "QA_TEST_ deep INA 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:03:40"
+ },
+ {
+  "kind": "club_mass_emails",
+  "id": "775",
+  "name": "QA_TEST_ deep cg email 130332",
+  "how": "mass2.py",
+  "cleanup": "sent to the QA mailbox only; a sent email cannot be deleted",
+  "at": "2026-12-11 13:04:33"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 503,
+  "name": "QA_TEST_ deep INB 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:04:36"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 504,
+  "name": "QA_TEST_ deep VOA 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:05:29"
+ },
+ {
+  "kind": "district_committee_group",
+  "id": "488",
+  "name": "QA_TEST_ deep group 130528",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 13:06:06"
+ },
+ {
+  "kind": "club_mass_emails",
+  "id": "776",
+  "name": "QA_TEST_ deep district email 130332",
+  "how": "mass2.py",
+  "cleanup": "district email sent to the QA mailbox only",
+  "at": "2026-12-11 13:06:20"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 505,
+  "name": "QA_TEST_ deep VOB 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:06:24"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 506,
+  "name": "QA_TEST_ deep NGA 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:07:17"
+ },
+ {
+  "kind": "district_committee_group",
+  "id": "491",
+  "name": "QA_TEST_ deep group 130730",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 13:08:07"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 507,
+  "name": "QA_TEST_ deep NGB 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:08:12"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 508,
+  "name": "QA_TEST_ deep PIA 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:09:11"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 509,
+  "name": "QA_TEST_ deep PIB 130004",
+  "how": "prj2.py",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:10:21"
+ },
+ {
+  "kind": "website_pages",
+  "id": "7",
+  "name": "home layout",
+  "how": "web3.py",
+  "cleanup": "deleted by the same run: the club had no home layout before",
+  "at": "2026-12-11 13:10:36"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 510,
+  "name": "QA_TEST_ deep OCS 130004",
+  "how": "prj2.py (old form)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:11:22"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 511,
+  "name": "QA_TEST_ deep OIN 130004",
+  "how": "prj2.py (old form)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:12:06"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 512,
+  "name": "QA_TEST_ deep OVO 130004",
+  "how": "prj2.py (old form)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:12:50"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 513,
+  "name": "QA_TEST_ deep ONG 130004",
+  "how": "prj2.py (old form)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:13:33"
+ },
+ {
+  "kind": "comm_templates",
+  "id": "8",
+  "name": "qa-test-deep-131259",
+  "how": "com2.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 13:13:55"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 514,
+  "name": "QA_TEST_ deep OPI 130004",
+  "how": "prj2.py (old form)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:14:19"
+ },
+ {
+  "kind": "rotary_projects",
+  "id": 515,
+  "name": "QA_TEST_ deep OPR 130004",
+  "how": "prj2.py (old form)",
+  "cleanup": "deleted in the same run",
+  "at": "2026-12-11 13:15:04"
+ },
+ {
+  "kind": "comm_templates",
+  "id": "11",
+  "name": "qa-test-deep-131259",
+  "how": "com2.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 13:15:42"
+ },
+ {
+  "kind": "club_website_social_link",
+  "id": "68",
+  "name": "QA_TEST_deep_dsocial",
+  "how": "web4.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 13:22:19"
+ },
+ {
+  "kind": "district_committee_group",
+  "id": "494",
+  "name": "QA_TEST_ deep group 132242",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 13:23:00"
+ },
+ {
+  "kind": "district_committee_group",
+  "id": "495",
+  "name": "QA_TEST_ deep group 132446",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 13:25:03"
+ },
+ {
+  "kind": "district_committee_group",
+  "id": "496",
+  "name": "QA_TEST_ deep group 132643",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 13:27:01"
+ },
+ {
+  "kind": "website_media",
+  "id": "5",
+  "name": "QA_TEST_ deep logo.png",
+  "how": "lib.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 13:27:43"
+ },
+ {
+  "kind": "website_pages",
+  "id": "8",
+  "name": "qa-test-img-132731",
+  "how": "lib.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 13:28:02"
+ },
+ {
+  "kind": "district_committee_group",
+  "id": "497",
+  "name": "QA_TEST_ deep group 132841",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 13:28:57"
+ },
+ {
+  "kind": "district_committee_group",
+  "id": "498",
+  "name": "QA_TEST_ deep group 133046",
+  "how": "UI add",
+  "cleanup": "delete on the same screen",
+  "at": "2026-12-11 13:31:03"
+ },
+ {
+  "kind": "contacts",
+  "id": "111",
+  "name": "QA_TEST_ deep contact 133050",
+  "how": "lib.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 13:31:06"
+ },
+ {
+  "kind": "contacts",
+  "id": "112",
+  "name": "QA_TEST_ deep contact 133050",
+  "how": "lib.py",
+  "cleanup": "deleted by the same run",
+  "at": "2026-12-11 13:31:49"
+ },
+ {
+  "kind": "custom_reports",
+  "id": "10",
+  "name": "QA_TEST_ deep report 133349",
+  "how": "Report builder Save",
+  "cleanup": "Delete in Saved reports",
+  "at": "2026-12-11 13:34:09"
+ }
+]

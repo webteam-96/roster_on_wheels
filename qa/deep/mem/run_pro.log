@@ -1,0 +1,18 @@
+PASS    DEEP-MEM-PRO-01 before: {'Club President': True, 'Membership Chair': True, 'In the app (notifications)': True, 'Email': True, 
+FAIL    DEEP-MEM-PRO-02 empty: writes none messages [] 'Error |  | Please enter a name. |  | OK'; name kept 400 chars; phone field kep
+PASS    DEEP-MEM-PRO-03 posts ['POST /api/clubs/31753/potential-members 200']; 'Saved |  | Potential member added successfully. |  | O
+PASS    DEEP-MEM-PRO-04 1 create calls; 1 rows
+PASS    DEEP-MEM-PRO-05 notification rows: [{'fk_member_id': '2219', 'kind': 'new_prospect', 'title': 'New prospect: QA_TEST_ deep pro
+DUMP /31753/rotary-network/potential-members/v2/16/edit?yearId=47 | Edit Potential Member |  | ROW Test Club |  | Update prospective member information. Provide as much contact information as possible so the club can follow up. | 1 | Identity | Name* | 2 | Contact Information | Email | Mobile Number(e.g. +1 555 123 4567) | 3 | Reference Details | Reference(who referred this person, notes, etc.) | 4 | Pipeline | Stage | Inquiry | Contacted | Invited | Attended | Proposed | Approved | Inducted | Owner (the member who follows up) | No owner | Club Tester | District Tester | Poonam | Vansh Sharma | Aditya | QA30 Plain Member | ROW Test AG | QA TEST deep member abedfg edited | QA_TEST_ AG One | QA_TEST_ Member One | Notes | Follow-up tasks | All tasks | Open | Done |  | No follow-up tasks yet. |  | New task | Assign to | Choose a member | Club Tester | Distri
+  BTN ['Add task', 'Cancel', 'Update Potential Member']
+  IN ['INPUT:text:Full name', 'INPUT:email:email@example.com', 'INPUT:text:+1 555 123 4567', 'TEXTAREA:textarea:Who referred this person, any ', 'SELECT:select-one:Stage\nInquiry\nContacted\nInvite', 'SELECT:select-one:Owner (the member who follows ', 'TEXTAREA:textarea:Conversations, meetings attend', 'SELECT:select-one:Task status', 'INPUT:text:For example: invite to the nex', 'SELECT:select-one:Assign to\nChoose a member\nClub', 'INPUT:date:Due date', 'SELECT:select-one:Reminder\nNo reminder\nOn the du', 'INPUT:text:Notes (optional)']
+PASS    DEEP-MEM-PRO-06 search rows 1 found True; form showed {'name': 'QA_TEST_ deep prospect 021135', 'email': 'qa+deep+prospect+021
+PASS    DEEP-MEM-PRO-07 hidden under Inquiry True; shown under Attended True
+PASS    DEEP-MEM-PRO-08 calls ['POST /api/clubs/31753/prospect-tasks 200']; ''; tasks [{'id': '2', 'title': 'QA_TEST_ deep task 021135
+PASS    DEEP-MEM-PRO-09 app login 200; endpoints tried {'/api/mobile/prospect-tasks': 200, '/api/prospect-tasks/mine': 404, '/api/mobi
+PASS    DEEP-MEM-PRO-10 listed True; row buttons ['Mark done', '']; calls ['DELETE /api/clubs/31753/prospect-tasks/2 204']; tasks left
+PASS    DEEP-MEM-PRO-11 edit page shows the prospect False; list shows it False; page calls ['GET /api/clubs/31753/potential-members 4
+PASS    DEEP-MEM-PRO-12 sideways overflow px {'mbers/v2': 0, 's/v2/add': 0}
+PASS    DEEP-MEM-PRO-13 confirm 'Delete Potential Member |  | Are you sure you want to delete QA_TEST_ deep prospect 021135? This acti
+settings restored to {'Club President': True, 'Membership Chair': True, 'In the app (notifications)': True, 'Email': True} -> [{'to_president': '1', 'to_membership_chair': '1', 'by_in_app': '1', 'by_email': '1'}] []
+TALLY {'PASS': 12, 'FAIL': 1, 'BLOCKED': 0}

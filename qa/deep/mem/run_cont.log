@@ -1,0 +1,50 @@
+PASS    DEEP-MEM-CONT-01 writes: none; message: 'Error |  | Please enter a name. |  | OK'; Save disabled: False
+PASS    DEEP-MEM-CONT-02 lengths kept {'name': 200, 'phone': 30, 'org': 200, 'notes': 1000}; calls []; message 'Error |  | Please enter
+PASS    DEEP-MEM-CONT-03 posts: ['POST /api/clubs/1/contacts 200']; message 'Done |  | Contact added. |  | OK'; db: [{'id': '105', 'nam
+PASS    DEEP-MEM-CONT-04 1 create calls, 1 rows
+PASS    DEEP-MEM-CONT-05 dialog showed {'email': 'qa+deep+contact+021603@kaizeninfotech.com', 'phone': '5550107001', 'org': 'QA_TEST_ O
+PASS    DEEP-MEM-CONT-06 {'search by organisation': True, 'no match hides it': True, 'no-match text': 'efore\n7 days before\nNote for m
+PASS    DEEP-MEM-CONT-07 club_tcv-contacts-contacts-2026-12-10.xlsx: 2 rows (db 2); header [['Name', 'Type', 'Email', 'Phone', 'Organis
+PASS    DEEP-MEM-CONT-08 club_tcv-contacts-contacts-2026-12-10.csv: 2 rows (db 2); QA row [['QA_TEST_ deep contact A 021603', 'Sponsor'
+PASS    DEEP-MEM-CONT-09 message 'Error |  | A contact with this email already exists. |  | OK'; calls ['POST /api/clubs/1/contacts 409
+PASS    DEEP-MEM-CONT-10 fields offered ['Name', 'Email', 'Phone', 'Type', 'Organisation', 'Notes']; calls ['POST /api/clubs/1/contacts
+PASS    DEEP-MEM-CONT-11 Edit contact | Name | * | Email | Phone | Type | Sponsor |   | Guest | Speaker | Sponsor | Partner | Volunteer
+PASS    DEEP-MEM-CONT-12 group [{'id': '33'}] 'Done |  | Group added. |  | OK'; membership rows 1; filter shows A: True; name now [{'na
+PASS    DEEP-MEM-CONT-13 confirm text 'Delete group\n\nDelete the group QA_TEST_ deep group 021603 ren? Its contacts stay.\n\nCancel\nD
+PASS    DEEP-MEM-CONT-14 db [{'id': '107', 'name': 'QA_TEST_ deep friend 021603', 'email': 'NULL', 'mobile': '5550107003', 'contact_typ
+PASS    DEEP-MEM-CONT-15 preview: eninfotech.com	5550107011	New | 2	QA_TEST_ deep contact A 021603	qa+deep+contact+021603@kaizeninfotec
+BLOCKED DEEP-MEM-CONT-16 Not scheduled: the prompt goes to every member of the club and real people are members here.
+BLOCKED DEEP-MEM-CONT-17 Invite contacts to an event |  | Event |  | Pick an event |   | Pick an event | World Blood Donor Day (Dec 20,
+PASS    DEEP-MEM-CONT-18 sideways overflow 0px; dialog {'x': 0, 'y': 42.203125, 'width': 390, 'height': 759.59375}; Save visible True
+PASS    DEEP-MEM-CONT-19 list 403; create 403; edit 403; delete 403; duplicates 403; edit through own club 404 {"message":"Contact not 
+Traceback (most recent call last):
+  File "E:\websites\row\qa\deep\mem\m_contacts.py", line 57, in case
+    fn()
+IndexError: list index out of range
+Traceback (most recent call last):
+  File "E:\websites\row\qa\deep\mem\m_contacts.py", line 57, in case
+    fn()
+Exception: Page.goto: Connection closed while reading from the driver
+CASE ERROR delete_all list index out of range
+CASE ERROR delete_groups Page.goto: Connection closed while reading from the driver
+TALLY {'PASS': 17, 'FAIL': 0, 'BLOCKED': 2}
+Traceback (most recent call last):
+  File "E:\websites\row\qa\deep\mem\m_contacts.py", line 295, in <module>
+    s.close()
+  File "E:\websites\row\qa\tools\ui.py", line 71, in close
+    self.browser.close()
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\sync_api\_generated.py", line 1349, in close
+    self._sync(self._impl_obj.close(reason=reason))
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_sync_base.py", line 111, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_browser.py", line 247, in close
+    raise e
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_browser.py", line 244, in close
+    await self._channel.send("close", None, {"reason": reason})
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_connection.py", line 78, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_connection.py", line 636, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+Exception: Browser.close: Connection closed while reading from the driver

@@ -1,0 +1,6 @@
+PASS    DEEP-MNY-MDX-06 message: no Delete in the row menu: ['Open dues report', 'Copy report link', 'Refresh settlements', 'Settlemen
+PASS    DEEP-MNY-MDX-07 IsActive=0; calls PATCH /api/membership-dues/16/toggle-active 200; pay page now: This payment link is not avai
+DELETE CONFIRM: {"where": "alertdialog", "text": "Delete Club Dues | Are you sure you want to delete \"QA_TEST_ deep dues ed 015125 <img src=x onerror=alert(1)>\"? This action cannot be undone. | Cancel | Delete", "inputs": [], "buttons": ["Cancel", "Delete"]}
+PASS    DEEP-MNY-MDX-08 payment deletes: {} []; message: Success Club Dues deleted. OK; isdeleted=1; live fee rows left: 0; calls DELE
+PASS    DEEP-MNY-MDX-09 This payment link is not available or has been deactivated.
+{'PASS': 4, 'FAIL': 0, 'BLOCKED': 0}

@@ -1,0 +1,861 @@
+{
+ "generated": "2026-12-10",
+ "scope": "Phase 5 scale audit part B: code and infra review (read-only)",
+ "summary": {
+  "Critical": 3,
+  "High": 13,
+  "Medium": 11,
+  "Low": 4
+ },
+ "findings": [
+  {
+   "id": "PERF-001",
+   "area": "Hosting",
+   "title": "One Windows server runs the API, the admin site, MySQL, the workers and other sites",
+   "severity": "Critical",
+   "file": "row/api/web.config",
+   "line": 8,
+   "evidence": "API is hosted in-process in IIS (hostingModel=\"InProcess\", row/api/web.config:8); the admin is a single node process behind HttpPlatformHandler (row/admin/web.config:14); MySQL is on the same box. row/HANDOFF.md:50-52 records the 5 Dec live test: fine to 50 users, 2% errors at 100, 3.8% errors and p95 14 s at 250, ceiling near 97 requests/second with /api/health slow too. No second instance, no failover, no CDN.",
+   "impactAt": "100 concurrent users (already measured)",
+   "fix": "Phase 1: move MySQL to its own server and put a CDN in front. Phase 2: two or more stateless API instances behind a load balancer. See scaling-plan.md.",
+   "effort": "L"
+  },
+  {
+   "id": "PERF-002",
+   "area": "Frontend",
+   "title": "Club admin layout prefetches all 8 dashboard endpoints on every hard load, whichever page is open",
+   "severity": "Critical",
+   "file": "row/admin/src/contexts/ClubAdminDashboardCacheContext.tsx",
+   "line": 134,
+   "evidence": "Lines 134-145 fire getClubAdminOverview, Foundation, Membership, ServiceProjectsOverview, EGovernance, Communication, Website and Payments together in Promise.allSettled on mount (after getClubAdminAvailableYears at :228). The provider sits in the club admin layout, so every club admin page pays for it. Each endpoint is 15 to 25 sequential SQL statements (ClubAdminDashboardService.cs:185-417 for overview alone, including a 9-query month loop at :323-328). With the shell calls (21 GET functions reachable from the club layout, 6 from the root layout, 4 more on the overview page) this is the \"about 27 calls\" seen on load, and roughly 150 to 200 SQL statements per page view (estimate from the code, not measured).",
+   "impactAt": "100 to 250 concurrent admins",
+   "fix": "Fetch only the tab on screen and load the others when opened; add a 60 second server cache per (club, year) on the 8 dashboard endpoints; collapse the month loops into one GROUP BY.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-003",
+   "area": "Jobs",
+   "title": "35 background services run inside the web process; the scheduled email sender double-sends with 2 instances",
+   "severity": "Critical",
+   "file": "row/api/Services/EmailScheduledSendBackgroundService.cs",
+   "line": 90,
+   "evidence": "Program.cs:373-581 registers 35 hosted services in the API process (switch BackgroundJobs:Enabled at :474). EmailScheduledSendBackgroundService.cs:90-97 selects rows WHERE IsSendEmail = 1 AND EmailSentDate IS NULL and only marks them after the whole batch is sent (:111-115, UPDATE at :576), with no claim step, so two instances (or one instance restarted mid-send) send every email twice and reserve credits twice. AnnouncementPushBackgroundService.cs:83-87 shows the safe pattern (UPDATE ... WHERE PushNotificationSent = 0, skip when 0 rows). Hosted in-process in IIS, the jobs also stop whenever the app pool idles or recycles; no AlwaysRunning or preload setting is in the repo.",
+   "impactAt": "The day a second API instance starts; today on every recycle during a send",
+   "fix": "Run jobs in one worker service (set BackgroundJobs:Enabled=false on web instances), add an atomic claim (status pending to sending) to the email sender, then a leader lock or queue for the rest. See the job table in scale-review.md.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-004",
+   "area": "Database",
+   "title": "Authorisation runs 2 to 5 uncached queries, each on its own connection, on every club or district request",
+   "severity": "High",
+   "file": "row/api/Services/ScopeWriteGuardMiddleware.cs",
+   "line": 71,
+   "evidence": "For every /api/clubs/{id}/... and /api/districts/{id}/... request (lines 71-83) the middleware calls ReadAllowedCoreAsync (:148-169: club_members count, club district lookup, then AllowedAsync) and AllowedAsync (:189-213), each opening a new connection through RowDb.Connect. MobileJwtRefreshMiddleware.cs:125-129 adds one more query per mobile request. Nothing is cached between requests, while TrialLock.cs:41-47 and FeatureGate.cs:180-187 show the cache pattern already used elsewhere.",
+   "impactAt": "250 concurrent users",
+   "fix": "Cache the allow/deny result per (member, scope, read or write) for 30 to 60 seconds in IMemoryCache (Redis in Phase 2), clear on role change; merge the checks into one query on one connection.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-005",
+   "area": "Connections",
+   "title": "A request holds one pooled connection while opening a second one: pool starvation under load",
+   "severity": "High",
+   "file": "row/api/Services/ScopeWriteGuardMiddleware.cs",
+   "line": 151,
+   "evidence": "ReadAllowedCoreAsync keeps conn open (:151-167) while calling AllowedAsync, which opens another (:189). ClubService.GetMembersAsync holds its connection (:400-401) and calls ScopeWriteGuardMiddleware.AllowedAsync (:407) which opens a second. No pool size is set anywhere in the repo, so MySqlConnector uses its default of 100. When about 100 requests each hold one connection and wait for a second, all of them wait until the connect timeout. This is a candidate cause for the errors that start near 100 users in the 5 Dec test; the load test should confirm it (look for pool timeout exceptions in the API log).",
+   "impactAt": "100 requests in flight",
+   "fix": "Pass the open connection into the helper (AllowedAsync(conn, ...)) or finish the check before opening the next connection. No nested RowDb.Connect while one is held.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-006",
+   "area": "Database",
+   "title": "available-years (used by 102 pages) runs 8 DISTINCT scans, an information_schema probe and one query per year table",
+   "severity": "High",
+   "file": "row/api/Services/ClubAdminDashboardService.cs",
+   "line": 1965,
+   "evidence": "GetAvailableYearsAsync (:1965-2040) runs DISTINCT fk_year_id over board_of_directors, club_attendance, trf_contributions, club_monthly_reports and membership_dues (:2000-2007), then loops every year table with an EXISTS query (:2016-2020). The table list comes from YearTableResolver.GetAllExistingYearTablesAsync (YearTableResolver.cs:93-112), which joins rotary_year_master to information_schema.tables twice on every call and has 51 call sites, none cached.",
+   "impactAt": "250 concurrent users",
+   "fix": "Cache the year-table list in memory (it changes once a year; clear it in EnsureTablesExist). Cache available years per club for 5 minutes.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-007",
+   "area": "Database",
+   "title": "N+1 queries in the dashboards: one query per club, per month or per year table",
+   "severity": "High",
+   "file": "row/api/Services/DistrictAdminDashboardService.cs",
+   "line": 859,
+   "evidence": "District e-governance runs one attendance query per club (:859-871, comment says \"max 100 clubs/district\") after a club list that already has a correlated COUNT per row (:850-851). Month loops: ClubAdminDashboardService.cs:323-328 and :561-566 (9 queries each), DistrictAdminDashboardService.cs:562 and :2166, AgDashboardService.cs:929 and :1230 (12 each). DistrictDirectoryController.cs:478-486 runs a board query per club with SELECT m.*. A scan found 130 loops with a SELECT inside across 64 files (AgDashboardService 10, MembershipDuesService 10, ClubAdminDashboardService 9, DistrictAdminDashboardService 8); the scan is a heuristic and includes loops over year tables.",
+   "impactAt": "250 concurrent users; a 150-club district today",
+   "fix": "Replace each loop with one grouped query (GROUP BY club, GROUP BY month). Start with the 4 dashboard services.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-008",
+   "area": "Database",
+   "title": "GET /api/Members counts and scans the whole member table with 4 leading-wildcard LIKEs on every page",
+   "severity": "High",
+   "file": "row/api/Services/MemberService.cs",
+   "line": 250,
+   "evidence": "GetAllAsync (:233-262) runs SELECT COUNT(*) FROM member_master_profile with LIKE CONCAT('%', @Search, '%') on MemberName, EmailId, PrimaryMobileNumber and RotaryId (:254-258) plus two correlated EXISTS over club_members per row (:240-247), then the page query. MembersController.cs:98-104 takes pageSize with no cap and does not clamp page. At 1,000,000 rows this is a full scan twice per request.",
+   "impactAt": "50,000 members",
+   "fix": "Cap pageSize at 100; scope the list to the caller's clubs or district; use a FULLTEXT index or prefix search; return the count only on page 1 or cache it.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-009",
+   "area": "Database",
+   "title": "Client-controlled pageSize with no upper limit on most list endpoints",
+   "severity": "High",
+   "file": "row/api/Controllers/DistrictModulesController.cs",
+   "line": 1341,
+   "evidence": "67 controller actions take pageSize / limit; 50 have no cap in the controller (scan; some may be capped inside their service). Checked by hand: DistrictModulesController.cs:1341-1346 and :1375-1377 pass pageSize straight to LIMIT; ClubService.cs:409-410 only applies Math.Max(pageSize, 1); MembersController.cs:100. One request with pageSize=1000000 returns a whole table and holds a connection while it serialises. I18nController.cs:76 shows the right form: Math.Clamp(pageSize, 1, 100).",
+   "impactAt": "Now (one bad client); 10,000 users in normal use",
+   "fix": "One global action filter that clamps page >= 1 and pageSize / limit / take to 100 (200 for exports), instead of 50 separate edits.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-010",
+   "area": "Heavy work",
+   "title": "Mass email is sent by a fire-and-forget task in the web process, one HTTP call per recipient",
+   "severity": "High",
+   "file": "row/api/Services/ClubMassEmailService.cs",
+   "line": 382,
+   "evidence": "SendAsync starts _ = Task.Run (:382) that loops the recipients one at a time (:394-423), calls Brevo once per recipient and holds one DB connection for the whole send (:388). BackgroundWork.cs:5-7 states the limit: \"in-process only, so work in flight is lost on an app restart\". 31 Task.Run sites and 25 BackgroundWork.Run calls share this. An app pool recycle or deploy mid-send leaves the email half sent with no resume.",
+   "impactAt": "Any recycle during a send today; district mails of 5,000+ recipients",
+   "fix": "Write the send as rows in a queue table and let the worker claim and send in batches (Brevo batch endpoint), with resume by recipient status.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-011",
+   "area": "State",
+   "title": "Lockouts, rate limits, caches and chat live in process memory",
+   "severity": "High",
+   "file": "row/api/Services/LoginLockout.cs",
+   "line": 21,
+   "evidence": "LoginLockout.cs:21 (its own comment at :11-12 says to move it for more than one instance); all rate limiters are in-memory fixed windows (Program.cs:42-90); TrialLock.cs:41; SubscriptionGateMiddleware.cs:260; FeatureGate.cs:177-178; LocalizationService.cs:48 and ServerStrings.cs:33-35 (translation memory); WebsiteReachability.cs:21; AssistantOrchestrator.cs:18 (active streams); DistrictRotaryRefreshJobRunner is a singleton job state (Program.cs:331); SignalR has no backplane (Program.cs:351, ChatService.cs:96), so a chat message reaches only users connected to the same instance.",
+   "impactAt": "The day a second API instance starts",
+   "fix": "Redis for lockout, rate limits, the short caches and the SignalR backplane. Until then a single instance is the only correct setup.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-012",
+   "area": "State",
+   "title": "Uploads, served media and encryption keys are on the local disk of the web server",
+   "severity": "High",
+   "file": "row/api/Program.cs",
+   "line": 1070,
+   "evidence": "Media is served from wwwroot by UseStaticFiles (Program.cs:1070-1088); 72 code references use WebRootPath / wwwroot and 101 call sites write files. The Data Protection key ring that decrypts club Rotary.org credentials is in App_Data/dp-keys (Program.cs:609-611). A second instance would not see the first one's files or keys.",
+   "impactAt": "The day a second API instance starts; disk size at about 100,000 users",
+   "fix": "Object storage (S3-compatible) behind the CDN for uploads; key ring in shared storage or a vault. Migrate with a one-time copy and keep URL paths.",
+   "effort": "L"
+  },
+  {
+   "id": "PERF-013",
+   "area": "Caching",
+   "title": "Reference lookups called from 100 to 200 pages hit the database every time",
+   "severity": "High",
+   "file": "row/api/Controllers/RotaryYearsController.cs",
+   "line": 27,
+   "evidence": "GET /api/rotary-years (202 pages; RotaryYearsController.cs:26-31 to RotaryYearService.cs:19-25, a stored procedure call), GET /api/modules/coming-soon (111 pages; ModuleService.cs:699-712), GET /api/menu-switches (110 pages; MenuSwitchesController.cs:52-59), GET /api/dashboard/resolve-landing (110 pages; DashboardResolverController.cs:140-175). IMemoryCache is used in only 7 files. Only 23 [ResponseCache] attributes exist over 1,842 endpoints, and ResponseCaching does not cache requests that carry an Authorization header, so signed-in traffic gets nothing from it. The district public site endpoints have no cache and no rate limit (DistrictWebsitePublicDataController.cs:272, :385, :488).",
+   "impactAt": "250 concurrent users",
+   "fix": "IMemoryCache for 5 minutes on rotary years, modules and menu switches with invalidation on write; Cache-Control: private, max-age=60 on them; output cache of 60 to 300 seconds on the anonymous public-site endpoints.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-014",
+   "area": "Frontend",
+   "title": "No client data cache: every page refetches the same shell data",
+   "severity": "High",
+   "file": "row/admin/src/services/api.ts",
+   "line": 94,
+   "evidence": "No file uses TanStack Query or SWR (0 matches); there are 2,035 useEffect calls and 544 of 595 pages are client components. api.ts:94-123 creates plain axios instances with no cache or request dedupe. resolveDashboardLanding is called from 3 shell components (HeaderAdminDashboardLink.tsx:49, DashboardSwitcher.tsx:177, BackToAdminDashboard.tsx:65). getRotaryYears is called directly from DashboardYearFooterText.tsx:26, DistrictAdminHeaderSubtitle.tsx:28, DistrictAdminYearSelector.tsx:47 and useCurrentRotaryYear.ts:28, bypassing the dedupe in useRotaryYears.ts:29.",
+   "impactAt": "250 concurrent users",
+   "fix": "Add TanStack Query at the api layer for the 10 shell lookups first (staleTime 5 minutes), then move pages over module by module. No big-bang rewrite.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-015",
+   "area": "Security at scale",
+   "title": "No rate limit on 1,765 of 1,842 endpoints",
+   "severity": "High",
+   "file": "row/api/Program.cs",
+   "line": 42,
+   "evidence": "Program.cs:42-90 defines only named per-IP policies (auth, translate, feed, public-read and others). The inventory shows rateLimit = none on 1,765 endpoints, including every signed-in endpoint and the district public site. One script or one broken client can take all of the single server's capacity. The limiters key on RemoteIpAddress, so behind a CDN or load balancer every user shares one bucket unless ForwardedHeaders:KnownNetworks is set (Program.cs:36-40); the auth policy of 10 sign-ins a minute per IP (:44-47) would then lock everyone out.",
+   "impactAt": "1,000 users; immediately when a CDN or load balancer is added",
+   "fix": "Add a global limiter partitioned by memberId (for example 600 a minute) and by IP for anonymous calls; set KnownNetworks with the CDN / load balancer ranges before go-live behind one; move the counters to Redis in Phase 2.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-016",
+   "area": "Database",
+   "title": "Missing indexes on tenant and year columns",
+   "severity": "High",
+   "file": "row/database/schema.sql",
+   "line": 281,
+   "evidence": "schema.sql shows only single-column or primary-key indexes on tables the dashboards filter by club and year: club_attendance (:281, KEY fk_club_id only) used at DistrictAdminDashboardService.cs:850-851 and :866-867; trf_contributions (:4666, three separate single-column keys) used at ClubAdminDashboardService.cs:234, :251, :259; district_citation_club_entry (:1568, primary key only) used at ClubAdminDashboardService.cs:295 and :307; membership_dues (:3596), club_credits (:437), club_mass_emails (:769), district_committee_member (:1749), club_dues_payments (:590) and membership_dues_payments (:3689) have a primary key only. Year project tables are created with idx_club_module and idx_year but nothing on fk_district_id (YearTableResolver.cs:210-214). Full list with SQL in proposedIndexes.",
+   "impactAt": "10,000 users (tables are small today: 182 MB in total)",
+   "fix": "Apply the proposed indexes after checking SHOW INDEX on the live database: schema.sql is behind the live schema (club_mass_email_recipients has idx_cmer_mass_email only in DatabaseInitializer.cs:4770).",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-017",
+   "area": "Connections",
+   "title": "Pool size is not set; every pooled open costs extra round trips",
+   "severity": "Medium",
+   "file": "row/api/Services/RowDb.cs",
+   "line": 19,
+   "evidence": "RowDb.Build (:19-28) adds no pool settings and the repo connection strings are empty (appsettings.Production.json:9-11), so the pool is the MySqlConnector default of 100 per process unless the server web.config says otherwise (not readable from the repo). MySQL max_connections is 300 and is shared with 6 workers and other sites: two API instances would already claim 200. The opened callback runs SET time_zone on every open (:22-27) on top of the driver resetting the connection on reuse, so each of the 3 to 6 opens in one request adds round trips before the first real query.",
+   "impactAt": "250 concurrent users; a second instance",
+   "fix": "Set MaximumPoolSize (for example 60) and ConnectionIdleTimeout in the connection string and record the option names in the deploy README; run SET time_zone only when the callback reports a new or reset connection and test ConnectionReset=false (GET_LOCK is released explicitly at EventsLinkService.cs:300-303).",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-018",
+   "area": "Database",
+   "title": "277 LIKE patterns, most with a leading wildcard; global search adds correlated counts per row",
+   "severity": "Medium",
+   "file": "row/api/Services/ClubService.cs",
+   "line": 462,
+   "evidence": "ClubService.GetMembersAsync count query (:457-484) has 7 LIKE filters including an EXISTS over member_family_details; it is scoped by fk_club_id so it is cheap today. GlobalSearchController.cs:39-110 matches zones, districts and clubs with LIKE and 3 to 5 correlated COUNT subqueries per result row. 277 LIKE occurrences in Controllers and Services.",
+   "impactAt": "100,000 members",
+   "fix": "Keep club-scoped LIKE; for global and district-wide search add FULLTEXT indexes or a search service in Phase 3.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-019",
+   "area": "Payloads",
+   "title": "No response compression in the API",
+   "severity": "Medium",
+   "file": "row/api/Program.cs",
+   "line": 232,
+   "evidence": "Program.cs has AddResponseCaching (:232) and UseResponseCaching (:971) but no AddResponseCompression / UseResponseCompression, and row/api/web.config (1-37) has no urlCompression or httpCompression element. JSON lists go out uncompressed unless IIS dynamic compression is switched on at server level (not visible in the repo).",
+   "impactAt": "1,000 users (bandwidth and tail latency on mobile)",
+   "fix": "Enable IIS dynamic compression for application/json in web.config, or AddResponseCompression with Brotli and EnableForHttps. Confirm with a response header check.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-020",
+   "area": "Payloads",
+   "title": "Uploaded media is served with no Cache-Control and no CDN",
+   "severity": "Medium",
+   "file": "row/api/Program.cs",
+   "line": 1072,
+   "evidence": "OnPrepareResponse (:1072-1087) sets CORS and an SVG policy only. Photos, PDFs and logos are revalidated on every view and always served by the API process.",
+   "impactAt": "1,000 users",
+   "fix": "Cache-Control: public, max-age=86400 on /uploads and /Documents (longer once file names are content-hashed) and a CDN in front.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-021",
+   "area": "Frontend",
+   "title": "Large client bundle: 836 chunks, 26.9 MB of JS, one 9,477-line API module",
+   "severity": "Medium",
+   "file": "row/admin/src/services/api.ts",
+   "line": 1,
+   "evidence": "deploy/admin/.next/static/chunks holds 836 JS files, 26.9 MB in total; the largest are 842 KB, 474 KB and 408 KB (uncompressed). services/api.ts is 9,477 lines with 1,477 exported functions and module-level side effects (axios instances and interceptors at :94-190), imported by nearly every page. next/dynamic is used in 25 files; 150 raw <img> tags against 65 files using next/image. Heavy libraries in package.json: recharts, quill, jspdf, html2canvas, leaflet, gsap, framer-motion.",
+   "impactAt": "1,000 users on mobile networks",
+   "fix": "Load recharts, quill, jspdf, html2canvas and leaflet with next/dynamic where they are not on first paint; split api.ts by domain as pages are touched; check the 842 KB chunk with the bundle analyser.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-022",
+   "area": "Hosting",
+   "title": "Admin Next.js is one node process behind IIS and also serves its own static files",
+   "severity": "Medium",
+   "file": "row/admin/web.config",
+   "line": 14,
+   "evidence": "httpPlatform starts a single node server.js (:14-17) and the handler maps path=\"*\" (:11), so /_next/static assets go through node as well. One node process uses one CPU core for rendering.",
+   "impactAt": "1,000 concurrent users",
+   "fix": "Serve /_next/static from the CDN (immutable, 1 year); in Phase 2 run 2 or more admin instances behind the load balancer.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-023",
+   "area": "Auth",
+   "title": "Login does about 10 sequential queries plus a blocking BCrypt check",
+   "severity": "Medium",
+   "file": "row/api/Services/AuthService.cs",
+   "line": 82,
+   "evidence": "LoginAsync (:33-170) runs member, credential, roles, hierarchy, last login, trial lock, update, MFA gate, audit insert and scopes queries in sequence (:51-167) and calls BCrypt.Net.BCrypt.Verify synchronously at :82 (and DummyVerify on failures, LoginLockout.cs:47). BCrypt is CPU-bound by design, so sign-in bursts are limited by cores, not by the database.",
+   "impactAt": "10,000 users (morning sign-in peak)",
+   "fix": "Keep the work factor; size CPU for the sign-in peak in Phase 2 and let the load balancer spread it; merge the read queries into one QueryMultiple.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-024",
+   "area": "Heavy work",
+   "title": "Uploads are buffered fully in memory and photos are re-encoded on the request thread",
+   "severity": "Medium",
+   "file": "row/api/Program.cs",
+   "line": 150,
+   "evidence": "FormOptions.MemoryBufferThreshold = int.MaxValue (:150) with a 55 MB body limit (:137) keeps each upload in RAM; PhotoUploadOptimizeFilter runs on every request with a file (:99-100) and re-saves photos at 2560 px before the action. Twenty parallel 50 MB uploads need about 1 GB in the same process that also hosts 35 jobs.",
+   "impactAt": "1,000 users",
+   "fix": "Remove the MemoryBufferThreshold override (default spools to disk after 64 KB); in Phase 2 upload straight to object storage and resize in a worker.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-025",
+   "area": "Heavy work",
+   "title": "Exports, Office-to-PDF conversion and Rotary.org sync run on the request path",
+   "severity": "Medium",
+   "file": "row/api/Services/OfficeToPdfConverter.cs",
+   "line": 22,
+   "evidence": "OfficeToPdfConverter serialises LibreOffice runs with a static SemaphoreSlim(1,1) (:22), so conversions queue behind each other inside requests. new XLWorkbook appears in 5 controllers and 16 services, and the inventory lists 77 export endpoints, all synchronous. Manual Rotary.org cache refresh is a single request with a 300 second client timeout (api.ts:6391 and :6427 to RotaryOrgManualSyncController.cs:175 and :871).",
+   "impactAt": "1,000 users",
+   "fix": "Keep small exports inline; send exports over about 5,000 rows, PDF conversion and Rotary.org refresh to the Phase 2 queue with a status endpoint (the pattern already used at api.ts:1284-1293).",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-026",
+   "area": "Hosting",
+   "title": "Every cold start runs the schema initializer and 6 more Ensure steps before serving",
+   "severity": "Medium",
+   "file": "row/api/Program.cs",
+   "line": 664,
+   "evidence": "Unless Database:SkipInit is set (:664), startup runs DatabaseInitializer (the comment above it says about 900 DDL statements), then EnsureGoalSettingSchemaAndSeedAsync (:700) and five more Ensure* calls after it. In IIS in-process hosting this runs after every idle shutdown, recycle and deploy, and the first user waits. MenuSwitchesController.cs:38-48 also creates its table on first use.",
+   "impactAt": "Now (each recycle); worse with autoscaling",
+   "fix": "Run migrations as a deploy step, set Database:SkipInit=true on web instances, and keep the app pool always running.",
+   "effort": "M"
+  },
+  {
+   "id": "PERF-027",
+   "area": "Resilience",
+   "title": "Translation provider is called inside requests; Events HTTP clients have no client timeout",
+   "severity": "Medium",
+   "file": "row/api/Services/Localization/LocalizationService.cs",
+   "line": 251,
+   "evidence": "TranslateAsync (:109-165) calls the external provider on a cache miss (:251) with an 8 second timeout (:26), inside the request, with a per-process memory (:48). Program.cs:422-431 sets Timeout.InfiniteTimeSpan on four Events clients and relies on per-request timeouts.",
+   "impactAt": "10,000 users",
+   "fix": "Return the source text on a miss and translate in the background (StringTranslationBackgroundService already exists); add a circuit breaker on the provider and a finite default timeout on the Events clients.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-028",
+   "area": "Hosting",
+   "title": "Health check opens a database connection on every call",
+   "severity": "Low",
+   "file": "row/api/Controllers/PublicBrandController.cs",
+   "line": 43,
+   "evidence": "HealthController.Get (:43-55) opens a pooled connection and runs SELECT 1 (plus the SET time_zone round trip) each time. A load balancer probing 2 instances every 5 seconds is fine, but it cannot tell \"process alive\" from \"database slow\".",
+   "impactAt": "Phase 2 (load balancer probes)",
+   "fix": "Add /api/health/live with no I/O for liveness and keep the database check for readiness, cached for 5 seconds.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-029",
+   "area": "Database",
+   "title": "SELECT * and m.* on wide tables",
+   "severity": "Low",
+   "file": "row/api/Controllers/DistrictDirectoryController.cs",
+   "line": 486,
+   "evidence": "30 SELECT * / alias.* occurrences. DistrictDirectoryController.cs selects m.* from member_master_profile (50 columns) inside the per-club loop (:478-490); its own comment at :34 notes that m.* carries device and sign-in fields that must be stripped afterwards.",
+   "impactAt": "10,000 users",
+   "fix": "Name the columns in the directory and list queries.",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-030",
+   "area": "Hosting",
+   "title": "stdout logging is on in the production web.config templates",
+   "severity": "Low",
+   "file": "row/api/web.config",
+   "line": 8,
+   "evidence": "stdoutLogEnabled=\"true\" in row/api/web.config:8 and row/admin/web.config:17. These files grow without rotation on the same disk as the database and uploads.",
+   "impactAt": "Disk fills over months",
+   "fix": "Turn stdout logging off outside troubleshooting and ship structured logs (Phase 3 observability).",
+   "effort": "S"
+  },
+  {
+   "id": "PERF-031",
+   "area": "Frontend",
+   "title": "Polling timers of 4 to 5 seconds on a few screens",
+   "severity": "Low",
+   "file": "row/admin/src/components/goal-rotary/RotaryOrgSync.tsx",
+   "line": 91,
+   "evidence": "setInterval(load, 5000) at RotaryOrgSync.tsx:91, events gate page.tsx:86 (5 s), badges page.tsx:303 (4 s), cct page.tsx:47 (10 s, paused when hidden), and four 60 second goal checks (DishaGoalsScreen.tsx:47, rcc-goals/page.tsx:99, DishaMessages.tsx:76, GoalOversightMatrix.tsx:93). Only the cct page checks document.hidden.",
+   "impactAt": "10,000 users",
+   "fix": "Pause polling when the tab is hidden and stop when the job is done; use the existing SignalR hub for job status later.",
+   "effort": "S"
+  }
+ ],
+ "hotEndpoints": [
+  {
+   "endpoint": "GET /api/rotary-years",
+   "pagesCalling": 202,
+   "file": "row/api/Controllers/RotaryYearsController.cs",
+   "line": 27,
+   "note": "No cache; stored procedure per call (RotaryYearService.cs:19-25). PERF-013."
+  },
+  {
+   "endpoint": "GET /api/Clubs/{id}",
+   "pagesCalling": 188,
+   "file": "row/api/Controllers/ClubsController.cs",
+   "line": 69,
+   "note": "Scope check runs first (PERF-004), then ClubService.GetByIdAsync (ClubService.cs:144)."
+  },
+  {
+   "endpoint": "GET /api/modules/coming-soon",
+   "pagesCalling": 111,
+   "file": "row/api/Controllers/ModulesController.cs",
+   "line": 137,
+   "note": "No cache (ModuleService.cs:699-712). PERF-013."
+  },
+  {
+   "endpoint": "GET /api/dashboard/resolve-landing",
+   "pagesCalling": 110,
+   "file": "row/api/Controllers/DashboardResolverController.cs",
+   "line": 78,
+   "note": "Called from 3 shell components per page (PERF-014); several role queries (DashboardResolverController.cs:140-175)."
+  },
+  {
+   "endpoint": "GET /api/menu-switches",
+   "pagesCalling": 110,
+   "file": "row/api/Controllers/MenuSwitchesController.cs",
+   "line": 53,
+   "note": "No cache; EnsureTable on first use (MenuSwitchesController.cs:52-59). PERF-013."
+  },
+  {
+   "endpoint": "PUT /api/members/me/language",
+   "pagesCalling": 107,
+   "file": "row/api/Privacy/PrivacyController.cs",
+   "line": 142,
+   "note": "Referenced by the language picker on every page but only sent when the user changes language (LanguagePicker.tsx:26). Not a load concern."
+  },
+  {
+   "endpoint": "GET /api/district-admin/districts/{districtId}/all-clubs",
+   "pagesCalling": 106,
+   "file": "row/api/Controllers/DistrictModulesController.cs",
+   "line": 1307,
+   "note": "Two queries, indexed (DistrictModulesController.cs:1307-1329). Cacheable for 5 minutes."
+  },
+  {
+   "endpoint": "GET /api/club-admin-dashboard/available-years",
+   "pagesCalling": 102,
+   "file": "row/api/Controllers/ClubAdminDashboardController.cs",
+   "line": 57,
+   "note": "8 DISTINCT scans plus a query per year table (PERF-006)."
+  },
+  {
+   "endpoint": "GET /api/Districts/{id}",
+   "pagesCalling": 85,
+   "file": "row/api/Controllers/DistrictsController.cs",
+   "line": 61,
+   "note": "Scope check (PERF-004) then detail. Service not read."
+  },
+  {
+   "endpoint": "GET /api/recipient-info/club/{clubId}",
+   "pagesCalling": 46,
+   "file": "row/api/Controllers/RecipientInfoController.cs",
+   "line": 32,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "GET /api/recipient-info/district/{districtId}",
+   "pagesCalling": 46,
+   "file": "row/api/Controllers/RecipientInfoController.cs",
+   "line": 51,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "GET /api/modules",
+   "pagesCalling": 41,
+   "file": "row/api/Controllers/ModulesController.cs",
+   "line": 86,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "GET /api/clubs/{clubId}/projects/{yearId}/{id}",
+   "pagesCalling": 29,
+   "file": "row/api/Controllers/ProjectsController.cs",
+   "line": 48,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "GET /api/Districts",
+   "pagesCalling": 26,
+   "file": "row/api/Controllers/DistrictsController.cs",
+   "line": 44,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "GET /api/area-of-focus",
+   "pagesCalling": 24,
+   "file": "row/api/Controllers/AreaOfFocusController.cs",
+   "line": 32,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "GET /api/funding",
+   "pagesCalling": 23,
+   "file": "row/api/Controllers/FundingController.cs",
+   "line": 22,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "GET /api/credit-management/district/{districtId}/balance",
+   "pagesCalling": 22,
+   "file": "row/api/Controllers/CreditManagementController.cs",
+   "line": 180,
+   "note": "Read by the district topbar on every district page; club_credits has a primary key only (PERF-016)."
+  },
+  {
+   "endpoint": "GET /api/goal-setting-rotary/rotary-org-values",
+   "pagesCalling": 17,
+   "file": "row/api/Controllers/GoalSettingRotaryController.cs",
+   "line": 82,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "POST /api/members/{memberId:int}/foundation-designations",
+   "pagesCalling": 16,
+   "file": "row/api/Controllers/FoundationDesignationsController.cs",
+   "line": 111,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "GET /api/members/{memberId:int}/foundation-designations",
+   "pagesCalling": 16,
+   "file": "row/api/Controllers/FoundationDesignationsController.cs",
+   "line": 95,
+   "note": "Not reviewed in detail."
+  },
+  {
+   "endpoint": "POST /api/Auth/login",
+   "pagesCalling": 1,
+   "file": "row/api/Controllers/AuthController.cs",
+   "line": 22,
+   "note": "About 10 sequential queries plus BCrypt (PERF-023); in-memory lockout (PERF-011)."
+  },
+  {
+   "endpoint": "GET /api/Members",
+   "pagesCalling": 3,
+   "file": "row/api/Controllers/MembersController.cs",
+   "line": 98,
+   "note": "Full-table count with leading-wildcard LIKE (PERF-008)."
+  },
+  {
+   "endpoint": "GET /api/club-admin-dashboard/overview",
+   "pagesCalling": 14,
+   "file": "row/api/Controllers/ClubAdminDashboardController.cs",
+   "line": 69,
+   "note": "About 20 sequential queries with loops (PERF-002, PERF-007). Prefetched with the other 7 club dashboard endpoints."
+  },
+  {
+   "endpoint": "GET /api/club-admin-dashboard/membership",
+   "pagesCalling": 14,
+   "file": "row/api/Controllers/ClubAdminDashboardController.cs",
+   "line": 93,
+   "note": "Month loop of 9 queries (ClubAdminDashboardService.cs:561-566). Prefetched on every club admin load (PERF-002)."
+  },
+  {
+   "endpoint": "GET /api/Clubs/{id}/members",
+   "pagesCalling": 14,
+   "file": "row/api/Controllers/ClubsController.cs",
+   "line": 78,
+   "note": "Holds a connection while opening another (PERF-005); count query with 7 LIKEs (PERF-018); pageSize uncapped (PERF-009)."
+  },
+  {
+   "endpoint": "GET /api/district-admin-dashboard/egovernance",
+   "pagesCalling": 14,
+   "file": "row/api/Controllers/DistrictAdminDashboardController.cs",
+   "line": 72,
+   "note": "One attendance query per club (PERF-007)."
+  },
+  {
+   "endpoint": "GET /api/health",
+   "pagesCalling": 0,
+   "file": "row/api/Controllers/PublicBrandController.cs",
+   "line": 43,
+   "note": "Database round trip per probe (PERF-028)."
+  }
+ ],
+ "pagesByApiCallsNote": "Static count of distinct API client functions referenced by the page and its component files (qa/inventory.json pages[].apiCalls). Upper bound, not the number fired on load.",
+ "pagesByApiCalls": [
+  {
+   "route": "/district-admin-dashboard/egovernance",
+   "file": "row/admin/src/app/district-admin-dashboard/egovernance/page.tsx",
+   "apiFunctionsReferenced": 84,
+   "getCalls": 61
+  },
+  {
+   "route": "/district-admin-dashboard/rcc-goals",
+   "file": "row/admin/src/app/district-admin-dashboard/rcc-goals/page.tsx",
+   "apiFunctionsReferenced": 65,
+   "getCalls": 38
+  },
+  {
+   "route": "/district-admin-dashboard/district-set-goals",
+   "file": "row/admin/src/app/district-admin-dashboard/district-set-goals/page.tsx",
+   "apiFunctionsReferenced": 56,
+   "getCalls": 33
+  },
+  {
+   "route": "/club-admin-dashboard/e-governance",
+   "file": "row/admin/src/app/club-admin-dashboard/e-governance/page.tsx",
+   "apiFunctionsReferenced": 48,
+   "getCalls": 41
+  },
+  {
+   "route": "/district-admin-dashboard/membership",
+   "file": "row/admin/src/app/district-admin-dashboard/membership/page.tsx",
+   "apiFunctionsReferenced": 48,
+   "getCalls": 26
+  },
+  {
+   "route": "/districts/[id]/citation/v2",
+   "file": "row/admin/src/app/districts/[id]/citation/v2/page.tsx",
+   "apiFunctionsReferenced": 43,
+   "getCalls": 25
+  },
+  {
+   "route": "/district-admin-dashboard/grants",
+   "file": "row/admin/src/app/district-admin-dashboard/grants/page.tsx",
+   "apiFunctionsReferenced": 40,
+   "getCalls": 24
+  },
+  {
+   "route": "/ag-dashboard/reports",
+   "file": "row/admin/src/app/ag-dashboard/reports/page.tsx",
+   "apiFunctionsReferenced": 38,
+   "getCalls": 35
+  },
+  {
+   "route": "/districts/[id]/district-report",
+   "file": "row/admin/src/app/districts/[id]/district-report/page.tsx",
+   "apiFunctionsReferenced": 38,
+   "getCalls": 35
+  },
+  {
+   "route": "/club-admin-dashboard/communication",
+   "file": "row/admin/src/app/club-admin-dashboard/communication/page.tsx",
+   "apiFunctionsReferenced": 35,
+   "getCalls": 22
+  },
+  {
+   "route": "/settings/club-websites",
+   "file": "row/admin/src/app/settings/club-websites/page.tsx",
+   "apiFunctionsReferenced": 33,
+   "getCalls": 15
+  },
+  {
+   "route": "/clubs/[id]/club-monthly-report/v3/[yearId]/[month]",
+   "file": "row/admin/src/app/clubs/[id]/club-monthly-report/v3/[yearId]/[month]/page.tsx",
+   "apiFunctionsReferenced": 27,
+   "getCalls": 19
+  },
+  {
+   "route": "/planning",
+   "file": "row/admin/src/app/planning/page.tsx",
+   "apiFunctionsReferenced": 27,
+   "getCalls": 11
+  },
+  {
+   "route": "/club-admin-dashboard/accounts",
+   "file": "row/admin/src/app/club-admin-dashboard/accounts/page.tsx",
+   "apiFunctionsReferenced": 26,
+   "getCalls": 12
+  },
+  {
+   "route": "/district-admin-dashboard/district-committee",
+   "file": "row/admin/src/app/district-admin-dashboard/district-committee/page.tsx",
+   "apiFunctionsReferenced": 26,
+   "getCalls": 12
+  },
+  {
+   "route": "/district-admin-dashboard/quick-links/mass-email/compose",
+   "file": "row/admin/src/app/district-admin-dashboard/quick-links/mass-email/compose/page.tsx",
+   "apiFunctionsReferenced": 26,
+   "getCalls": 16
+  },
+  {
+   "route": "/districts/[id]/district-committee/groups/[groupId]",
+   "file": "row/admin/src/app/districts/[id]/district-committee/groups/[groupId]/page.tsx",
+   "apiFunctionsReferenced": 26,
+   "getCalls": 10
+  },
+  {
+   "route": "/club-admin-dashboard/communication/mass-email/compose",
+   "file": "row/admin/src/app/club-admin-dashboard/communication/mass-email/compose/page.tsx",
+   "apiFunctionsReferenced": 25,
+   "getCalls": 15
+  },
+  {
+   "route": "/district-admin-dashboard/district-committee/groups/[groupId]",
+   "file": "row/admin/src/app/district-admin-dashboard/district-committee/groups/[groupId]/page.tsx",
+   "apiFunctionsReferenced": 25,
+   "getCalls": 10
+  },
+  {
+   "route": "/settings/wallet",
+   "file": "row/admin/src/app/settings/wallet/page.tsx",
+   "apiFunctionsReferenced": 25,
+   "getCalls": 15
+  }
+ ],
+ "proposedIndexes": [
+  {
+   "table": "club_attendance",
+   "columns": [
+    "fk_club_id",
+    "fk_year_id",
+    "isdeleted"
+   ],
+   "reason": "Dashboards count meetings per club and year (DistrictAdminDashboardService.cs:850, :866; ClubAdminDashboardService.cs:2001). Only KEY fk_club_id exists (schema.sql:281).",
+   "sql": "CREATE INDEX idx_club_attendance_club_year ON club_attendance (fk_club_id, fk_year_id, isdeleted);"
+  },
+  {
+   "table": "trf_contributions",
+   "columns": [
+    "fk_club_id",
+    "fk_year_id",
+    "isdeleted"
+   ],
+   "reason": "Club overview and foundation tabs sum by club and year (ClubAdminDashboardService.cs:234, :251, :259, :432). Three single-column keys exist (schema.sql:4666).",
+   "sql": "CREATE INDEX idx_trf_club_year ON trf_contributions (fk_club_id, fk_year_id, isdeleted);"
+  },
+  {
+   "table": "district_citation_club_entry",
+   "columns": [
+    "fk_club_id",
+    "fk_year_id"
+   ],
+   "reason": "Read on every club overview (ClubAdminDashboardService.cs:295, :307). Primary key only (schema.sql:1568).",
+   "sql": "CREATE INDEX idx_citation_entry_club_year ON district_citation_club_entry (fk_club_id, fk_year_id);"
+  },
+  {
+   "table": "district_citation_club_entry",
+   "columns": [
+    "fk_district_id",
+    "fk_year_id"
+   ],
+   "reason": "District citation matrix reads by district and year. Primary key only (schema.sql:1568). Query not read: confirm with EXPLAIN.",
+   "sql": "CREATE INDEX idx_citation_entry_district_year ON district_citation_club_entry (fk_district_id, fk_year_id);"
+  },
+  {
+   "table": "membership_dues",
+   "columns": [
+    "fk_club_id",
+    "fk_district_id"
+   ],
+   "reason": "46-column table with a primary key only (schema.sql:3596); joined by club in GetAvailableYearsAsync (ClubAdminDashboardService.cs:2006-2010) and the dues screens.",
+   "sql": "CREATE INDEX idx_membership_dues_club ON membership_dues (fk_club_id, fk_district_id);"
+  },
+  {
+   "table": "membership_dues_payments",
+   "columns": [
+    "fk_member_profile_id"
+   ],
+   "reason": "Primary key only (schema.sql:3689). Query not read: confirm with EXPLAIN.",
+   "sql": "CREATE INDEX idx_md_payments_member ON membership_dues_payments (fk_member_profile_id);"
+  },
+  {
+   "table": "club_dues_payments",
+   "columns": [
+    "fk_club_id"
+   ],
+   "reason": "42-column table with a primary key only (schema.sql:590). Query not read: confirm with EXPLAIN.",
+   "sql": "CREATE INDEX idx_club_dues_payments_club ON club_dues_payments (fk_club_id);"
+  },
+  {
+   "table": "club_credits",
+   "columns": [
+    "fk_district_id",
+    "fk_club_id"
+   ],
+   "reason": "Primary key only (schema.sql:437); the district credit balance is read by the district topbar on every district admin page (CreditManagementController.cs:180-185). Service query not read: confirm with EXPLAIN.",
+   "sql": "CREATE INDEX idx_club_credits_owner ON club_credits (fk_district_id, fk_club_id);"
+  },
+  {
+   "table": "club_mass_emails",
+   "columns": [
+    "fk_club_id",
+    "fk_district_id",
+    "isdeleted"
+   ],
+   "reason": "Primary key only (schema.sql:769); listed per club or district (ClubMassEmailsController.cs:39).",
+   "sql": "CREATE INDEX idx_mass_emails_owner ON club_mass_emails (fk_club_id, fk_district_id, isdeleted);"
+  },
+  {
+   "table": "district_committee_member",
+   "columns": [
+    "fk_district_id",
+    "fk_year_id"
+   ],
+   "reason": "Primary key only (schema.sql:1749); the committee screens read by district and year. Query not read: confirm with EXPLAIN.",
+   "sql": "CREATE INDEX idx_dc_member_district_year ON district_committee_member (fk_district_id, fk_year_id);"
+  },
+  {
+   "table": "district_committee_member",
+   "columns": [
+    "fk_member_id"
+   ],
+   "reason": "Same table: lookups of one member's committee roles. Confirm with EXPLAIN.",
+   "sql": "CREATE INDEX idx_dc_member_member ON district_committee_member (fk_member_id);"
+  },
+  {
+   "table": "district_ag",
+   "columns": [
+    "fk_member_id",
+    "is_active",
+    "isdeleted"
+   ],
+   "reason": "AG scope is checked per request (ScopeWriteGuardMiddleware.cs:203-206); the only secondary key leads with fk_club_id (schema.sql:1464), so \"which clubs does this AG hold\" scans the table.",
+   "sql": "CREATE INDEX idx_district_ag_member ON district_ag (fk_member_id, is_active, isdeleted);"
+  },
+  {
+   "table": "announcements",
+   "columns": [
+    "PushNotificationSent",
+    "PublishDateTime"
+   ],
+   "reason": "Polled every 60 seconds by the push job (AnnouncementPushBackgroundService.cs:52-59). The predicate IFNULL(PushNotificationSent, 0) = 0 must also be rewritten (or the column made NOT NULL DEFAULT 0), or the index is not used.",
+   "sql": "CREATE INDEX idx_ann_push_pending ON announcements (PushNotificationSent, PublishDateTime);"
+  },
+  {
+   "table": "announcements",
+   "columns": [
+    "fk_district_id",
+    "isdeleted"
+   ],
+   "reason": "District announcement lists (DistrictModulesController.cs:261); only fk_club_id is indexed (schema.sql:67).",
+   "sql": "CREATE INDEX idx_ann_district ON announcements (fk_district_id, isdeleted);"
+  },
+  {
+   "table": "rotary_projects_<year> (each year table, and the CREATE template in YearTableResolver.cs:154-215)",
+   "columns": [
+    "fk_district_id",
+    "isdeleted",
+    "project_date"
+   ],
+   "reason": "District project lists and district dashboards filter by district (DistrictModulesController.cs:1341-1377); the year tables index club and year only (YearTableResolver.cs:210-214).",
+   "sql": "CREATE INDEX idx_district_date ON rotary_projects_2026_27 (fk_district_id, isdeleted, project_date);  -- repeat per year table and add to the CREATE TABLE template"
+  },
+  {
+   "table": "member_master_profile",
+   "columns": [
+    "MemberName",
+    "EmailId",
+    "PrimaryMobileNumber",
+    "RotaryId (FULLTEXT)"
+   ],
+   "reason": "Global member search uses four leading-wildcard LIKEs (MemberService.cs:254-258). Needs the query changed to MATCH ... AGAINST; only worth it if the endpoint stays global.",
+   "sql": "CREATE FULLTEXT INDEX ft_member_search ON member_master_profile (MemberName, EmailId, PrimaryMobileNumber, RotaryId);"
+  }
+ ],
+ "notCovered": [
+  "Live server settings: IIS app pool (idle timeout, recycling, queue length, always running), IIS dynamic compression, the real connection string options and MySQL my.ini are not in the repo. Read-only review; nothing was requested from the live site or database.",
+  "No EXPLAIN was run. Index proposals come from schema.sql and the queries read; schema.sql is behind the live schema in at least one place, so each index needs SHOW INDEX and EXPLAIN on row_prod_copy first. Six proposals are marked \"query not read\".",
+  "The 220 stored procedures in schema.sql (116 call sites) were not opened.",
+  "Of the 35 hosted services only EmailScheduledSendBackgroundService and AnnouncementPushBackgroundService were read for claim logic; the rest are classed by pattern in the job table.",
+  "The 6 worker programs under row/workers (how they are scheduled, overlap protection) were not read.",
+  "The mobile app, the club and district public websites and their own caching were not reviewed; only the API endpoints they call.",
+  "Runtime API calls per page were not measured in a browser. pagesByApiCalls counts API functions referenced by a page and its components (static), so it is an upper bound; the club admin figure was traced by hand in the layout and overview page.",
+  "Payload sizes were not measured (no requests sent). The load test should record response bytes for the list and dashboard endpoints.",
+  "Only the overview and available-years methods of the club dashboard service and the e-governance method of the district service were read line by line; the others were scanned for loops.",
+  "Payment, webhook and Stripe paths were not reviewed for throughput.",
+  "The N+1 count (130 loops) and the pageSize count (50 uncapped) come from text scans, not from reading each site."
+ ]
+}

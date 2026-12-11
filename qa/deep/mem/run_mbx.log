@@ -1,0 +1,15 @@
+PASS    DEEP-MEM-MBX-01 add: ['POST /api/members/2221/foundation-designations 200'] ; listed: True; last db row: [{'pk_member_designat
+PASS    DEEP-MEM-MBX-02 browser download event: ROW Test Club members.xlsx (calls: GET /api/clubs/31753/members/export 200); file 7670
+PASS    DEEP-MEM-MBX-03 38023 bytes, 1 pages, page 595x842 pt; QA member present: True; address present: False; members without addres
+PASS    DEEP-MEM-MBX-04 20919 bytes, 1 pages, page 595x842 pt; QA member present: True; address present: True; members without address
+PASS    DEEP-MEM-MBX-05 20909 bytes, 1 pages, page 612x792 pt; QA member present: True; address present: True; members without address
+PASS    DEEP-MEM-MBX-06 25761 bytes, 2 pages, page 595x842 pt; QA member present: True; address present: False; members without addres
+PASS    DEEP-MEM-MBX-07 25773 bytes, 2 pages, page 612x792 pt; QA member present: True; address present: False; members without addres
+PASS    DEEP-MEM-MBX-08 32786 bytes, 10 pages, page 595x842 pt; QA member present: True; address present: False; members without addre
+PASS    DEEP-MEM-MBX-09 32755 bytes, 10 pages, page 612x792 pt; QA member present: True; address present: False; members without addre
+PASS    DEEP-MEM-MBX-10 400 b'{"message":"kind must be labels, badges or tents; paper must be a4 or letter"}'
+PASS    DEEP-MEM-MBX-11 no-match text: 'ted on this page. Nobody here matches "zzzz-no-such". Clear it, or use the search box to look 
+FAIL    DEEP-MEM-MBX-12 member found by: {'name': True, 'mobile': True, 'email': False, 'Rotary ID': False, 'script text': False}. The
+PASS    DEEP-MEM-MBX-13 sideways overflow in px: {'/clubs/31753/members': 0, '/members/edit-v2/2221': 0}
+PASS    DEEP-MEM-MBX-14 GET member 403 (phone/email in answer: False); PUT 403 {"message":"You can only edit members of a club you man
+TALLY {'PASS': 13, 'FAIL': 1, 'BLOCKED': 0}

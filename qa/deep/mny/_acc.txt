@@ -1,0 +1,11 @@
+reverse leftovers: {'9': (200, "{'id': 12, 'entryDate': '2026-12-11T00:00:00', 'memo': 'QA_TEST_ deep acct reversal of 9',"), '10': (200, "{'id': 13, 'entryDate': '2026-12-11T00:00:00', 'memo': 'QA_TEST_ deep acct reversal of 10'"), '11': (200, "{'id': 14, 'entryDate': '2026-12-11T00:00:00', 'memo': 'QA_TEST_ deep acct reversal of 11'")}
+old QA statement lines removed: 0 left: 0
+entry 200 {'id': 15, 'entryDate': '2026-12-10T00:00:00', 'memo': 'QA_TEST_ deep acct 021446 recon in', 'sourceType': None, 'sourceId': None, 'reversesEntryId': None, 'reversedByEntryId': None, 'createdAt': '202
+RECON before: {'bookBalance': 61.37, 'reconciledBalance': 0, 'statementTotal': 0, 'unreconciledBook': 61.37}
+PASS    DEEP-MNY-ACC-61 lines saved: 1 [(8, 61.37)]; calls POST /api/clubs/31753/accounts/reconciliation/37/lines 200
+PASS    DEEP-MNY-ACC-62 matched entry 15 (expected 15); reconciled 0 -> 61.37; calls POST /api/clubs/31753/accounts/reconciliation/37/
+PASS    DEEP-MNY-ACC-63 UI undo button found: False; matched entry now None; reconciled 0; calls POST /api/clubs/31753/accounts/statem
+PASS    DEEP-MNY-ACC-64 QA lines left: []
+PASS    DEEP-MNY-ACC-65 total assets [61.37]; liabilities and club funds [61.37]; tail | CSV | Excel | PDF | Assets | 1000 Bank accoun
+reversed {'15': (200, "{'id': 16, 'entryDate': '2026-12-11T00:00:00', 'memo': 'QA_TEST_ deep acct reversal of 15'")} QA entries not reversed: 0 summary: {'yearLabel': '2026-27', 'yearStart': '2026-07-01T00:00:00', 'yearEnd': '2027-06-30T00:00:00', 'banks': [{'id': 37, 'code': '1000', 'name': 'Bank account', 'type': 'asset', 'systemKey': 'bank', 'isBank': True, 'bankName': None, 'accountLast4': None, 'isActive': True, 'balance': 0, 'used': True}, {'i
+{'PASS': 5, 'FAIL': 0, 'BLOCKED': 0}

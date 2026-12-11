@@ -1,0 +1,53 @@
+PASS    DEEP-MTG-PRJ-01 refused: Error Title is required. OK *
+PASS    DEEP-MTG-PRJ-02 fields filled ['Meeting title', 'date=09/12/2026', '| 2nd pass:', 'Description (optio']; files set 2; saved ro
+PASS    DEEP-MTG-PRJ-03 HTTP 200; photo stored True; on the list 1; dialogs []; record: {"id": 490, "clubId": 31753, "moduleId": 12, "
+project tables: +-------------------------+ | TABLE_NAME | +-------------------------+ | rotary_projects | | rotary_projects_2001_02 | | rotary_projects_2002_03 | | rotary_projects_2003_04 | | rotary_projects_2011_12 | | rotary_projects_2012_13 | | rotary_projects_2013_14 | | rotary_projects_2014_15 | | rotary_projects_2015_16 | | rotary_projects_2016_17 | | rotary_projects_2017_18 | | rotary_projects_2018_19 | +-------------------------+
+PASS    DEEP-MTG-PRJ-04 images 1; dialogs []; text: QA_TEST_ deep CS 123717 Edit Date Dec 09, 2026 Meeting type Regular Attendance 9 A
+PASS    DEEP-MTG-PRJ-05 form opened with 'QA_TEST_ deep CS 123717'; calls PUT /api/clubs/31753/projects/47/490 200; screen said 'Saved
+PASS    DEEP-MTG-PRJ-06 Delete on the list; row actions ['Delete meeting']; still listed 0; open now HTTP 404
+PASS    DEEP-MTG-PRJ-07 {'/club-service/v2': 0, '/club-service/v2/add': 0}
+PASS    DEEP-MTG-PRJ-08 refused: Error Please select a Project Type. OK *
+FAIL    DEEP-MTG-PRJ-09 calls ['POST /api/project-classification/suggest 501']; screen said ''
+PASS    DEEP-MTG-PRJ-10 fields filled ['Project title', 'City, Venue, etc.', 'date=09/12/2026', '| 2nd pass:']; files set 1; saved row
+PASS    DEEP-MTG-PRJ-11 HTTP 200; photo stored True; on the list 1; dialogs []; record: {"id": 491, "clubId": 31753, "moduleId": 13, "
+PASS    DEEP-MTG-PRJ-12 form opened with 'QA_TEST_ deep CM 123717'; calls PUT /api/clubs/31753/projects/47/491 200; screen said 'Proje
+PASS    DEEP-MTG-PRJ-13 Delete on the list; row actions ['Delete project']; still listed 0; open now HTTP 404
+PASS    DEEP-MTG-PRJ-14 {'/community-service/v2': 0, '/community-service/v2/add': 0}
+PASS    DEEP-MTG-PRJ-15 refused: Error Title is required. OK *
+FAIL    DEEP-MTG-PRJ-16 calls ['POST /api/project-classification/suggest 501']; screen said ''
+PASS    DEEP-MTG-PRJ-17 fields filled ['Project title', 'City, Venue, etc.', 'date=09/12/2026', '| 2nd pass:']; files set 1; saved row
+PASS    DEEP-MTG-PRJ-18 HTTP 200; photo stored True; on the list 1; dialogs []; record: {"id": 492, "clubId": 31753, "moduleId": 15, "
+PASS    DEEP-MTG-PRJ-19 images 1; dialogs []; text: QA_TEST_ deep IN 123717 Edit Date Dec 09, 2026 Project cost ₹5 Beneficiaries 5 Man
+PASS    DEEP-MTG-PRJ-20 form opened with 'QA_TEST_ deep IN 123717'; calls PUT /api/clubs/31753/projects/47/492 200; screen said 'Proje
+PASS    DEEP-MTG-PRJ-21 Delete on the list; row actions ['Delete project']; still listed 0; open now HTTP 404
+PASS    DEEP-MTG-PRJ-22 {'/international-service/v2': 0, '/international-service/v2/add': 0}
+PASS    DEEP-MTG-PRJ-23 refused: Error Title is required. OK *
+FAIL    DEEP-MTG-PRJ-24 calls ['POST /api/project-classification/suggest 501']; screen said ''
+PASS    DEEP-MTG-PRJ-25 fields filled ['Project title', 'City, Venue, etc.', 'date=09/12/2026', '| 2nd pass:']; files set 1; saved row
+PASS    DEEP-MTG-PRJ-26 HTTP 200; photo stored True; on the list 1; dialogs []; record: {"id": 493, "clubId": 31753, "moduleId": 14, "
+PASS    DEEP-MTG-PRJ-27 images 1; dialogs []; text: QA_TEST_ deep VO 123717 Edit Date Dec 09, 2026 Project cost ₹5 Beneficiaries 5 Man
+PASS    DEEP-MTG-PRJ-28 form opened with 'QA_TEST_ deep VO 123717'; calls PUT /api/clubs/31753/projects/47/493 200; screen said 'Proje
+PASS    DEEP-MTG-PRJ-29 Delete on the list; row actions ['Delete project']; still listed 0; open now HTTP 404
+PASS    DEEP-MTG-PRJ-30 {'/vocational-service/v2': 0, '/vocational-service/v2/add': 0}
+PASS    DEEP-MTG-PRJ-31 refused: Error Title is required. OK *
+FAIL    DEEP-MTG-PRJ-32 calls ['POST /api/project-classification/suggest 501']; screen said ''
+PASS    DEEP-MTG-PRJ-33 fields filled ['Project title', 'City, Venue, etc.', 'date=09/12/2026', '| 2nd pass:']; files set 1; saved row
+PASS    DEEP-MTG-PRJ-34 HTTP 200; photo stored True; on the list 1; dialogs []; record: {"id": 494, "clubId": 31753, "moduleId": 16, "
+PASS    DEEP-MTG-PRJ-35 images 1; dialogs []; text: QA_TEST_ deep NG 123717 Edit Date Dec 09, 2026 Project cost ₹5 Beneficiaries 5 Man
+PASS    DEEP-MTG-PRJ-36 form opened with 'QA_TEST_ deep NG 123717'; calls PUT /api/clubs/31753/projects/47/494 200; screen said 'Proje
+PASS    DEEP-MTG-PRJ-37 Delete on the list; row actions ['Delete project']; still listed 0; open now HTTP 404
+PASS    DEEP-MTG-PRJ-38 {'/new-generation-service/v2': 0, '/new-generation-service/v2/add': 0}
+PASS    DEEP-MTG-PRJ-39 refused: Error Please select a Project Type. OK *
+FAIL    DEEP-MTG-PRJ-40 calls ['POST /api/project-classification/suggest 501']; screen said ''
+PASS    DEEP-MTG-PRJ-41 fields filled ['Project title', 'City, Venue, etc.', 'date=09/12/2026', '| 2nd pass:']; files set 1; saved row
+PASS    DEEP-MTG-PRJ-42 HTTP 200; photo stored True; on the list 1; dialogs []; record: {"id": 495, "clubId": 31753, "moduleId": 17, "
+PASS    DEEP-MTG-PRJ-43 images 1; dialogs []; text: QA_TEST_ deep PI 123717 Edit Date Dec 09, 2026 Project cost ₹5 Beneficiaries - Man
+PASS    DEEP-MTG-PRJ-44 form opened with 'QA_TEST_ deep PI 123717'; calls PUT /api/clubs/31753/projects/47/495 200; screen said 'Saved
+PASS    DEEP-MTG-PRJ-45 Delete on the list; row actions ['Delete project']; still listed 0; open now HTTP 404
+PASS    DEEP-MTG-PRJ-46 {'/public-image-initiative/v2': 0, '/public-image-initiative/v2/add': 0}
+PASS    DEEP-MTG-PRJ-47 {'no title': "400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title'", '300 character titl
+PASS    DEEP-MTG-PRJ-48 HTTP 403 {'message': 'You do not manage this club.'}
+PASS    DEEP-MTG-PRJ-49 HTTP 403 {'message': 'You do not manage this club.'}
+PASS    DEEP-MTG-PRJ-50 HTTP 403 {'message': 'You do not manage this club.'}
+PASS    DEEP-MTG-PRJ-51 HTTP 403 {'message': 'You do not manage this club.'}
+PASS    DEEP-MTG-PRJ-52 HTTP 403 {'message': 'You do not manage this club.'}

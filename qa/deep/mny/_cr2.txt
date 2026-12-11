@@ -1,0 +1,57 @@
++--------------+-------------+-----------+------------+-----------+
+| pk_credit_id | CreditCount | UsedCount | ToDate     | isdeleted |
++--------------+-------------+-----------+------------+-----------+
+|            4 |         -50 |         0 | 2027-02-09 |         1 |
+|            5 |           0 |         0 | 2027-02-09 |         1 |
+|            6 |  2000000000 |         0 | 2027-02-09 |         1 |
+|            7 |          50 |         0 | 2020-01-01 |         0 |
+|            9 |          50 |         0 | 2027-02-09 |         0 |
++--------------+-------------+-----------+------------+-----------+
+PASS    DEEP-MNY-CRE-20 pack id 9; balance {'emailCredits': 50, 'emailUsed': 0, 'emailRemaining': 50, 'emailExpiry': None}
+PASS    DEEP-MNY-CRE-21 HTTP 200 {'message': 'Credit updated successfully.'}; row         80 | 2027-03-11 | QA_TEST_ deep credit 12130
+PASS    DEEP-MNY-CRE-22 HTTP 400 {'message': 'New count (-5) cannot be less than already used credits (0).'}; count now 80
+PASS    DEEP-MNY-CRE-23 {'-5': (400, "{'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title'"), '0': (400, "{'type': '
+HISTORY: {'districtNumber': 'QA_TEST_9901', 'clubName': None, 'creditType': 'Email', 'activeCredited': 80, 'activeUsed': 30, 'creditedBySupport': 130, 'boughtOnline': 0, 'sentThroughRow': 0, 'deductedBySupport': 30, 'expired': 50, 'balance': 50, 'tally': [{'date': '2020-01-01T00:00:00', 'dateTo': None, 'kind': 'Debit', 'group': 'Expired', 'source': 'Expired unused', 'count': -50, 'detail': 'pack expired 01-01-2020', 'balanceAfter': -50, 'lines': 1}, {'date': '2026-12-11T06:43:16Z', 'dateTo': None, 'kind': 'Credit', 'group': 'Support', 'source': 'Support team credited', 'count': 50, 'detail': 'Txn QA_TEST_ deep credit 121300', 'balanceAfter': 0, 'lines': 1}, {'date': '2026-12-11T06:43:23Z', 'dateTo': None, 'kind': 'Credit', 'group': 'Support', 'source': 'Support team credited', 'count': 50, 'detail': 'Txn QA_TEST_ deep credit 121300', 'balanceAfter': 50, 'lines': 1}, {'date': '2026-12-11T06:49:16Z
+PASS    DEEP-MNY-CRE-24 HTTP 200 {'message': '30 credit(s) deducted.', 'balanceBefore': 80, 'balanceAfter': 50}; district balance {'em
+PASS    DEEP-MNY-CRE-25 QA_TEST_9901		Email	0	+80	50	30	3/11/2027	QA_TEST_ deep credit 121300 edited	—	Dec 11, 2026, 12:13 PM	Dec 11, 
+PASS    DEEP-MNY-CRE-26 list HTTP 200 total 2; usage HTTP 200 [{'id': 9, 'clubName': '', 'districtNumber': 'QA_TEST_9901', 'creditType
+FAIL    DEEP-MNY-CRE-27 HTTP 400 {'message': 'Cannot delete: 30 credit(s) already used from this pack.'}; balance now {'emailCredits':
+FAIL    DEEP-MNY-CRE-28 delete HTTP 400 {'message': 'Cannot delete an expired or inactive credit pack.'}; edit HTTP 400 {'message': 'C
+PACKS NOW: +--------------+-------------+-----------+------------+-----------+
+| pk_credit_id | CreditCount | UsedCount | ToDate     | isdeleted |
++--------------+-------------+-----------+------------+-----------+
+|            4 |         -50 |         0 | 2027-02-09 |         1 |
+|            5 |           0 |         0 | 2027-02-09 |         1 |
+|            6 |  2000000000 |         0 | 2027-02-09 |         1 |
+|            7 |          50 |         0 | 2020-01-01 |         0 |
+|            9 |          80 |        30 | 2027-03-11 |         0 |
++--------------+-------------+-----------+------------+-----------+
+BTNS: ['Club admin limit', 'Project Sync', 'Club subscription', 'Email credits', 'Save price', 'Activate subscription']
+PASS    DEEP-MNY-SUB-01 ct Sync | Club subscription | Email credits | Club subscription | Yearly price | Not set | Yearly price | Amou
+BLOCK subs ERR: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("button").filter(has_text="Activate subscription").last
+    - locator resolved to <button type="button" class="inline-flex items-center justify-center gap-0.5 whitespace-nowrap overflow-hidden font-sans select-none cursor-pointer button-press-motion outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed h-9 rounded-2lg p-2 text-body-medium bg-button-primary text-text-white shadow-xs disabled:text-button-primary-disab
+PASS    DEEP-MNY-WAL-20 {'-5': ('Pay $-5.00', 'disabled', '0 Email'), '0': ('Pay $0.00', 'disabled', '0 Email'), '5': ('Pay $5.00', 'd
+FAIL    DEEP-MNY-WAL-21 screen: ('Pay $99,999,999,999.00', 'ENABLED', '333,333,333,330 Email'); the quote request answers HTTP 500 {'m
+PASS    DEEP-MNY-WAL-22 {'-5': (200, 0, 'Minimum top-up for Email is $10.00.'), '0': (200, 0, 'Minimum top-up for Email is $10.00.'), 
+BLOCKED DEEP-MNY-WAL-23 Connect an account is disabled: True. The page says 'Online payments are not switched on yet' (0 gateways avai
+PAYMENT ACCOUNTS API: {'GET own': (404, ''), 'GET other club': (403, "{'message': 'You do not have access to this club.'}"), 'GET district': (404, '')}
+FDN NOW: [{'id': 11, 'type': 'PHF', 'level': 2, 'label': 'Paul Harris Fellow +2', 'awardedDate': '2026-12-09', 'notes': 'QA_TEST_ deep designation <img src=x onerror=alert(1)>', 'source': 'manual'}]
+login failed once, waiting 60 s: Timeout 45000ms exceeded.
+=========================== logs =====================
+BLOCK fdn ERR: Timeout 45000ms exceeded.
+=========================== logs ===========================
+waiting for navigation to "<function ImplToApiMapping.wrap_handler.<locals>.wrapper_func at 0x0000021BEFE67060>" until 'load'
+============================================================
+FAIL    DEEP-MNY-CIT-10 footer row: 'munity Service\t–\t0\t4\t–\t0 | 6\ttest1\tPPH Camp\t–\t10\t0\t–\t0 | Total Auto Points\t0\t420'; 
+MANUAL TAB: District Awards | Grand total | 420 | Auto points | 420 | Manual points | 0 | About these awards | Testing District citation  year of 2026-27 | Auto Points | Manual Points | Testing1123 | Tesging first question | test | 0 | Yes | No | 10 if Yes | testing | aaa | 0 | × 10 | test imp | ssssss | ssss | 0 | × 20 | midle | aaaa | 0 | × 52 | aaaaaaaaaaaaaa | aaaa | 0 | × 203 | Project | manual test | ok | 0 | × 10 · bonus 10 | Save Manual Points
+MANUAL INPUTS: [{"tag": "input", "type": "text", "name": "", "ph": "0", "label": "", "val": "", "min": "", "max": "", "maxlen": null, "opts": null}, {"tag": "input", "type": "text", "name": "", "ph": "0", "label": "", "val": "", "min": "", "max": "", "maxlen": null, "opts": null}, {"tag": "input", "type": "text", "name": "", "ph": "0", "label": "", "val": "", "min": "", "max": "", "maxlen": null, "opts": null}, {"tag": "input", "type": "text", "name": "", "ph": "0", "label": "", "val": "", "min": "", "max": "", "maxlen": null, "opts": null}, {"tag": "input", "type": "text", "name": "", "ph": "0", "label": ""
+MANUAL BTNS: ['Auto Points', 'Manual Points', 'Yes', 'No', 'Save Manual Points']
+PASS    DEEP-MNY-CIT-11 District Awards | Grand total | 420 | Auto points | 420 | Manual points | 0 | About these awards | Testing Dis
+PASS    DEEP-MNY-CIT-12 refresh HTTP 403 {'message': 'You do not manage this club.'}; page:  meetings, members, etc.) | Refresh Auto P
+{'PASS': 7, 'FAIL': 2, 'BLOCKED': 0}
+{'PASS': 1, 'FAIL': 0, 'BLOCKED': 0}
+{'PASS': 2, 'FAIL': 1, 'BLOCKED': 1}
+{'PASS': 0, 'FAIL': 0, 'BLOCKED': 0}
+{'PASS': 2, 'FAIL': 1, 'BLOCKED': 0}

@@ -1,0 +1,11 @@
+  WEB DLG Add Weblink |  | Create a new level 1 weblink. |  | Title | * | Writeup / About |  |  |  |  | Module Logo |  | Allowed: JPG, JPEG, PNG, GIF, WEBP |  | Banner |  | Allowed: JPG, JPEG, PNG, GIF, WEBP |  | Link Type | None |   | None | Page | URL | PDF | YouTube Video Link | Sort Order | Cancel | Create | Close
+  WEB BTN ['None', 'Cancel', 'Create', 'Close']
+FAIL    DEEP-MEM-WEBT-01 empty: ['*'] 'Error |  | Title is required. |  | OK'; title kept 400 chars; javascript: URL -> ['*'] 'Error | 
+PASS    DEEP-MEM-WEBT-02 posts ['POST /api/clubs/1/weblinks 200']; 'Success |  | Weblink created successfully. |  | OK'; db [{'id': '21
+  WEB ROW [(None, 'Open URL', 'QA_TEST_ deep weblin'), ('Active: QA_TEST_ deep weblink 121626', None, ''), ('View Children', 'View Children', ''), ('Edit', 'Edit', ''), ('Delete', 'Delete', '')]
+PASS    DEEP-MEM-WEBT-03 filter rows 1; empty message True; active after off 0 (['PUT /api/clubs/1/weblinks/212/toggle-active 200']); a
+PASS    DEEP-MEM-WEBT-04 form showed {'title': 'QA_TEST_ deep weblink 121626', 'url': 'https://example.org/QA_TEST_deep', 'sort': '97'}
+PASS    DEEP-MEM-WEBT-05 children view /clubs/1/weblinks: Rotary Club of Thane City View - Weblinks |  | Manage weblinks and navigation
+PASS    DEEP-MEM-WEBT-06 sees the link False; page calls ['GET /api/clubs/1/weblinks 403']; delete answers 404 / 403; isdeleted 0
+PASS    DEEP-MEM-WEBT-07 ["QA_TEST_ deep weblink 121626 child: ['DELETE /api/clubs/1/weblinks/213 200']", "QA_TEST_ deep weblink 120805
+TALLY {'SUB': {'PASS': 0, 'FAIL': 0, 'BLOCKED': 0}, 'WEB': {'PASS': 6, 'FAIL': 1, 'BLOCKED': 0}}

@@ -1,0 +1,39 @@
+PAGE: Foundation Designations | Donations | Grants | Donations | Receipt letter | New campaign | Campaigns | 0 | Raised | $0 | Donors | 0 | No campaigns yet | Step 1 | Set a goal | Title, goal amount, suggested amounts and dates. | Step 2 | Share the page | Each campaign has a public giving page and QR code. | Step 3 | Thank donors | The receipt letter goes out by email after each gift. | New campaign
+PASS    DEEP-MNY-DDN-01 {'an empty title': (400, 'Enter a title of up to 200 characters.'), 'a negative goal -100': (400, 'Enter a goa
+BLOCK donations ERR: Locator.fill: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("[role=dialog]:visible").last.locator("input[type=text]").first
+
+   leftover auto question removed 74 200
+   leftover auto question removed 75 200
+FAIL    DEEP-MNY-CIT-50 HTTP 200 {'id': 76, 'message': 'Auto question created.'}; saved: True
+   probe delete 76 200
+PASS    DEEP-MNY-CIT-51 HTTP 400 {'message': 'A number is out of range (points).'}; saved: False
+FAIL    DEEP-MNY-CIT-52 HTTP 200 {'id': 77, 'message': 'Auto question created.'}; saved: True
+   probe delete 77 200
+FAIL    DEEP-MNY-CIT-53 HTTP 200 {'id': 78, 'message': 'Auto question created.'}; saved: True
+   probe delete 78 200
+PASS    DEEP-MNY-CIT-54 HTTP 400 {'message': 'This item cannot be a club Auto question.'}; saved: False
+FAIL    DEEP-MNY-CIT-55 HTTP 200 {'id': 79, 'message': 'Auto question created.'}; saved: True
+   probe delete 79 200
+FAIL    DEEP-MNY-CIT-56 HTTP 200 {'id': 80, 'message': 'Auto question created.'}; saved: True
+   probe delete 80 200
+FAIL    DEEP-MNY-CIT-57 first HTTP 200; second HTTP 200 {'id': 82, 'message': 'Auto question created.'}; questions for that activity 2
+PASS    DEEP-MNY-CIT-58 HTTP 200 {'message': 'Auto question updated.'}; now points 25 per 2
+PASS    DEEP-MNY-CIT-59 Auto Questions | Manual Questions | Club Points | Auto questions | Add auto question | QUESTION	POINTS	BONUS |
+PASS    DEEP-MNY-CIT-60 statuses {'GET': 403, 'POST': 403, 'PUT': 403, 'DELETE': 403}; question still 25 points: True
+PASS    DEEP-MNY-CIT-61 page width 390 vs screen 390
+   delete auto question 81 200
+   delete auto question 82 200
+PASS    DEEP-MNY-CIT-62 questions left 0
+DWALLET: Wallet | Why you see this
+FAIL    DEEP-MNY-DWL-01 page None; API {'emailCredits': 80, 'emailUsed': 30, 'emailRemaining': 50, 'emailExpiry': None}; Wallet | Why 
+FAIL    DEEP-MNY-DWL-02 {}
+PASS    DEEP-MNY-DWL-03 {'amount -5': (400, "{'message': 'Online payments are not available yet.'}"), 'district 5656': (403, ''), 'ROW
+PASS    DEEP-MNY-DWL-04 page width 390 vs screen 390
+PASS    DEEP-MNY-DWL-05 page width 390 vs screen 390; District Dues | Payments | Payment accounts | Connect an account | Accounts conn
+PASS    DEEP-MNY-DWL-06 page width 390 vs screen 390; Email Settings | Subscription | Privacy Requests | Year-end Rollover | District 
+PASS    DEEP-MNY-DWL-07 page width 390 vs screen 390; Foundation Designations | Donations | Grants | Grants | New cycle | Cycles | 0 |
+{'PASS': 1, 'FAIL': 0, 'BLOCKED': 0}
+{'PASS': 7, 'FAIL': 6, 'BLOCKED': 0}
+{'PASS': 5, 'FAIL': 2, 'BLOCKED': 0}

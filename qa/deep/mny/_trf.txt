@@ -1,0 +1,26 @@
+COLS: pk_trf_id fk_club_id fk_year_id TrfDate DonorName AmountUSD fk_fund_id FundType OtherFundName created_by created_date modified_by modified_date isdeleted deleted_by deleted_date
+PASS    DEEP-MNY-TRF-01 message: Add TRF Contribution / Error Date & Time is required. OK; POSTs []
+PASS    DEEP-MNY-TRF-02 message: Add TRF Contribution / Error Amount must be 0 or greater. OK; calls ; rows before 113 after 113
+PASS    DEEP-MNY-TRF-03 message: Add TRF Contribution / Error The field AmountUSD must be between 0.01 and 9999999999999.99. OK; calls
+FAIL    DEEP-MNY-TRF-04 message: Add TRF Contribution / Saved Contribution added successfully. OK; calls POST /api/clubs/31753/trf 200
+   probe saved, deleting 550 200
+ROWS: +-----------+------------+------------+---------------------+-------------------------------------------------------+-----------------+------------+-----------------------+---------------+------------+---------------------+-------------+---------------------+-----------+------------+---------------------+
+| pk_trf_id | fk_club_id | fk_year_id | TrfDate             | DonorName                                             | AmountUSD       | fk_fund_id | FundType              | OtherFundName | created_by | created_date        | modified_by | modified_date       | isdeleted | deleted_by | deleted_date        |
++-----------+------------+------------+---------------------+-------------------------------------------------------+-----------------+------------+-----------------------+---------------+------------+---------------------+-------------+---------------------+-----------+------------+---------------------+
+|       547 |      31753 |         47 | 2026-12-10 05:00:00 | QA_TEST_ deep trf 120549 probe                        | 999999999999.00 |          4 | Polio                 | NULL          |       2059 | 2026-12-11 06:36:13 |        NULL | 2026-12-11 06:37:08 |         1 |       2059 | 2026-12-11 06:37:08 |
+|       548 |      31753 |         47 | 2026-12-10 05:00:00 | QA_TEST_ deep trf 120549 <img src=x onerror=alert(1)> |          123.45 |          1 | Annual (Unrestricted) | NULL          |       2059 | 2026-12-11 06:36:19 |        NULL | 2026-12-11 06:37:16 |         1 | 
+REQ: [('DELETE', '/api/clubs/31753/trf/550', None), ('POST', '/api/clubs/31753/trf', '{"yearId":47,"trfDate":"2026-12-10T10:30","donorName":"QA_TEST_ deep trf 120743 <img src=x onerror=alert(1)>","amountUSD":123.45,"fundId":1,"otherFundName":null}')]
+PASS    DEEP-MNY-TRF-05 rows saved 1; Add TRF Contribution / Saved Contribution added successfully. OK; calls POST /api/clubs/31753/tr
+PASS    DEEP-MNY-TRF-06 card 200.0; footer 200.0; row amounts [] sum -; text 23.45 | Fund split | Total contributions | $200 | Annual 
+PASS    DEEP-MNY-TRF-07 1 row(s): 1	QA_TEST_ deep trf 120743 second	Polio	76.55	USD	Dec 10, 2026
+ROW BUTTONS: ['The Rotary Foundation', 'Foundation Designations', 'Donations', 'Grants', '2026-27 · current', 'Add Contribution', 'Edit contribution', 'Delete contribution', 'Edit contribution', 'Delete contribution']
+PASS    DEEP-MNY-TRF-08 form opened with ('QA_TEST_ deep trf 120743 second', '76.55'); Saved Contribution updated successfully. OK; ca
+POST URL: /api/clubs/31753/trf PUT: ('PUT', '/api/clubs/31753/trf/552')
+PASS    DEEP-MNY-TRF-09 statuses {'POST': 403, 'GET list': 403, 'DELETE': 403, 'PUT': 403}; hack rows 0; QA row still there: 1
+PASS    DEEP-MNY-TRF-10 ons for RY – | Contributions recorded for this year show here, split by fund. Use Add Contribution below to re
+PASS    DEEP-MNY-TRF-11 page width 390 vs screen 390
+PASS    DEEP-MNY-TRF-12 live QA rows in SQL: 0 (delete column: isdeleted); card 0.0 vs start 0.0; calls DELETE /api/clubs/31753/trf/55
+LEFT: 0 | REQ: [('DELETE', '/api/clubs/31753/trf/550'), ('POST', '/api/clubs/31753/trf'), ('POST', '/api/clubs/31753/trf'), ('PUT', '/api/clubs/31753/trf/552'), ('DELETE', '/api/clubs/31753/trf/551'), ('DELETE', '/api/clubs/31753/trf/552')]
+{'PASS': 11, 'FAIL': 1, 'BLOCKED': 0}
+BLOCKED DEEP-MNY-GRA-50 HTTP 400 'This district is not on ROW yet (no tenant subscription). A SuperAdmin adds it in Settings > Tenants
+grants rows fixed

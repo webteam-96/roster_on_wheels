@@ -1,0 +1,3 @@
+PASS    DEEP-MEM-PRV-01 active QA member listed as former False; preview 403 {"message":"Only a SuperAdmin, the member's District Admi
+PASS    DEEP-MEM-PRV-02 request 200 {"id":6,"kind":"export","status":"completed","memberId":2221,"memberName":"QA TEST deep member abe
+TALLY {'PASS': 2, 'FAIL': 0, 'BLOCKED': 0}

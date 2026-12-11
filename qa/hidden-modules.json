@@ -1,0 +1,3644 @@
+[
+ {
+  "module": "about-us",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 0,
+  "areas": [
+   "public",
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 59,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/about-us",
+   "/admin/about-us"
+  ]
+ },
+ {
+  "module": "ag-dashboard",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "ag"
+  ],
+  "origin": "From RIZones",
+  "feature": "Assistant Governor dashboard",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 7,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/ag-dashboard"
+  ]
+ },
+ {
+  "module": "ag-reports",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "ag"
+  ],
+  "origin": "From RIZones",
+  "feature": "Assistant Governor dashboard",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 13,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/ag-reports"
+  ]
+ },
+ {
+  "module": "anniversaries",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 4,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Birthday and anniversary greetings",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 39,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/anniversaries"
+  ]
+ },
+ {
+  "module": "announcements",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 12,
+  "endpoints": 24,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Announcements and in-app notices",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 286,
+  "fail": 5,
+  "blocked": 45,
+  "routes": [
+   "/clubs/[id]/announcements/[announcementId]/edit",
+   "/clubs/[id]/announcements/[announcementId]",
+   "/clubs/[id]/announcements/add",
+   "/clubs/[id]/announcements",
+   "/clubs/[id]/announcements/v2/[announcementId]/edit",
+   "/clubs/[id]/announcements/v2/add",
+   "/clubs/[id]/announcements/v2",
+   "/districts/[id]/announcements/[announcementId]/edit",
+   "/districts/[id]/announcements/add",
+   "/districts/[id]/announcements",
+   "/districts/[id]/announcements/v2/[announcementId]/edit",
+   "/districts/[id]/announcements/v2/add"
+  ]
+ },
+ {
+  "module": "area-of-focus",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 6,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Setup and master data",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 35,
+  "fail": 1,
+  "blocked": 10,
+  "routes": [
+   "/settings/area-of-focus"
+  ]
+ },
+ {
+  "module": "attendance",
+  "why": "menu item exists but is switched off by default",
+  "pages": 9,
+  "endpoints": 45,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Attendance with QR check-in",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 532,
+  "fail": 12,
+  "blocked": 50,
+  "routes": [
+   "/club-admin-dashboard/attendance",
+   "/clubs/[id]/attendance/[attendanceId]/edit",
+   "/clubs/[id]/attendance/[attendanceId]",
+   "/clubs/[id]/attendance/add",
+   "/clubs/[id]/attendance",
+   "/clubs/[id]/attendance/standing",
+   "/clubs/[id]/attendance/v2/[attendanceId]/edit",
+   "/clubs/[id]/attendance/v2/add",
+   "/clubs/[id]/attendance/v2"
+  ]
+ },
+ {
+  "module": "attendance-qr",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 6,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Attendance with QR check-in",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 17,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/settings/attendance-qr"
+  ]
+ },
+ {
+  "module": "avenue",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Service projects and public image",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 5,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/avenue"
+  ]
+ },
+ {
+  "module": "bulletins",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 3,
+  "endpoints": 12,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Newsletters, bulletins and stories",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 98,
+  "fail": 1,
+  "blocked": 11,
+  "routes": [
+   "/clubs/[id]/bulletins/[bulletinId]",
+   "/clubs/[id]/bulletins",
+   "/clubs/[id]/bulletins/subscribers"
+  ]
+ },
+ {
+  "module": "cashfree-kyc",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 7,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Legacy India payment screens (Cashfree KYC, Razorpay Route)",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/settings/cashfree-kyc"
+  ]
+ },
+ {
+  "module": "citation",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 4,
+  "endpoints": 47,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Citation and awards scoring",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 184,
+  "fail": 16,
+  "blocked": 24,
+  "routes": [
+   "/clubs/[id]/citation",
+   "/clubs/[id]/citation/v2",
+   "/districts/[id]/citation",
+   "/districts/[id]/citation/v2"
+  ]
+ },
+ {
+  "module": "club-admin-dashboard",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club and district dashboards",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 5,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard"
+  ]
+ },
+ {
+  "module": "club-admin-limit",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 3,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Admin rights and access rules",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 16,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/settings/club-admin-limit"
+  ]
+ },
+ {
+  "module": "club-dues-approval",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "signed_in"
+  ],
+  "origin": "From RIZones",
+  "feature": "District dues from clubs",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/club-dues-approval/[token]"
+  ]
+ },
+ {
+  "module": "club-email-credits",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 9,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Wallet and email credits",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 27,
+  "fail": 1,
+  "blocked": 3,
+  "routes": [
+   "/settings/club-email-credits"
+  ]
+ },
+ {
+  "module": "club-leadership",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 11,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "District committee and leadership records",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 28,
+  "fail": 1,
+  "blocked": 3,
+  "routes": [
+   "/settings/club-leadership"
+  ]
+ },
+ {
+  "module": "club-modules",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Modules per club and district",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/admin/club-modules"
+  ]
+ },
+ {
+  "module": "club-monthly-report",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 10,
+  "endpoints": 41,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "E-Governance: monthly club reports to the district",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 269,
+  "fail": 12,
+  "blocked": 88,
+  "routes": [
+   "/clubs/[id]/club-monthly-report/[yearId]/[month]",
+   "/clubs/[id]/club-monthly-report/[yearId]/[month]/preview",
+   "/clubs/[id]/club-monthly-report",
+   "/clubs/[id]/club-monthly-report/v2/[yearId]/[month]",
+   "/clubs/[id]/club-monthly-report/v2/[yearId]/[month]/preview",
+   "/clubs/[id]/club-monthly-report/v2",
+   "/clubs/[id]/club-monthly-report/v3/[yearId]/[month]",
+   "/clubs/[id]/club-monthly-report/v3/[yearId]/[month]/preview",
+   "/districts/[id]/club-monthly-report/[yearId]/[month]",
+   "/districts/[id]/club-monthly-report"
+  ]
+ },
+ {
+  "module": "club-report",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 20,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "E-Governance: monthly club reports to the district",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 133,
+  "fail": 0,
+  "blocked": 11,
+  "routes": [
+   "/clubs/[id]/club-report",
+   "/clubs/[id]/club-report/v2"
+  ]
+ },
+ {
+  "module": "club-service",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 7,
+  "endpoints": 21,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Service projects and public image",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 339,
+  "fail": 9,
+  "blocked": 88,
+  "routes": [
+   "/clubs/[id]/club-service/[projectId]/edit",
+   "/clubs/[id]/club-service/[projectId]",
+   "/clubs/[id]/club-service/add",
+   "/clubs/[id]/club-service",
+   "/clubs/[id]/club-service/v2/[projectId]/edit",
+   "/clubs/[id]/club-service/v2/add",
+   "/clubs/[id]/club-service/v2"
+  ]
+ },
+ {
+  "module": "club-websites",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 33,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club website",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 35,
+  "fail": 1,
+  "blocked": 4,
+  "routes": [
+   "/settings/club-websites"
+  ]
+ },
+ {
+  "module": "committee",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/committee"
+  ]
+ },
+ {
+  "module": "community-service",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 3,
+  "endpoints": 26,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Service projects and public image",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 184,
+  "fail": 3,
+  "blocked": 14,
+  "routes": [
+   "/clubs/[id]/community-service/v2/[projectId]/edit",
+   "/clubs/[id]/community-service/v2/add",
+   "/clubs/[id]/community-service/v2"
+  ]
+ },
+ {
+  "module": "contact-us",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 0,
+  "areas": [
+   "public",
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 62,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/contact-us",
+   "/admin/contact-us"
+  ]
+ },
+ {
+  "module": "cookies",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Legal pages",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 55,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/cookies"
+  ]
+ },
+ {
+  "module": "credit-management",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Wallet and email credits",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 16,
+  "fail": 7,
+  "blocked": 0,
+  "routes": [
+   "/settings/credit-management"
+  ]
+ },
+ {
+  "module": "cross-district-access",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 5,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Admin rights and access rules",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 29,
+  "fail": 3,
+  "blocked": 3,
+  "routes": [
+   "/settings/cross-district-access"
+  ]
+ },
+ {
+  "module": "currency",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 4,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Setup and master data",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 27,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/settings/currency"
+  ]
+ },
+ {
+  "module": "daily-stats-report",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Platform and district performance reports",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 13,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/settings/daily-stats-report"
+  ]
+ },
+ {
+  "module": "data-processing-agreement",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Legal pages",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 55,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/data-processing-agreement"
+  ]
+ },
+ {
+  "module": "designations",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 5,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Setup and master data",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 21,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/settings/designations"
+  ]
+ },
+ {
+  "module": "disha-goals",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 0,
+  "areas": [
+   "district_admin",
+   "signed_in"
+  ],
+  "origin": "From RIZones",
+  "feature": "Goal setting, targets and district-set goals",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 9,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/disha-goals",
+   "/district-admin-dashboard/disha-goals"
+  ]
+ },
+ {
+  "module": "district",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "ag"
+  ],
+  "origin": "From RIZones",
+  "feature": "Assistant Governor dashboard",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/ag-dashboard/district"
+  ]
+ },
+ {
+  "module": "district-admin-dashboard",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club and district dashboards",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 9,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/district-admin-dashboard"
+  ]
+ },
+ {
+  "module": "district-email-credits",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 9,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Wallet and email credits",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 26,
+  "fail": 1,
+  "blocked": 2,
+  "routes": [
+   "/settings/district-email-credits"
+  ]
+ },
+ {
+  "module": "district-events",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 6,
+  "endpoints": 18,
+  "areas": [
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club and district calendar",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 120,
+  "fail": 2,
+  "blocked": 12,
+  "routes": [
+   "/districts/[id]/district-events/[eventId]/edit",
+   "/districts/[id]/district-events/add",
+   "/districts/[id]/district-events",
+   "/districts/[id]/district-events/v2/[eventId]/edit",
+   "/districts/[id]/district-events/v2/add",
+   "/districts/[id]/district-events/v2"
+  ]
+ },
+ {
+  "module": "district-governor",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 8,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "District committee and leadership records",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 25,
+  "fail": 2,
+  "blocked": 2,
+  "routes": [
+   "/settings/district-governor"
+  ]
+ },
+ {
+  "module": "district-governors",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 5,
+  "fail": 0,
+  "blocked": 1,
+  "routes": [
+   "/district-governors"
+  ]
+ },
+ {
+  "module": "district-modules",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Modules per club and district",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/admin/district-modules"
+  ]
+ },
+ {
+  "module": "district-performance-report",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 5,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Platform and district performance reports",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 35,
+  "fail": 2,
+  "blocked": 1,
+  "routes": [
+   "/settings/district-performance-report"
+  ]
+ },
+ {
+  "module": "district-report",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 38,
+  "areas": [
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "E-Governance: monthly club reports to the district",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 54,
+  "fail": 3,
+  "blocked": 0,
+  "routes": [
+   "/districts/[id]/district-report"
+  ]
+ },
+ {
+  "module": "district-set-goals",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 58,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Goal setting, targets and district-set goals",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 83,
+  "fail": 0,
+  "blocked": 2,
+  "routes": [
+   "/club-admin-dashboard/district-set-goals",
+   "/district-admin-dashboard/district-set-goals"
+  ]
+ },
+ {
+  "module": "district-themes",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "District website",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 18,
+  "fail": 1,
+  "blocked": 0,
+  "routes": [
+   "/settings/district-themes"
+  ]
+ },
+ {
+  "module": "district-websites",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 15,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "District website",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 24,
+  "fail": 1,
+  "blocked": 4,
+  "routes": [
+   "/settings/district-websites"
+  ]
+ },
+ {
+  "module": "documents",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 12,
+  "endpoints": 22,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Documents",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 384,
+  "fail": 2,
+  "blocked": 75,
+  "routes": [
+   "/clubs/[id]/documents/[documentId]/edit",
+   "/clubs/[id]/documents/[documentId]",
+   "/clubs/[id]/documents/add",
+   "/clubs/[id]/documents",
+   "/clubs/[id]/documents/v2/[documentId]/edit",
+   "/clubs/[id]/documents/v2/add",
+   "/clubs/[id]/documents/v2",
+   "/districts/[id]/documents/[documentId]/edit",
+   "/districts/[id]/documents/add",
+   "/districts/[id]/documents",
+   "/districts/[id]/documents/v2/[documentId]/edit",
+   "/districts/[id]/documents/v2/add"
+  ]
+ },
+ {
+  "module": "download",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/download"
+  ]
+ },
+ {
+  "module": "dues-approval",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "signed_in"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club dues from members",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/dues-approval/[token]"
+  ]
+ },
+ {
+  "module": "edit",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 4,
+  "endpoints": 23,
+  "areas": [
+   "club_admin",
+   "district_admin",
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Directory and member records",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 39,
+  "fail": 0,
+  "blocked": 15,
+  "routes": [
+   "/clubs/edit/[id]",
+   "/districts/edit/[id]",
+   "/members/edit/[id]",
+   "/zones/edit/[id]"
+  ]
+ },
+ {
+  "module": "edit-v2",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 24,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Directory and member records",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 55,
+  "fail": 0,
+  "blocked": 6,
+  "routes": [
+   "/members/edit-v2/[id]"
+  ]
+ },
+ {
+  "module": "email-credits",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Wallet and email credits",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 11,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/settings/email-credits"
+  ]
+ },
+ {
+  "module": "event-masters",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 8,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club and district calendar",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 32,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/settings/event-masters"
+  ]
+ },
+ {
+  "module": "event-payment-links",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 16,
+  "endpoints": 44,
+  "areas": [
+   "club_admin",
+   "district_admin",
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Payment links and public pay pages",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 165,
+  "fail": 9,
+  "blocked": 38,
+  "routes": [
+   "/clubs/[id]/event-payment-links/[linkId]/members/[memberId]/offline-payment",
+   "/clubs/[id]/event-payment-links/[linkId]/members",
+   "/clubs/[id]/event-payment-links/edit",
+   "/clubs/[id]/event-payment-links",
+   "/clubs/[id]/event-payment-links/v2/[linkId]/members",
+   "/clubs/[id]/event-payment-links/v2/edit",
+   "/clubs/[id]/event-payment-links/v2",
+   "/districts/[id]/event-payment-links/[linkId]/members/[memberId]/offline-payment",
+   "/districts/[id]/event-payment-links/[linkId]/members",
+   "/districts/[id]/event-payment-links/edit",
+   "/districts/[id]/event-payment-links",
+   "/settings/event-payment-links/[linkId]/members/[memberId]/offline-payment"
+  ]
+ },
+ {
+  "module": "excellence",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 1,
+  "areas": [
+   "ag"
+  ],
+  "origin": "From RIZones",
+  "feature": "Assistant Governor dashboard",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 14,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/ag-dashboard/excellence"
+  ]
+ },
+ {
+  "module": "forgot-password",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 1,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Sign in, forgot password and single sign-on",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 22,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/forgot-password"
+  ]
+ },
+ {
+  "module": "foundation-goal",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 15,
+  "areas": [
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "The Rotary Foundation giving and designations",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 28,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/districts/[id]/foundation-goal/v2/edit"
+  ]
+ },
+ {
+  "module": "funding",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 4,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Setup and master data",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 24,
+  "fail": 1,
+  "blocked": 6,
+  "routes": [
+   "/settings/funding"
+  ]
+ },
+ {
+  "module": "goal-overviews",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 16,
+  "areas": [
+   "signed_in"
+  ],
+  "origin": "From RIZones",
+  "feature": "Goal setting, targets and district-set goals",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 12,
+  "fail": 0,
+  "blocked": 1,
+  "routes": [
+   "/goal-overviews"
+  ]
+ },
+ {
+  "module": "goal-setting",
+  "why": "menu item exists but is switched off by default",
+  "pages": 4,
+  "endpoints": 18,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Goal setting, targets and district-set goals",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 164,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/goal-setting",
+   "/district-admin-dashboard/goal-setting/clubs/[clubId]",
+   "/district-admin-dashboard/goal-setting/clubs",
+   "/district-admin-dashboard/goal-setting"
+  ]
+ },
+ {
+  "module": "goal-setting-rotary",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 11,
+  "areas": [
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Rotary.org goals",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 22,
+  "fail": 0,
+  "blocked": 2,
+  "routes": [
+   "/district-admin-dashboard/goal-setting-rotary"
+  ]
+ },
+ {
+  "module": "greetings",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 14,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Birthday and anniversary greetings",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 59,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/clubs/[id]/greetings",
+   "/districts/[id]/greetings"
+  ]
+ },
+ {
+  "module": "home",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/"
+  ]
+ },
+ {
+  "module": "international-national",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/international-national"
+  ]
+ },
+ {
+  "module": "international-service",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 7,
+  "endpoints": 24,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Service projects and public image",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 281,
+  "fail": 6,
+  "blocked": 42,
+  "routes": [
+   "/clubs/[id]/international-service/[projectId]/edit",
+   "/clubs/[id]/international-service/[projectId]",
+   "/clubs/[id]/international-service/add",
+   "/clubs/[id]/international-service",
+   "/clubs/[id]/international-service/v2/[projectId]/edit",
+   "/clubs/[id]/international-service/v2/add",
+   "/clubs/[id]/international-service/v2"
+  ]
+ },
+ {
+  "module": "invite",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club and district calendar",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/invite/[token]"
+  ]
+ },
+ {
+  "module": "login",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 8,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Sign in, forgot password and single sign-on",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 7,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/login"
+  ]
+ },
+ {
+  "module": "login-announcement",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 8,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Announcements and in-app notices",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 24,
+  "fail": 2,
+  "blocked": 1,
+  "routes": [
+   "/settings/login-announcement"
+  ]
+ },
+ {
+  "module": "login-logs",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 1,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Audit log and login logs",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 42,
+  "fail": 6,
+  "blocked": 3,
+  "routes": [
+   "/admin/login-logs"
+  ]
+ },
+ {
+  "module": "mass-emails",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 6,
+  "endpoints": 25,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Mass email, templates and email log",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 272,
+  "fail": 4,
+  "blocked": 89,
+  "routes": [
+   "/clubs/[id]/mass-emails/[emailId]",
+   "/clubs/[id]/mass-emails/compose",
+   "/clubs/[id]/mass-emails",
+   "/districts/[id]/mass-emails/[emailId]",
+   "/districts/[id]/mass-emails/compose",
+   "/districts/[id]/mass-emails"
+  ]
+ },
+ {
+  "module": "members",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 23,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Directory and member records",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 168,
+  "fail": 17,
+  "blocked": 8,
+  "routes": [
+   "/clubs/[id]/members",
+   "/districts/[id]/members"
+  ]
+ },
+ {
+  "module": "membership-goal",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 12,
+  "areas": [
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Goal setting, targets and district-set goals",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 28,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/districts/[id]/membership-goal/v2/edit"
+  ]
+ },
+ {
+  "module": "mobile-login-check",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 1,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "App maintenance, versions and push logs",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 14,
+  "fail": 1,
+  "blocked": 0,
+  "routes": [
+   "/settings/mobile-login-check"
+  ]
+ },
+ {
+  "module": "mobile-version",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "App maintenance, versions and push logs",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 15,
+  "fail": 2,
+  "blocked": 1,
+  "routes": [
+   "/settings/mobile-version"
+  ]
+ },
+ {
+  "module": "module-categories",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 4,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Modules per club and district",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 35,
+  "fail": 2,
+  "blocked": 8,
+  "routes": [
+   "/admin/module-categories"
+  ]
+ },
+ {
+  "module": "module-master",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Modules per club and district",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 15,
+  "fail": 2,
+  "blocked": 2,
+  "routes": [
+   "/settings/module-master"
+  ]
+ },
+ {
+  "module": "modules",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 3,
+  "endpoints": 18,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Modules per club and district",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 91,
+  "fail": 3,
+  "blocked": 22,
+  "routes": [
+   "/admin/modules/edit/[id]",
+   "/admin/modules/new",
+   "/admin/modules"
+  ]
+ },
+ {
+  "module": "new",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 4,
+  "endpoints": 16,
+  "areas": [
+   "club_admin",
+   "district_admin",
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Directory and member records",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 148,
+  "fail": 5,
+  "blocked": 1,
+  "routes": [
+   "/clubs/new",
+   "/districts/new",
+   "/members/new",
+   "/zones/new"
+  ]
+ },
+ {
+  "module": "new-generation-service",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 7,
+  "endpoints": 24,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Service projects and public image",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 344,
+  "fail": 12,
+  "blocked": 39,
+  "routes": [
+   "/clubs/[id]/new-generation-service/[projectId]/edit",
+   "/clubs/[id]/new-generation-service/[projectId]",
+   "/clubs/[id]/new-generation-service/add",
+   "/clubs/[id]/new-generation-service",
+   "/clubs/[id]/new-generation-service/v2/[projectId]/edit",
+   "/clubs/[id]/new-generation-service/v2/add",
+   "/clubs/[id]/new-generation-service/v2"
+  ]
+ },
+ {
+  "module": "new-v2",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 6,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Directory and member records",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 44,
+  "fail": 1,
+  "blocked": 0,
+  "routes": [
+   "/members/new-v2"
+  ]
+ },
+ {
+  "module": "newsletters",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 12,
+  "endpoints": 26,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Newsletters, bulletins and stories",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 552,
+  "fail": 5,
+  "blocked": 55,
+  "routes": [
+   "/clubs/[id]/newsletters/[newsletterId]/edit",
+   "/clubs/[id]/newsletters/[newsletterId]",
+   "/clubs/[id]/newsletters/add",
+   "/clubs/[id]/newsletters",
+   "/clubs/[id]/newsletters/v2/[newsletterId]/edit",
+   "/clubs/[id]/newsletters/v2/add",
+   "/clubs/[id]/newsletters/v2",
+   "/districts/[id]/newsletters/[newsletterId]/edit",
+   "/districts/[id]/newsletters/add",
+   "/districts/[id]/newsletters",
+   "/districts/[id]/newsletters/v2/[newsletterId]/edit",
+   "/districts/[id]/newsletters/v2/add"
+  ]
+ },
+ {
+  "module": "ocv-gov",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 8,
+  "endpoints": 22,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Governor's official club visit (OCV)",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 328,
+  "fail": 25,
+  "blocked": 30,
+  "routes": [
+   "/clubs/[id]/ocv-gov/[categoryCode]",
+   "/clubs/[id]/ocv-gov/live-documents",
+   "/clubs/[id]/ocv-gov",
+   "/clubs/[id]/ocv-gov/report",
+   "/clubs/[id]/ocv-gov/v2/[categoryCode]",
+   "/clubs/[id]/ocv-gov/v2/live-documents",
+   "/clubs/[id]/ocv-gov/v2",
+   "/clubs/[id]/ocv-gov/v2/report"
+  ]
+ },
+ {
+  "module": "ocv-live-documents",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Governor's official club visit (OCV)",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/ocv-live-documents/[clubId]/[moduleKey]"
+  ]
+ },
+ {
+  "module": "our-leaders",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/our-leaders"
+  ]
+ },
+ {
+  "module": "past-events",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/past-events/[slug]",
+   "/past-events"
+  ]
+ },
+ {
+  "module": "pay",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 10,
+  "endpoints": 33,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Payment links and public pay pages",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 22,
+  "fail": 0,
+  "blocked": 36,
+  "routes": [
+   "/pay/[linkId]",
+   "/pay/[linkId]/thank-you",
+   "/pay/club-dues/[duesId]",
+   "/pay/club-dues/[duesId]/thank-you",
+   "/pay/club-website/[token]",
+   "/pay/dues/[duesId]",
+   "/pay/dues/[duesId]/thank-you",
+   "/pay/fresh-link",
+   "/pay/simulated/[token]",
+   "/pay/w/[token]"
+  ]
+ },
+ {
+  "module": "payment-links",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 11,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Payment links and public pay pages",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 26,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/payment-links"
+  ]
+ },
+ {
+  "module": "privacy-policy",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Legal pages",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 55,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/privacy-policy"
+  ]
+ },
+ {
+  "module": "project",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Service projects and public image",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/public/project/[projectId]"
+  ]
+ },
+ {
+  "module": "project-categorization",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Setup and master data",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 17,
+  "fail": 1,
+  "blocked": 0,
+  "routes": [
+   "/settings/project-categorization"
+  ]
+ },
+ {
+  "module": "project-sync",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 3,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Rotary.org sync and RI data tools",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 15,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/settings/project-sync"
+  ]
+ },
+ {
+  "module": "projects",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 13,
+  "endpoints": 33,
+  "areas": [
+   "ag",
+   "club_admin",
+   "district_admin",
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Service projects and public image",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 344,
+  "fail": 7,
+  "blocked": 87,
+  "routes": [
+   "/projects/[id]",
+   "/projects",
+   "/ag-dashboard/projects",
+   "/clubs/[id]/projects/[projectId]/edit",
+   "/clubs/[id]/projects/[projectId]",
+   "/clubs/[id]/projects/add",
+   "/clubs/[id]/projects",
+   "/districts/[id]/projects/[projectId]/edit",
+   "/districts/[id]/projects/add",
+   "/districts/[id]/projects",
+   "/districts/[id]/projects/v2/[projectId]/edit",
+   "/districts/[id]/projects/v2/add"
+  ]
+ },
+ {
+  "module": "prospective-member",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Rotary network and prospective members",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/prospective-member"
+  ]
+ },
+ {
+  "module": "public-image-initiative",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 7,
+  "endpoints": 26,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Service projects and public image",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 356,
+  "fail": 12,
+  "blocked": 42,
+  "routes": [
+   "/clubs/[id]/public-image-initiative/[projectId]/edit",
+   "/clubs/[id]/public-image-initiative/[projectId]",
+   "/clubs/[id]/public-image-initiative/add",
+   "/clubs/[id]/public-image-initiative",
+   "/clubs/[id]/public-image-initiative/v2/[projectId]/edit",
+   "/clubs/[id]/public-image-initiative/v2/add",
+   "/clubs/[id]/public-image-initiative/v2"
+  ]
+ },
+ {
+  "module": "push-logs",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 4,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "App maintenance, versions and push logs",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 19,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/settings/push-logs"
+  ]
+ },
+ {
+  "module": "rcc-goals",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 70,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "RCC and RCC goals",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 134,
+  "fail": 2,
+  "blocked": 6,
+  "routes": [
+   "/club-admin-dashboard/rcc-goals",
+   "/district-admin-dashboard/rcc-goals"
+  ]
+ },
+ {
+  "module": "refunds-and-cancellations",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Legal pages",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 55,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/refunds-and-cancellations"
+  ]
+ },
+ {
+  "module": "regional-leaders",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 5,
+  "fail": 0,
+  "blocked": 1,
+  "routes": [
+   "/regional-leaders"
+  ]
+ },
+ {
+  "module": "report",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 3,
+  "endpoints": 4,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Payment links and public pay pages",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 12,
+  "routes": [
+   "/report/[linkId]",
+   "/report/club-dues/[duesId]",
+   "/report/dues/[duesId]"
+  ]
+ },
+ {
+  "module": "reset-password",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 1,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Sign in, forgot password and single sign-on",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 22,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/reset-password"
+  ]
+ },
+ {
+  "module": "ri-codes",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 4,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Rotary.org sync and RI data tools",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 16,
+  "fail": 2,
+  "blocked": 4,
+  "routes": [
+   "/settings/ri-codes"
+  ]
+ },
+ {
+  "module": "ri-data",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 6,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Rotary.org sync and RI data tools",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 27,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/ri-data"
+  ]
+ },
+ {
+  "module": "rotary-network",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 10,
+  "endpoints": 27,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Rotary network and prospective members",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 351,
+  "fail": 10,
+  "blocked": 47,
+  "routes": [
+   "/clubs/[id]/rotary-network",
+   "/clubs/[id]/rotary-network/potential-members",
+   "/clubs/[id]/rotary-network/potential-members/v2/[potentialId]/edit",
+   "/clubs/[id]/rotary-network/potential-members/v2/add",
+   "/clubs/[id]/rotary-network/potential-members/v2/follow-ups",
+   "/clubs/[id]/rotary-network/potential-members/v2",
+   "/clubs/[id]/rotary-network/terminated-members",
+   "/clubs/[id]/rotary-network/terminated-members/v2/add",
+   "/clubs/[id]/rotary-network/terminated-members/v2",
+   "/district-admin-dashboard/rotary-network"
+  ]
+ },
+ {
+  "module": "rotary-years",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Setup and master data",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 19,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/settings/rotary-years"
+  ]
+ },
+ {
+  "module": "settings",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Setup and master data",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 61,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/settings"
+  ]
+ },
+ {
+  "module": "sso",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Sign in, forgot password and single sign-on",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 22,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/sso"
+  ]
+ },
+ {
+  "module": "stories",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Newsletters, bulletins and stories",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 51,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/clubs/[id]/stories"
+  ]
+ },
+ {
+  "module": "sub-groups",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 17,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Sub-groups and web links",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 152,
+  "fail": 6,
+  "blocked": 12,
+  "routes": [
+   "/clubs/[id]/sub-groups",
+   "/districts/[id]/sub-groups"
+  ]
+ },
+ {
+  "module": "super-admin-role-config",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 4,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Admin rights and access rules",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 14,
+  "fail": 1,
+  "blocked": 2,
+  "routes": [
+   "/settings/super-admin-role-config"
+  ]
+ },
+ {
+  "module": "terms-and-conditions",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Legal pages",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 55,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/terms-and-conditions"
+  ]
+ },
+ {
+  "module": "themes",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 5,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club website",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 29,
+  "fail": 1,
+  "blocked": 14,
+  "routes": [
+   "/settings/themes"
+  ]
+ },
+ {
+  "module": "trf",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 5,
+  "endpoints": 14,
+  "areas": [
+   "ag",
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "The Rotary Foundation giving and designations",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 241,
+  "fail": 2,
+  "blocked": 32,
+  "routes": [
+   "/ag-dashboard/trf",
+   "/clubs/[id]/trf",
+   "/clubs/[id]/trf/v2/[trfId]/edit",
+   "/clubs/[id]/trf/v2/add",
+   "/clubs/[id]/trf/v2"
+  ]
+ },
+ {
+  "module": "tutorial",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 0,
+  "areas": [
+   "public",
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 26,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/tutorial",
+   "/admin/tutorial"
+  ]
+ },
+ {
+  "module": "unsubscribe",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "Mass email, templates and email log",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/unsubscribe/[token]"
+  ]
+ },
+ {
+  "module": "upcoming-events",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 12,
+  "endpoints": 25,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club and district calendar",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 513,
+  "fail": 17,
+  "blocked": 89,
+  "routes": [
+   "/clubs/[id]/upcoming-events/[eventId]/edit",
+   "/clubs/[id]/upcoming-events/[eventId]",
+   "/clubs/[id]/upcoming-events/add",
+   "/clubs/[id]/upcoming-events",
+   "/clubs/[id]/upcoming-events/v2/[eventId]/edit",
+   "/clubs/[id]/upcoming-events/v2/add",
+   "/clubs/[id]/upcoming-events/v2",
+   "/districts/[id]/upcoming-events/[eventId]/edit",
+   "/districts/[id]/upcoming-events/add",
+   "/districts/[id]/upcoming-events",
+   "/districts/[id]/upcoming-events/v2/[eventId]/edit",
+   "/districts/[id]/upcoming-events/v2/add"
+  ]
+ },
+ {
+  "module": "vocational-service",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 7,
+  "endpoints": 24,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Service projects and public image",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 378,
+  "fail": 14,
+  "blocked": 61,
+  "routes": [
+   "/clubs/[id]/vocational-service/[projectId]/edit",
+   "/clubs/[id]/vocational-service/[projectId]",
+   "/clubs/[id]/vocational-service/add",
+   "/clubs/[id]/vocational-service",
+   "/clubs/[id]/vocational-service/v2/[projectId]/edit",
+   "/clubs/[id]/vocational-service/v2/add",
+   "/clubs/[id]/vocational-service/v2"
+  ]
+ },
+ {
+  "module": "weblinks",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 12,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Sub-groups and web links",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 164,
+  "fail": 8,
+  "blocked": 7,
+  "routes": [
+   "/clubs/[id]/weblinks",
+   "/districts/[id]/weblinks"
+  ]
+ },
+ {
+  "module": "website",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club website",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 5,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/website"
+  ]
+ },
+ {
+  "module": "website-data",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 39,
+  "endpoints": 129,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club website",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 1550,
+  "fail": 41,
+  "blocked": 161,
+  "routes": [
+   "/clubs/[id]/website-data/about",
+   "/clubs/[id]/website-data/about/v2",
+   "/clubs/[id]/website-data/advertisements",
+   "/clubs/[id]/website-data/advertisements/v2/[adId]/edit",
+   "/clubs/[id]/website-data/advertisements/v2/add",
+   "/clubs/[id]/website-data/advertisements/v2",
+   "/clubs/[id]/website-data/banners",
+   "/clubs/[id]/website-data/banners/v2/[bannerId]/edit",
+   "/clubs/[id]/website-data/banners/v2/add",
+   "/clubs/[id]/website-data/banners/v2",
+   "/clubs/[id]/website-data/contact_details",
+   "/clubs/[id]/website-data/contact_details/v2"
+  ]
+ },
+ {
+  "module": "website-purchase",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 5,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Club website",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 22,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/website-purchase"
+  ]
+ },
+ {
+  "module": "websites",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "From RIZones",
+  "feature": "ROW public website",
+  "alsoIn": [
+   "RIZones"
+  ],
+  "pass": 4,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/websites"
+  ]
+ },
+ {
+  "module": "year-wise-admin-rights",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 11,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "From RIZones",
+  "feature": "Admin rights and access rules",
+  "alsoIn": [
+   "RIZones",
+   "DACdb"
+  ],
+  "pass": 25,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/settings/year-wise-admin-rights"
+  ]
+ },
+ {
+  "module": "youth",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 1,
+  "areas": [
+   "ag"
+  ],
+  "origin": "From RIZones",
+  "feature": "Assistant Governor dashboard",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner"
+  ],
+  "pass": 11,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/ag-dashboard/youth"
+  ]
+ },
+ {
+  "module": "contacts",
+  "why": "menu item exists but is switched off by default",
+  "pages": 4,
+  "endpoints": 23,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "Matches ClubRunner",
+  "feature": "Contacts (non-members)",
+  "alsoIn": [
+   "ClubRunner"
+  ],
+  "pass": 309,
+  "fail": 0,
+  "blocked": 31,
+  "routes": [
+   "/club-admin-dashboard/contacts/friends",
+   "/club-admin-dashboard/contacts",
+   "/district-admin-dashboard/contacts/friends",
+   "/district-admin-dashboard/contacts"
+  ]
+ },
+ {
+  "module": "custom-reports",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 1,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "Matches ClubRunner",
+  "feature": "Report Builder",
+  "alsoIn": [
+   "ClubRunner"
+  ],
+  "pass": 98,
+  "fail": 0,
+  "blocked": 30,
+  "routes": [
+   "/club-admin-dashboard/custom-reports",
+   "/district-admin-dashboard/custom-reports"
+  ]
+ },
+ {
+  "module": "member-insights",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "Matches ClubRunner",
+  "feature": "Member Insights: age bands and login activity",
+  "alsoIn": [
+   "ClubRunner"
+  ],
+  "pass": 28,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/club-admin-dashboard/member-insights"
+  ]
+ },
+ {
+  "module": "member-lists",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 19,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "Matches ClubRunner",
+  "feature": "Member lists: tags, custom fields and smart lists",
+  "alsoIn": [
+   "ClubRunner"
+  ],
+  "pass": 179,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/member-lists"
+  ]
+ },
+ {
+  "module": "participation-points",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 1,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "Matches ClubRunner",
+  "feature": "Participation Points",
+  "alsoIn": [
+   "ClubRunner"
+  ],
+  "pass": 48,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/participation-points"
+  ]
+ },
+ {
+  "module": "speakers",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "Matches ClubRunner",
+  "feature": "Speakers and meeting duties",
+  "alsoIn": [
+   "ClubRunner"
+  ],
+  "pass": 61,
+  "fail": 2,
+  "blocked": 4,
+  "routes": [
+   "/club-admin-dashboard/speakers"
+  ]
+ },
+ {
+  "module": "translations",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 6,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "Matches ClubRunner",
+  "feature": "Eight languages",
+  "alsoIn": [
+   "ClubRunner"
+  ],
+  "pass": 26,
+  "fail": 1,
+  "blocked": 0,
+  "routes": [
+   "/settings/translations"
+  ]
+ },
+ {
+  "module": "volunteer",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "public"
+  ],
+  "origin": "Matches ClubRunner",
+  "feature": "Volunteer sign-up sheets",
+  "alsoIn": [
+   "ClubRunner"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/public/volunteer/[token]"
+  ]
+ },
+ {
+  "module": "volunteers",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 1,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "Matches ClubRunner",
+  "feature": "Volunteer sign-up sheets",
+  "alsoIn": [
+   "ClubRunner"
+  ],
+  "pass": 61,
+  "fail": 0,
+  "blocked": 13,
+  "routes": [
+   "/club-admin-dashboard/volunteers/[sheetId]",
+   "/club-admin-dashboard/volunteers"
+  ]
+ },
+ {
+  "module": "service-hours",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 0,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "Matches DACdb",
+  "feature": "Service hours",
+  "alsoIn": [
+   "DACdb"
+  ],
+  "pass": 83,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/service-hours",
+   "/district-admin-dashboard/service-hours"
+  ]
+ },
+ {
+  "module": "accounts",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 26,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "Matches both",
+  "feature": "Invoices, statements and club accounts",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 121,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/accounts"
+  ]
+ },
+ {
+  "module": "badge",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "Matches both",
+  "feature": "Events and QR (registration, tickets, check-in)",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 19,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/badge"
+  ]
+ },
+ {
+  "module": "chat-moderation",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 4,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "Matches both",
+  "feature": "Chat moderation",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 60,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/chat-moderation",
+   "/district-admin-dashboard/chat-moderation"
+  ]
+ },
+ {
+  "module": "committees",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 13,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "Matches both",
+  "feature": "Committees",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 184,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/club-admin-dashboard/committees",
+   "/district-admin-dashboard/committees"
+  ]
+ },
+ {
+  "module": "donate",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 4,
+  "areas": [
+   "public"
+  ],
+  "origin": "Matches both",
+  "feature": "Donation campaigns and receipt letters",
+  "alsoIn": [
+   "RIZones",
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/public/donate/[id]"
+  ]
+ },
+ {
+  "module": "e",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "Matches both",
+  "feature": "Events and QR (registration, tickets, check-in)",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/e/[slug]"
+  ]
+ },
+ {
+  "module": "invoices",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 21,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "Matches both",
+  "feature": "Invoices, statements and club accounts",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 139,
+  "fail": 3,
+  "blocked": 6,
+  "routes": [
+   "/clubs/[id]/invoices"
+  ]
+ },
+ {
+  "module": "payments",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "Matches both",
+  "feature": "Online payments and payout accounts (Stripe)",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 5,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/payments"
+  ]
+ },
+ {
+  "module": "profile-update",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "public"
+  ],
+  "origin": "Matches both",
+  "feature": "Profile update requests",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/public/profile-update/[token]"
+  ]
+ },
+ {
+  "module": "profile-updates",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 6,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "Matches both",
+  "feature": "Profile update requests",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 42,
+  "fail": 0,
+  "blocked": 1,
+  "routes": [
+   "/club-admin-dashboard/profile-updates"
+  ]
+ },
+ {
+  "module": "register",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "Matches both",
+  "feature": "Events and QR (registration, tickets, check-in)",
+  "alsoIn": [
+   "ClubRunner",
+   "DACdb"
+  ],
+  "pass": 0,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/register/[slug]"
+  ]
+ },
+ {
+  "module": "astryx-preview",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "signed_in"
+  ],
+  "origin": "ROW-native",
+  "feature": "Internal design preview page",
+  "alsoIn": "",
+  "pass": 10,
+  "fail": 6,
+  "blocked": 0,
+  "routes": [
+   "/astryx-preview"
+  ]
+ },
+ {
+  "module": "booth",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "public"
+  ],
+  "origin": "ROW-native",
+  "feature": "Booth sign-ups",
+  "alsoIn": "",
+  "pass": 22,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/public/booth"
+  ]
+ },
+ {
+  "module": "business-directory",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 2,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Member map and business directory",
+  "alsoIn": "",
+  "pass": 79,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/business-directory",
+   "/district-admin-dashboard/business-directory"
+  ]
+ },
+ {
+  "module": "club-subscription",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 3,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Subscriptions and plans",
+  "alsoIn": "",
+  "pass": 16,
+  "fail": 1,
+  "blocked": 1,
+  "routes": [
+   "/settings/club-subscription"
+  ]
+ },
+ {
+  "module": "district-subscription",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 3,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Subscriptions and plans",
+  "alsoIn": "",
+  "pass": 17,
+  "fail": 1,
+  "blocked": 0,
+  "routes": [
+   "/settings/district-subscription"
+  ]
+ },
+ {
+  "module": "editions",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 3,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Tenants, editions, feature switches and menus",
+  "alsoIn": "",
+  "pass": 19,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/settings/editions"
+  ]
+ },
+ {
+  "module": "engagement",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 8,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Engagement spotlight cards",
+  "alsoIn": "",
+  "pass": 48,
+  "fail": 2,
+  "blocked": 13,
+  "routes": [
+   "/club-admin-dashboard/engagement",
+   "/district-admin-dashboard/engagement"
+  ]
+ },
+ {
+  "module": "escalation",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 6,
+  "areas": [
+   "district_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Escalation alerts and meeting compliance",
+  "alsoIn": "",
+  "pass": 29,
+  "fail": 0,
+  "blocked": 1,
+  "routes": [
+   "/district-admin-dashboard/escalation"
+  ]
+ },
+ {
+  "module": "exec-signin",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 6,
+  "areas": [
+   "public"
+  ],
+  "origin": "ROW-native",
+  "feature": "Account security: second sign-in step, email code sign-in, club password resets",
+  "alsoIn": "",
+  "pass": 25,
+  "fail": 0,
+  "blocked": 3,
+  "routes": [
+   "/exec-signin"
+  ]
+ },
+ {
+  "module": "help-centre",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 10,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Help centre",
+  "alsoIn": "",
+  "pass": 71,
+  "fail": 2,
+  "blocked": 31,
+  "routes": [
+   "/settings/help-centre/[id]",
+   "/settings/help-centre"
+  ]
+ },
+ {
+  "module": "job-board",
+  "why": "menu item exists but is switched off by default",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "district_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Job board",
+  "alsoIn": "",
+  "pass": 37,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/district-admin-dashboard/job-board"
+  ]
+ },
+ {
+  "module": "meeting-compliance",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "district_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Escalation alerts and meeting compliance",
+  "alsoIn": "",
+  "pass": 26,
+  "fail": 1,
+  "blocked": 0,
+  "routes": [
+   "/district-admin-dashboard/meeting-compliance"
+  ]
+ },
+ {
+  "module": "member-map",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 1,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Member map and business directory",
+  "alsoIn": "",
+  "pass": 32,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/member-map",
+   "/district-admin-dashboard/member-map"
+  ]
+ },
+ {
+  "module": "menus",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 6,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Tenants, editions, feature switches and menus",
+  "alsoIn": "",
+  "pass": 13,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/settings/menus"
+  ]
+ },
+ {
+  "module": "password-resets",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 4,
+  "areas": [
+   "club_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Account security: second sign-in step, email code sign-in, club password resets",
+  "alsoIn": "",
+  "pass": 29,
+  "fail": 1,
+  "blocked": 4,
+  "routes": [
+   "/clubs/[id]/password-resets"
+  ]
+ },
+ {
+  "module": "planning",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 2,
+  "endpoints": 28,
+  "areas": [
+   "signed_in"
+  ],
+  "origin": "ROW-native",
+  "feature": "Planning for the incoming year",
+  "alsoIn": "",
+  "pass": 18,
+  "fail": 0,
+  "blocked": 4,
+  "routes": [
+   "/planning/accept/[token]",
+   "/planning"
+  ]
+ },
+ {
+  "module": "security",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 2,
+  "areas": [
+   "member"
+  ],
+  "origin": "ROW-native",
+  "feature": "Account security: second sign-in step, email code sign-in, club password resets",
+  "alsoIn": "",
+  "pass": 36,
+  "fail": 0,
+  "blocked": 1,
+  "routes": [
+   "/account/security"
+  ]
+ },
+ {
+  "module": "speaker-bureau",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 0,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Speaker Bureau",
+  "alsoIn": "",
+  "pass": 88,
+  "fail": 0,
+  "blocked": 0,
+  "routes": [
+   "/club-admin-dashboard/speaker-bureau",
+   "/district-admin-dashboard/speaker-bureau"
+  ]
+ },
+ {
+  "module": "subscriptions",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 0,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Subscriptions and plans",
+  "alsoIn": "",
+  "pass": 11,
+  "fail": 0,
+  "blocked": 1,
+  "routes": [
+   "/settings/subscriptions"
+  ]
+ },
+ {
+  "module": "surveys",
+  "why": "menu item exists but is switched off by default",
+  "pages": 4,
+  "endpoints": 1,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Surveys and polls",
+  "alsoIn": "",
+  "pass": 107,
+  "fail": 4,
+  "blocked": 13,
+  "routes": [
+   "/club-admin-dashboard/surveys/[surveyId]",
+   "/club-admin-dashboard/surveys",
+   "/district-admin-dashboard/surveys/[surveyId]",
+   "/district-admin-dashboard/surveys"
+  ]
+ },
+ {
+  "module": "tenants",
+  "why": "no menu item: opened from inside another page or by address",
+  "pages": 1,
+  "endpoints": 9,
+  "areas": [
+   "super_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Tenants, editions, feature switches and menus",
+  "alsoIn": "",
+  "pass": 21,
+  "fail": 2,
+  "blocked": 0,
+  "routes": [
+   "/settings/tenants"
+  ]
+ },
+ {
+  "module": "youth-programs",
+  "why": "menu item exists but is switched off by default",
+  "pages": 2,
+  "endpoints": 1,
+  "areas": [
+   "club_admin",
+   "district_admin"
+  ],
+  "origin": "ROW-native",
+  "feature": "Youth programs",
+  "alsoIn": "",
+  "pass": 62,
+  "fail": 1,
+  "blocked": 3,
+  "routes": [
+   "/club-admin-dashboard/youth-programs",
+   "/district-admin-dashboard/youth-programs"
+  ]
+ }
+]

@@ -1,0 +1,74 @@
+DISTRICT GRANTS PAGE: Foundation Designations | Donations | Grants | Grants | New cycle | Cycles | 0 | DDF budget | $0 | Approved | $0 | Paid | $0 | No grant cycle yet | A cycle sets the DDF budget, the largest grant per application, the qualification rules and the dates for applications and reports. Once it is open, clubs apply from their dashboard and their applications, payments and final reports show up here. | Open a grant cycle | What this page will show | Budget used, approved and paid | Applications by status, with the archive | Payments and monthly cash flow | Qualified clubs and the yearly summary
+BUTTONS: ['Foundation Designations', 'Donations', 'Grants', 'New cycle', 'Open a grant cycle']
+CYCLES: 200 []
+SETTINGS: (200, {'requireQualification': False})
+PASS    DEEP-MNY-GRA-01 HTTP 400 {'message': 'Enter a DDF budget between 0 and 99,999,999.'}; new row: False
+PASS    DEEP-MNY-GRA-02 HTTP 400 {'message': 'Enter a DDF budget between 0 and 99,999,999.'}; new row: False
+PASS    DEEP-MNY-GRA-03 HTTP 400 {'message': 'The largest grant per application must be more than 0.'}; new row: False
+PASS    DEEP-MNY-GRA-04 HTTP 400 {'message': 'Status must be draft, open or closed.'}; new row: False
+PASS    DEEP-MNY-GRA-05 HTTP 400 {'message': 'Applications must close after they open.'}; new row: False
+PASS    DEEP-MNY-GRA-06 HTTP 400 {'message': 'This district is not on ROW yet (no tenant subscription). A SuperAdmin adds it in Settin
+PASS    DEEP-MNY-GRA-07 HTTP 400 {'message': 'Qualified members must be between 0 and 50.'}; new row: False
+CYCLE SAVE 400 {'message': 'This district is not on ROW yet (no tenant subscription). A SuperAdmin adds it in Settings > Tenants.'}
+
+FAIL    DEEP-MNY-GRA-08 HTTP 400; cycle []
+PASS    DEEP-MNY-GRA-09 HTTP 400 {'message': 'This district is not on ROW yet (no tenant subscription). A SuperAdmin adds it in Settin
+RECEIPT (404, '')
+CASHFLOW: 404 
+FAIL    DEEP-MNY-GRA-10 HTTP 404 ; cashflow 
+PASS    DEEP-MNY-GRA-11 -50: HTTP 404 ; abc: HTTP 404
+FAIL    DEEP-MNY-GRA-12 Foundation Designations | Donations | Grants | Grants | New cycle | Cycles | 0 | DDF budget | $0 | Approved | 
+QUALIFICATIONS: 200 []
+FAIL    DEEP-MNY-GRA-13 HTTP 200 {'clubId': 31766, 'clubName': 'QA_TEST_ Club A', 'yearId': 47, 'yearLabel': '2026-27', 'mouSignedOn':
+CLUB GRANTS PAGE: The Rotary Foundation | Foundation Designations | Donations | Grants | Grants | 2026-27 | 2027-28 | 2026-27 | 2025-26 | 2024-25 | 2023-24 | 2022-23 | 2021-22 | 2020-21 | 2019-20 | 2018-19 | 2017-18 | 2016-17 | 2015-16 | 2014-15 | 2013-14 | 2012-13 | 2011-12 | 2010-11 | 2009-10 | 2008-09 | 2007-08 | 2006-07 | 2005-06 | 2004-05 | 2003-04 | 2002-03 | 2001-02 | 2000-01 | 1999-00 | 1998-99 | 1997-98 | 1996-97 | 1995-96 | 1994-95 | 1993-94 | 1992-93 | 1991-92 | 1990-91 | 1989-90 | 1988-89 | 1987-88 | 1986-87 | 1985-86 | 1984-85 | 1983-84 | 1982-83 | 1981-82 | 1980-81 | Projects this year | 0 | Projects with a grant | 0 | Grant amount | $0 | Reports dated | 0 | No projects in this year | Open Service Projects
+BUTTONS: ['The Rotary Foundation', 'Foundation Designations', 'Donations', 'Grants', '2026-27', 'Open Service Projects']
+CLUB OVERVIEW: 200 {'lightMode': True, 'cycles': [], 'applications': [], 'qualifications': [], 'requireQualification': False}
+PASS    DEEP-MNY-GRA-14 The Rotary Foundation | Foundation Designations | Donations | Grants | Grants | 2026-27 | 2027-28 | 2026-27 | 
+PASS    DEEP-MNY-GRA-15 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+PASS    DEEP-MNY-GRA-16 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+PASS    DEEP-MNY-GRA-17 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+PASS    DEEP-MNY-GRA-18 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+PASS    DEEP-MNY-GRA-19 HTTP 400 {'message': 'Your district does not run its grants on ROW: record grant amounts on your projects inst
+PASS    DEEP-MNY-GRA-20 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+PASS    DEEP-MNY-GRA-21 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+PASS    DEEP-MNY-GRA-22 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+APP CREATE 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation errors occurred.', 'status': 400, 'errors': {'dto': ['The dto field is required.'], '$.cycleId': ['The value is not valid.']}, 'traceId': '00-66fb1d9558b04040d8ecac8cc0d91777-edc81acef2cee180-00'}
+ERROR 1054 (42S22) at line 1: Unknown column 'None' in 'where clause'
+FAIL    DEEP-MNY-GRA-23 HTTP 400; status None; expenses 0; income 0; requested None; beneficiaries None
+FAIL    DEEP-MNY-GRA-24 HTTP 404 ; title None; beneficiaries None; location None
+ATTACH [404, ''] [404, ''] []
+FAIL    DEEP-MNY-GRA-25 HTTP 404 ; attachments 0
+PASS    DEEP-MNY-GRA-26 HTTP 404 
+SUBMIT (404, '')
+FAIL    DEEP-MNY-GRA-27 first HTTP 404 ; status None; second HTTP 404 
+FAIL    DEEP-MNY-GRA-28 HTTP 404 ; requested now None
+FAIL    DEEP-MNY-GRA-29 HTTP 403 {'message': 'You do not manage this district.'}; status None
+FAIL    DEEP-MNY-GRA-30 The Rotary Foundation | Foundation Designations | Donations | Grants
+FAIL    DEEP-MNY-GRA-31 no comment HTTP 404 ; with comment HTTP 404; status None
+FAIL    DEEP-MNY-GRA-32 provide_information: HTTP 404 ; status None; comment HTTP 404; empty comment HTTP 404
+FAIL    DEEP-MNY-GRA-33 -100: HTTP 404 ; 999,999: HTTP 404 ; status None
+   !! state moved by a refused-value probe: None None
+FAIL    DEEP-MNY-GRA-34 HTTP 0 skipped; status None; approved None
+SUMMARY: []
+PASS    DEEP-MNY-GRA-35 -10: HTTP 404 ; 5,000: HTTP 404 ; paid now None
+FAIL    DEEP-MNY-GRA-36 700: HTTP 404 (status None); 500: HTTP 404; payments [] sum 0; status None; extra 1: HTTP 404 
+CASHFLOW: 
+MONTHLY: 404 
+FAIL    DEEP-MNY-GRA-37 cashflow ; export HTTP 404 None 0 bytes
+FAIL    DEEP-MNY-GRA-38 Foundation Designations | Donations | Grants
+FAIL    DEEP-MNY-GRA-39 valid HTTP 404 ; -5: HTTP 404 ; empty: HTTP 404; reports listed 0
+FAIL    DEEP-MNY-GRA-40 empty: HTTP 404 ; valid HTTP 404 ; status None; line budget/actual/variance []
+FAIL    DEEP-MNY-GRA-41 return w/o comment HTTP 404 ; close HTTP 404 ; status None
+PASS    DEEP-MNY-GRA-42 payment HTTP 404 ; approve HTTP 404 
+SUMMARY END: []
+TEMPLATES: 200 {'templates': [{'kind': 'status', 'subject': '{{message}}', 'body': 'Dear {{recipient}},\n\n{{message}}\n\n{{details}}\n\nOpen the application: {{link}}', 'isDefault': True}, {'kind': 'reminder', 'subject': '{{message}}', 'body': 'Dear {{recipient}},\n\n{{message}}\n\n{{details}}\n\nOpen the applica
+PASS    DEEP-MNY-GRA-43 page width 390 vs screen 390
+cycle -> closed: 404
+PASS    DEEP-MNY-GRA-44 statuses {'GET club grants': 403, 'GET application': 403, 'PUT application': 403, 'POST application': 403, 'GE
+BLOCK out2 ERR: Timeout 45000ms exceeded.
+=========================== logs ===========================
+waiting for navigation to "<function ImplToApiMapping.wrap_handler.<locals>.wrapper_func at 0x0000023B568E6980>" until 'load'
+============================================================
+PROBE DRAFTS LEFT: None
+APPS: 
+{'PASS': 23, 'FAIL': 21, 'BLOCKED': 0}

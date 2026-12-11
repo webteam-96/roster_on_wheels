@@ -1,0 +1,51 @@
+200 /api/my/invoices | {'balance': 0.0, 'invoices': [{'id': 5, 'invoiceNo': 'INV-00005', 'description': 'Meal, 19 Nov 2026, meeting attendance_1', 'issueDate': '2026-12-11', 'dueDate': '2026-12-25', 'amount': 12.5, 'paidAmount': 0.0, 'balance': 0, 'status': 'void'}, {'id': 4, 'invoi
+200 /api/my/invoices/1/pdf | 154562 bytes b'%PDF-' application/pdf
+200 /api/my/invoices/4/pdf | 153135 bytes b'%PDF-' application/pdf
+404 /api/my/invoices/999999/pdf | b'{"message":"Invoice not found."}'
+200 /api/my/invoices/meals | []
+200 /api/my/invoices/statement/pdf | 153763 bytes b'%PDF-' application/pdf
+400 /api/my/invoices/statement/pdf?from=2026-12-31&to=2026-01-01 | b'{"message":"The end date is before the start date."}'
+200 /api/mobile/my-membership-dues | []
+404 /api/mobile/my-membership-dues/16 | {'message': 'Club dues not found.'}
+404 /api/mobile/my-membership-dues/payments/1/receipt/data | {'message': 'Receipt not found.'}
+200 /api/mobile/donations | []
+200 /api/mobile/club-dues/my-clubs | []
+403 /api/mobile/club-dues/15 | {'message': 'Only the Club President, Secretary or Treasurer can pay district dues.'}
+403 /api/clubs/31753/invoices | {'message': 'You do not manage this club.'}
+403 /api/clubs/31753/invoices/1 | {'message': 'You do not manage this club.'}
+403 /api/clubs/31753/invoices/1/pdf | b'{"message":"You do not manage this club."}'
+403 /api/clubs/31753/invoices/balances | {'message': 'You do not manage this club.'}
+403 /api/clubs/31753/invoices/members/2062/statement | {'message': 'You do not manage this club.'}
+403 /api/clubs/31753/invoices/members/2062/statement/pdf | b'{"message":"You do not manage this club."}'
+403 /api/clubs/31753/invoices/members/2219/statement | {'message': 'You do not manage this club.'}
+403 /api/clubs/31753/invoices/receipts | {'message': 'You do not manage this club.'}
+400 /api/clubs/31753/invoices/export/quickbooks | b'{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"format":["The format field is required."]},"traceId":"00-3d77719388f539b80beab1cce449c7f0-234edd860f54c71e-00"}'
+403 /api/clubs/31753/invoices/meals/charges | {'message': 'You do not manage this club.'}
+403 /api/clubs/31753/invoices/products | {'message': 'You do not manage this club.'}
+403 /api/clubs/31753/accounts/summary | {'message': "Only the club's admins can see and keep its accounts."}
+403 /api/clubs/31753/accounts | {'message': "Only the club's admins can see and keep its accounts."}
+403 /api/clubs/31753/accounts/journal | {'message': "Only the club's admins can see and keep its accounts."}
+403 /api/clubs/31753/accounts/journal/6 | {'message': "Only the club's admins can see and keep its accounts."}
+403 /api/clubs/31753/accounts/journal/6/voucher | b'{"message":"Only the club\'s admins can see and keep its accounts."}'
+403 /api/clubs/31753/accounts/reports/profit-loss | {'message': "Only the club's admins can see and keep its accounts."}
+403 /api/clubs/31753/accounts/reports/balance-sheet | {'message': "Only the club's admins can see and keep its accounts."}
+403 /api/clubs/31753/accounts/reports/aged | {'message': "Only the club's admins can see and keep its accounts."}
+403 /api/clubs/31753/accounts/vendors | {'message': "Only the club's admins can see and keep its accounts."}
+400 /api/clubs/31753/accounts/export/journal | b'{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"errors":{"format":["The format field is required."]},"traceId":"00-d540c6da6d68ba2708f0803f003e52f1-e7032xxxxxxd5e18-00"}'
+403 /api/membership-dues?clubId=31753 | {'message': 'Access denied.'}
+403 /api/membership-dues/16 | {'message': 'Access denied.'}
+403 /api/membership-dues/16/members | {'message': 'Access denied.'}
+403 /api/membership-dues/16/report | {'message': 'Access denied.'}
+200 /api/clubs/31753/membership-dues/pending-offline-approvals | []
+403 /api/mobile/club-admin/membership-dues | {'message': 'Access denied.'}
+403 /api/mobile/club-admin/membership-dues/16/members | {'message': 'Access denied.'}
+403 /api/club-dues?districtId=484 | {'message': 'Access denied.'}
+403 /api/club-dues/15 | {'message': 'Access denied.'}
+403 /api/club-dues/15/clubs | {'message': 'Access denied.'}
+403 /api/clubs/31766/invoices | {'message': 'You do not have access to this club.'}
+403 /api/clubs/31766/accounts/summary | {'message': 'You do not have access to this club.'}
+403 /api/clubs/31753/donation-campaigns | {'message': "Only this club's or district's admins can manage its donation campaigns."}
+403 /api/clubs/31753/donation-receipt-template | {'message': "Only this club's or district's admins can manage its donation campaigns."}
+404 /api/clubs/31753/payment-accounts | None
+403 POST{} /api/clubs/31753/invoices | {'message': 'You do not manage this club.'}
+403 POST{} /api/clubs/31753/accounts/journal | {'message': 'You do not manage this club.'}

@@ -1,0 +1,13 @@
+PASS    DEEP-MEM-MBRT-01 'Add member' on /clubs/1/members: True; on Membership Directory: False. Form is reachable only by address /mem
+PASS    DEEP-MEM-MBRT-02 English | Login Logs | Settings | Back to Search | 7:59:57 | Mukesh Dhole | Add Member |  | Search existing me
+PASS    DEEP-MEM-MBRT-03 writes: none; messages: ['Name is required', 'Mobile number is required', 'Date of Joining is required', 'Rota
+FAIL    DEEP-MEM-MBRT-04 name kept 329 chars ('QATEST  img srcx onerroralertA...'); mobile kept 45 chars digits-only=True; Rotary ID ke
+PASS    DEEP-MEM-MBRT-05 writes: none; messages: ['Date of Joining is required', 'Error |  | Please correct the highlighted fields and 
+PASS    DEEP-MEM-MBRT-06 profile: [{'id': '2222', 'MemberName': 'QA TEST deep member abfcbh', 'PrimaryMobileNumber': '5550115217', 'Rot
+PASS    DEEP-MEM-MBRT-07 1 create calls; 1 profile rows
+MID 2222
+PASS    DEEP-MEM-MBRT-08 search finds existing: True; create call answered 409 {"message":"This mobile number already exists (used by Q
+PASS    DEEP-MEM-MBRT-09 in list: True; fields that differ: none; gender shown: Female; home address: 'QA_TEST_ Home 1 Test Lane'
+after edit dialog: Member Updated |  | The member has been updated successfully. |  | OK
+PASS    DEEP-MEM-MBRT-10 read-only: {'Full Name': False, 'Email': False, 'Mobile Number': False, 'Rotary ID': False}; writes: ['PUT /ap
+TALLY {'PASS': 9, 'FAIL': 1, 'BLOCKED': 0} MID 2222 qa+deep+mem+015217t@kaizeninfotech.com

@@ -1,0 +1,64 @@
+PASS    DEEP-MNY-CDU-01 message: Error Select a district. OK
+DISTRICT OPTIONS: not read
+BLOCKED DEEP-MNY-CDU-02 district options: not read
+FAIL    DEEP-MNY-CDU-03 HTTP 200 {'id': 11}; row saved: True cdues  | NULL          | | +----------------------+----------------------
+  probe 11 off+delete: 200 (500, {'message': 'Something went wrong. Please try again.', 'type': 'ServerError'})
+PASS    DEEP-MNY-CDU-04 HTTP 400 {'message': 'A number is out of range (DefaultPerMemberRate).'}; row saved: False 
+FAIL    DEEP-MNY-CDU-05 HTTP 200 {'id': 12}; row saved: True cdues  | NULL          | | +----------------------+----------------------
+  probe 12 off+delete: 200 (500, {'message': 'Something went wrong. Please try again.', 'type': 'ServerError'})
+PASS    DEEP-MNY-CDU-06 HTTP 400 {'message': 'A value is too long (Purpose).'}; row saved: False 
+FAIL    DEEP-MNY-CDU-07 HTTP 200 {'id': 13}; row saved: True            | NULL          | | +----------------------+------------------
+  probe 13 off+delete: 200 (500, {'message': 'Something went wrong. Please try again.', 'type': 'ServerError'})
+FAIL    DEEP-MNY-CDU-08 HTTP 200 {'id': 14}; row saved: True cdues  | not-an-email  | | +----------------------+----------------------
+  probe 14 off+delete: 200 (500, {'message': 'Something went wrong. Please try again.', 'type': 'ServerError'})
+PASS    DEEP-MNY-CDU-09 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+CREATE 200 {'id': 15}
++----+----------------------------+---------+-------+------+---+------+------+------+
+| id | p                          | y       | r     | m    | e | a    | act  | d    |
++----+----------------------------+---------+-------+------+---+------+------+------+
+| 15 | QA_TEST_ deep cdues 115417 | 2026-27 | 10.00 |    2 | 0 | NULL |    1 |    0 |
++----+----------------------------+---------+-------+------+---+------+------+------+
++----+-------+-------+-------+------+------+
+| id | c     | r     | ofr   | n    | pn   |
++----+-------+-------+-------+------+------+
+| 34 | 31766 | 10.00 | 10.00 |    3 |    0 |
+| 35 | 31767 | 10.00 | 10.00 |    1 |    0 |
++----+-------+-------+-------+------+------+
+PASS    DEEP-MNY-CDU-10 HTTP 200; plan 5 | QA_TEST_ deep cdues 115417 | 2026-27 | 10.00 |    2 | 0 | NULL |    1 |    0 | | +----+----
+PASS    DEEP-MNY-CDU-11 HTTP 400 {'message': 'A District Dues campaign already exists for this district and rotary year.'}; live plans
+PASS    DEEP-MNY-CDU-12 Shirt & Food | Club Dues | District Dues | District Dues | New district dues | Campaigns | 6 | Clubs billed | 
+CLUBS PAGE: District Dues: Clubs | All campaigns | Sync members | Copy report link | Export | Clubs fully paid | 0 / 0 | Members paid | 0 | Members pending | 0 | Collected | $0 | Clubs | Search | All statuses | All statuses | Fully Paid | Partial | Unpaid | Include non-synced clubs | CLUB	TOTAL MEMBERS	OFFLINE RATE	OFFLINE AMOUNT	OFFLINE PAID	ONLINE RATE	ONLINE AMOUNT	ONLINE PAID	TOTAL PAID	PAYMENT TYPE	STATUS	ACTIONS | No clubs match these filters.
+BUTTONS: ['All campaigns', 'Sync members', 'Copy report link', 'Export', 'Search', 'All statuses']
+FAIL    DEEP-MNY-CDU-13 HTTP 200 {'message': 'Rate updated.'}
+PASS    DEEP-MNY-CDU-14 HTTP 400 {'message': 'A number is out of range (PerMemberRate).'}
+FAIL    DEEP-MNY-CDU-15 HTTP 200; row           12.50 | | +---------------+----------------------+; page: District Dues: Clubs | All c
+OFFICER PAGE: District Dues | Members billed | - | Paid | - | Rate / member | - | Amount due | - | No district dues to pay | No active district dues campaign for this club, or you are not its office bearer. | When the district opens a dues campaign, the club's office bearers see the members billed, who has paid, the rate per member and the amount owed here, and can pay online, record an offline payment or share a pay link.
+BUTTONS: []
+OFFICER JSON: 403 {'message': 'Only the Club President, Secretary or Treasurer can pay district dues.'}
+FAIL    DEEP-MNY-CDU-16 District Dues | Members billed | - | Paid | - | Rate / member | - | Amount due | - | No district dues to pay |
+OFFICER PAY (403, {'message': 'Only the Club President, Secretary or Treasurer can pay district dues.'})
+FAIL    DEEP-MNY-CDU-17 HTTP 403 {'message': 'Only the Club President, Secretary or Treasurer can pay district dues.'}; rows: 
+PASS    DEEP-MNY-CDU-18 HTTP 403 {'message': 'Only the Club President, Secretary or Treasurer can pay district dues.'}; live payments 
+FAIL    DEEP-MNY-CDU-19 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+PASS    DEEP-MNY-CDU-20 HTTP 403 {'message': 'Only the Club President, Secretary or Treasurer can pay district dues.'}
+DISTRICT PAGE: District Dues | Payments | District Dues | Collected | $0 | Pending (Offline) | $47.5 | Clubs fully paid | 0 of 2 | Campaign | QA_TEST_ deep cdues 115417 · 2026-27 | Clubs & Approvals | Content | Billing by track | Total via Offline | $47.5 | 4 members to bill | Total via Online | $47.5 | same members at the online rate | Members marked paid | 0 of 4 | Clubs by status | 2 | Clubs | Not synced | 2 | 100% | Clubs | All statuses | All statuses | Pending approval | Fully Paid | Partial | Unpaid | Refresh | Report | CLUB	TOTAL MEMBERS	OFFLINE AMOUNT	OFFLINE PAID	ONLINE AMOUNT	ONLINE PAID	TOTAL PAID	PAYMENT TYPE	STATUS	ACTION | QA_TEST_ Club ANon-sync	This club is not synced from Rotary.org, so it has no members to bill: sync this club first to track its dues. | QA_TEST_ Club BNon-sync	This club is not synced from Rotary.org, so it has no members to bill: sync this club first to track its dues.
+BUTTONS: ['District Dues', 'Payments', 'QA_TEST_ deep cdues 115417 · 2026-27', 'Clubs & Approvals', 'Content', 'Clear search', 'All statuses', 'Refresh', 'Report']
+PASS    DEEP-MNY-CDU-21 District Dues | Payments | District Dues | Collected | $0 | Pending (Offline) | $47.5 | Clubs fully paid | 0 o
+PASS    DEEP-MNY-CDU-22 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+FAIL    DEEP-MNY-CDU-23 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation erro;
+OFFICER PAY 2 (403, {'message': 'Only the Club President, Secretary or Treasurer can pay district dues.'})
+FAIL    DEEP-MNY-CDU-24 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation erro;
+FAIL    DEEP-MNY-CDU-25 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+FAIL    DEEP-MNY-CDU-26 District Dues | Payments | District Dues | Collected | $0 | Pending (Offline) | $47.5 | Clubs fully paid | 0 o
+PASS    DEEP-MNY-CDU-27 HTTP 200 {'paymentId': 2}; rows     | | +----+-------+--------+------+--------+----------+----------+------+--
+REPORT: 200 {'dues': {'id': 15, 'purpose': 'QA_TEST_ deep cdues 115417', 'rotaryYear': '2026-27', 'districtNumber': 'QA_TEST_9901', 'currency': 'USD'}, 'clubs': [{'clubDuesClubId': 34, 'fkClubId': 31766, 'clubName': 'QA_TEST_ Club A', 'isSyncedFromRotaryOrg': False, 'perMemberRate': 12.5, 'onlinePerMemberRate': 12.5, 'offlinePerMemberRate': 12.5, 'memberCount': 3, 'paidCount': 0, 'unpaidCount': 3, 'amountPaid': 0, 'onlineAmount': 37.5, 'onlinePaid': 0, 'onlineAccountBreakdown': [], 'offlineAmount': 37.5, 'offlinePaid': 0, 'offlineAccountBreakdown': [], 'totalPaid': 0, 'status': 'Unpaid', 'hasPendingApproval': False, 'pendingPaymentId': None, 'lastPaidPaymentId': None, 'lastOfflinePaymentId': None, 'hasC
+FAIL    DEEP-MNY-CDU-28 export HTTP 403 application/json; charset=utf-8 28 bytes None; starts '{"message":"Access denied."}'; report h
+PASS    DEEP-MNY-CDU-29 page width 390 vs screen 390
+PASS    DEEP-MNY-CDU-30 statuses {'GET plan': 403, 'GET clubs': 403, 'PUT rate': 403, 'POST offline': 403, 'POST approve': 400, 'PATCH
+PASS    DEEP-MNY-CDU-31 statuses {'GET plan': 403, 'GET clubs': 403, 'PUT rate': 403, 'POST offline': 403, 'POST approve': 400, 'PATCH
+delete while active/paid: (500, {'message': 'Something went wrong. Please try again.', 'type': 'ServerError'})
+ROW MENU: ['Copy report link', 'Deactivate', 'Create Google Sheet', 'Delete (deactivate first)']
+PASS    DEEP-MNY-CDU-32 HTTP 500 {'message': 'Something went wrong. Please try again.', 'type': 'ServerError'}; row menu: ['Copy repor
+toggle (200, {'message': 'Toggled.'}) delete (500, {'message': 'Something went wrong. Please try again.', 'type': 'ServerError'}) | plan:     2 | 0 | NULL |    0 |    0 | | +----+----------------------------+---------+-------+------+---+------+------+------+
+{'PASS': 17, 'FAIL': 14, 'BLOCKED': 1}
+FINAL: --+------+------+------+ | | 15 | QA_TEST_ deep cdues 115417 | 2026-27 | 10.00 |    2 | 0 | NULL |    0 |    0 | | +----+----------------------------+---------+-------+------+---+------+------+------+ | live payments: 1

@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "E:\websites\row\qa\deep\mem\m_members2.py", line 30, in case
+    fn()
+playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_role("menuitem", name=re.compile(r"Remove", re.IGNORECASE)).last
+
+CASE ERROR remove Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_role("menuitem", name=re.compile(r"Remove", re.IGNORECASE)).last
+
+TALLY {'PASS': 0, 'FAIL': 0, 'BLOCKED': 0}

@@ -1,0 +1,54 @@
+PASS    DEEP-MTG-PJ2-01 on the list API 1; missing in the API record []; missing in SQL []; type sent 'one_time', joint sent True; SQL
+PASS    DEEP-MTG-PJ2-02 {'/community-service/[id]': {'shows the title': False, 'conditional values shown': [], 'overflow at 390': 0}, 
+PASS    DEEP-MTG-PJ2-03 calls PUT /api/clubs/31753/projects/47/500 200; screen said 'Project Updated Successfully Project update confi
+FAIL    DEEP-MTG-PJ2-04 other club HTTP 403; Delete on the list -> Success Project deleted successfully. OK; row actions ['Delete proj
+PASS    DEEP-MTG-PJ2-05 on the list API 1; missing in the API record []; missing in SQL []; type sent 'ongoing_repeat', joint sent Fal
+PASS    DEEP-MTG-PJ2-06 {'/community-service/[id]': {'shows the title': False, 'conditional values shown': [], 'overflow at 390': 0}, 
+PASS    DEEP-MTG-PJ2-07 calls PUT /api/clubs/31753/projects/47/501 200; screen said 'Project Updated Successfully Project update confi
+FAIL    DEEP-MTG-PJ2-08 other club HTTP 403; could not delete on the list (rows with the title 0): Locator.click: Timeout 6000ms excee
+cleanup community-service {'id': '501', 'title': 'QA_TEST_ deep CMB 130004 ed'} 200
+PASS    DEEP-MTG-PJ2-09 on the list API 1; missing in the API record []; missing in SQL []; type sent 'one_time', joint sent False; SQ
+PASS    DEEP-MTG-PJ2-10 {'/international-service/[id]': {'shows the title': True, 'conditional values shown': ['7712345', 'QA_TEST_ ho
+PASS    DEEP-MTG-PJ2-11 calls PUT /api/clubs/31753/projects/47/502 200; screen said 'Project Updated Successfully Project update confi
+PASS    DEEP-MTG-PJ2-12 other club HTTP 403; Delete on the list -> Success Project deleted successfully. OK; row actions ['Delete proj
+PASS    DEEP-MTG-PJ2-13 on the list API 1; missing in the API record []; missing in SQL []; type sent 'one_time', joint sent False; SQ
+PASS    DEEP-MTG-PJ2-14 {'/international-service/[id]': {'shows the title': True, 'conditional values shown': ['QA_TEST_ CSR Co'], 'ov
+PASS    DEEP-MTG-PJ2-15 calls PUT /api/clubs/31753/projects/47/503 200; screen said 'Project Updated Successfully Project update confi
+PASS    DEEP-MTG-PJ2-16 other club HTTP 403; Delete on the list -> Success Project deleted successfully. OK; row actions ['Delete proj
+PASS    DEEP-MTG-PJ2-17 on the list API 1; missing in the API record []; missing in SQL []; type sent 'one_time', joint sent False; SQ
+PASS    DEEP-MTG-PJ2-18 {'/vocational-service/[id]': {'shows the title': True, 'conditional values shown': ['7712345', 'QA_TEST_ host 
+PASS    DEEP-MTG-PJ2-19 calls PUT /api/clubs/31753/projects/47/504 200; screen said 'Project Updated Successfully Project update confi
+PASS    DEEP-MTG-PJ2-20 other club HTTP 403; Delete on the list -> Success Project deleted successfully. OK; row actions ['Delete proj
+PASS    DEEP-MTG-PJ2-21 on the list API 1; missing in the API record []; missing in SQL []; type sent 'one_time', joint sent False; SQ
+PASS    DEEP-MTG-PJ2-22 {'/vocational-service/[id]': {'shows the title': True, 'conditional values shown': ['QA_TEST_ CSR Co'], 'overf
+PASS    DEEP-MTG-PJ2-23 calls PUT /api/clubs/31753/projects/47/505 200; screen said 'Project Updated Successfully Project update confi
+PASS    DEEP-MTG-PJ2-24 other club HTTP 403; Delete on the list -> Success Project deleted successfully. OK; row actions ['Delete proj
+PASS    DEEP-MTG-PJ2-25 on the list API 1; missing in the API record []; missing in SQL []; type sent 'one_time', joint sent False; SQ
+PASS    DEEP-MTG-PJ2-26 {'/new-generation-service/[id]': {'shows the title': True, 'conditional values shown': ['7712345', 'QA_TEST_ h
+PASS    DEEP-MTG-PJ2-27 calls PUT /api/clubs/31753/projects/47/506 200; screen said 'Project Updated Successfully Project update confi
+PASS    DEEP-MTG-PJ2-28 other club HTTP 403; Delete on the list -> Success Project deleted successfully. OK; row actions ['Delete proj
+PASS    DEEP-MTG-PJ2-29 on the list API 1; missing in the API record []; missing in SQL []; type sent 'one_time', joint sent False; SQ
+PASS    DEEP-MTG-PJ2-30 {'/new-generation-service/[id]': {'shows the title': True, 'conditional values shown': ['QA_TEST_ CSR Co'], 'o
+PASS    DEEP-MTG-PJ2-31 calls PUT /api/clubs/31753/projects/47/507 200; screen said 'Project Updated Successfully Project update confi
+PASS    DEEP-MTG-PJ2-32 other club HTTP 403; Delete on the list -> Success Project deleted successfully. OK; row actions ['Delete proj
+PASS    DEEP-MTG-PJ2-33 on the list API 1; missing in the API record []; missing in SQL []; type sent 'one_time', joint sent True; SQL
+PASS    DEEP-MTG-PJ2-34 {'/public-image-initiative/[id]': {'shows the title': True, 'conditional values shown': ['QA_TEST_ co-host clu
+FAIL    DEEP-MTG-PJ2-35 ERROR Locator.click: Timeout 30000ms exceeded. Call log:   - waiting for locator("main label").filter(has_text
+cleanup public-image-initiative {'id': '508', 'title': 'QA_TEST_ deep PIA 130004'} 200
+PASS    DEEP-MTG-PJ2-36 on the list API 1; missing in the API record []; missing in SQL []; type sent 'ongoing_repeat', joint sent Fal
+PASS    DEEP-MTG-PJ2-37 {'/public-image-initiative/[id]': {'shows the title': True, 'conditional values shown': ['QA_TEST_ CSR Co', 'Q
+PASS    DEEP-MTG-PJ2-38 calls PUT /api/clubs/31753/projects/47/509 200; screen said 'Saved Project updated successfully. OK'; title ed
+FAIL    DEEP-MTG-PJ2-39 other club HTTP 403; could not delete on the list (rows with the title 0): Locator.click: Timeout 6000ms excee
+cleanup public-image-initiative {'id': '509', 'title': 'QA_TEST_ deep PIB 130004 ed'} 200
+PASS    DEEP-MTG-PJO-01 empty: refused Error Title is required. OK; fields ['Meeting title', 'date=09/12/2026']; files 2; saved 1; sav
+PASS    DEEP-MTG-PJO-02 {'/club-service/[id]': {'shows it': True, 'overflow at 390': 0, 'landed': '/clubs/31753/club-service/[id]'}, '
+PASS    DEEP-MTG-PJO-03 empty: refused Error Title is required. OK; fields ['Project title', 'City, Venue, etc.', 'date=09/12/2026']; 
+PASS    DEEP-MTG-PJO-04 {'/international-service/[id]': {'shows it': True, 'overflow at 390': 0, 'landed': '/clubs/31753/international
+PASS    DEEP-MTG-PJO-05 empty: refused Error Title is required. OK; fields ['Project title', 'City, Venue, etc.', 'date=09/12/2026']; 
+PASS    DEEP-MTG-PJO-06 {'/vocational-service/[id]': {'shows it': True, 'overflow at 390': 0, 'landed': '/clubs/31753/vocational-servi
+PASS    DEEP-MTG-PJO-07 empty: refused Error Title is required. OK; fields ['Project title', 'City, Venue, etc.', 'date=09/12/2026']; 
+PASS    DEEP-MTG-PJO-08 {'/new-generation-service/[id]': {'shows it': True, 'overflow at 390': 0, 'landed': '/clubs/31753/new-generati
+PASS    DEEP-MTG-PJO-09 empty: refused Error Please select a Project Type. OK; fields ['Project title', 'City, Venue, etc.', 'date=09/
+PASS    DEEP-MTG-PJO-10 {'/public-image-initiative/[id]': {'shows it': True, 'overflow at 390': 0, 'landed': '/clubs/31753/public-imag
+PASS    DEEP-MTG-PJO-11 empty: refused Error Please select a Project Type. OK; fields ['Project title', 'City, Venue, etc.', 'date=09/
+PASS    DEEP-MTG-PJO-12 {'/projects/[id]': {'shows it': True, 'overflow at 390': 0, 'landed': '/clubs/31753/projects/[id]'}, '/project

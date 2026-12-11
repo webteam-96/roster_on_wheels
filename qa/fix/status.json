@@ -1,0 +1,1912 @@
+{
+ "BUG-001": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: both dues controllers check the owning club on every write (WriteDeniedAsync).",
+  "source": "round1-api.md"
+ },
+ "BUG-002": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: both dues controllers check the owning club on every write (WriteDeniedAsync).",
+  "source": "round1-api.md"
+ },
+ "BUG-003": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: both dues controllers check the owning club on every write (WriteDeniedAsync).",
+  "source": "round1-api.md"
+ },
+ "BUG-004": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: the member list is limited to what the viewer may see (ViewerScope).",
+  "source": "round1-api.md"
+ },
+ "BUG-005": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: the member list is limited to what the viewer may see (ViewerScope).",
+  "source": "round1-api.md"
+ },
+ "BUG-006": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: both dues controllers check the owning club on every write (WriteDeniedAsync).",
+  "source": "round1-api.md"
+ },
+ "BUG-007": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-008": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-009": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-010": {
+  "state": "fixed",
+  "note": "Fixed on read: script in event and project descriptions is cleaned on the public club and district routes.",
+  "source": "round1-api.md"
+ },
+ "BUG-011": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: page size is capped (PageClampFilter).",
+  "source": "round1-api.md"
+ },
+ "BUG-012": {
+  "state": "fixed",
+  "note": "Fixed: uploads go through an allow list, and stored files that are not a picture or PDF are served as a download.",
+  "source": "round1-api.md"
+ },
+ "BUG-013": {
+  "state": "fixed",
+  "note": "Fixed without a schema change: a token older than the last password change, or of a removed member, answers 401.",
+  "source": "round1-api.md"
+ },
+ "BUG-014": {
+  "state": "fixed",
+  "note": "Fixed on create: the same member, office and year cannot be added twice.",
+  "source": "round1-api.md"
+ },
+ "BUG-015": {
+  "state": "fixed",
+  "note": "Fixed: awards setup now refuses negative points, a wrong bonus range, a category of another district or year, and an unknown answer type, activity or year.",
+  "source": "round1-api.md"
+ },
+ "BUG-016": {
+  "state": "fixed",
+  "note": "Fixed: awards setup now refuses negative points, a wrong bonus range, a category of another district or year, and an unknown answer type, activity or year.",
+  "source": "round1-api.md"
+ },
+ "BUG-017": {
+  "state": "fixed",
+  "note": "Fixed: the district is taken from the club, items must belong to this district and year, and points are worked out on the server.",
+  "source": "round1-api.md"
+ },
+ "BUG-018": {
+  "state": "fixed",
+  "note": "Fixed: the district is taken from the club, items must belong to this district and year, and points are worked out on the server.",
+  "source": "round1-api.md"
+ },
+ "BUG-019": {
+  "state": "fixed",
+  "note": "Fixed: awards setup now refuses negative points, a wrong bonus range, a category of another district or year, and an unknown answer type, activity or year.",
+  "source": "round1-api.md"
+ },
+ "BUG-020": {
+  "state": "fixed",
+  "note": "Fixed: awards setup now refuses negative points, a wrong bonus range, a category of another district or year, and an unknown answer type, activity or year.",
+  "source": "round1-api.md"
+ },
+ "BUG-021": {
+  "state": "fixed",
+  "note": "Fixed: district dues rates refuse negative values on the server.",
+  "source": "round1-api.md"
+ },
+ "BUG-022": {
+  "state": "fixed",
+  "note": "Fixed: district dues rates refuse negative values on the server.",
+  "source": "round1-api.md"
+ },
+ "BUG-023": {
+  "state": "fixed",
+  "note": "Fixed in code without a schema change: deleting a district dues plan works, and is refused with 409 when payments exist.",
+  "source": "round1-api.md"
+ },
+ "BUG-024": {
+  "state": "fixed",
+  "note": "Fixed: the district PDF and Word download of a club's monthly report now uses the /admin base path (by code and type check, not run in a browser).",
+  "source": "round1-admin.md"
+ },
+ "BUG-025": {
+  "state": "fixed",
+  "note": "Fixed: the district PDF and Word download of a club's monthly report now uses the /admin base path (by code and type check, not run in a browser).",
+  "source": "round1-admin.md"
+ },
+ "BUG-026": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-027": {
+  "state": "fixed",
+  "note": "Fixed: Add Credits accepts 1 to 10,000,000 credits, no past expiry, and only a district or club that exists.",
+  "source": "round1-api.md"
+ },
+ "BUG-028": {
+  "state": "fixed",
+  "note": "Fixed: Add Credits accepts 1 to 10,000,000 credits, no past expiry, and only a district or club that exists.",
+  "source": "round1-api.md"
+ },
+ "BUG-029": {
+  "state": "fixed",
+  "note": "Fixed: the inline rename of a committee group no longer answers 403 for a district admin.",
+  "source": "modules-api.md"
+ },
+ "BUG-030": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-031": {
+  "state": "fixed",
+  "note": "Fixed: a payment link needs a title and at least one registration type.",
+  "source": "round1-api.md"
+ },
+ "BUG-032": {
+  "state": "fixed",
+  "note": "Fixed: an offline payment needs a valid registration type and cannot be recorded twice.",
+  "source": "round1-api.md"
+ },
+ "BUG-033": {
+  "state": "fixed",
+  "note": "Fixed: an offline payment needs a valid registration type and cannot be recorded twice.",
+  "source": "round1-api.md"
+ },
+ "BUG-034": {
+  "state": "fixed",
+  "note": "Fixed in the pages: the product name stands in for the company and empty lines are hidden; the owner still has to set the real company details in the server settings and confirm the new Terms wording.",
+  "source": "round1-admin.md"
+ },
+ "BUG-035": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: a member reading another club's members gets 403.",
+  "source": "round1-api.md"
+ },
+ "BUG-036": {
+  "state": "fixed",
+  "note": "Fixed: dues amounts and the purpose are checked on the server ([Money] and [Required] on the DTOs).",
+  "source": "round1-api.md"
+ },
+ "BUG-037": {
+  "state": "fixed",
+  "note": "Fixed: dues amounts and the purpose are checked on the server ([Money] and [Required] on the DTOs).",
+  "source": "round1-api.md"
+ },
+ "BUG-038": {
+  "state": "fixed",
+  "note": "Fixed: dues amounts and the purpose are checked on the server ([Money] and [Required] on the DTOs).",
+  "source": "round1-api.md"
+ },
+ "BUG-039": {
+  "state": "server or data",
+  "note": "Not a code bug: the download path is right, the older OCV files are missing on the server disk.",
+  "source": "round1-api.md"
+ },
+ "BUG-040": {
+  "state": "owner decision",
+  "note": "Not changed: OCV files are public by link on purpose (exported reports and the Live Documents page link to them), so closing them is the owner's call.",
+  "source": "round1-api.md"
+ },
+ "BUG-041": {
+  "state": "fixed",
+  "note": "Fixed: the survey sub group check now runs inside the transaction, so save and publish no longer fail with the database message.",
+  "source": "round1-api.md"
+ },
+ "BUG-042": {
+  "state": "fixed",
+  "note": "Fixed: the survey sub group check now runs inside the transaction, so save and publish no longer fail with the database message.",
+  "source": "round1-api.md"
+ },
+ "BUG-043": {
+  "state": "fixed",
+  "note": "Fixed by round 1 (same cause as DEEP-MTG-SUR-06): the sub group check runs inside the transaction, so the draft saves and publish is reached.",
+  "source": "modules-api.md"
+ },
+ "BUG-044": {
+  "state": "fixed",
+  "note": "Fixed by round 1 (same cause as DEEP-MTG-SUR-06): the sub group check runs inside the transaction, so the draft saves and publish is reached.",
+  "source": "modules-api.md"
+ },
+ "BUG-045": {
+  "state": "fixed",
+  "note": "Fixed: an advertisement link must be a safe web link on save, and the public feeds drop unsafe links stored earlier.",
+  "source": "round1-api.md"
+ },
+ "BUG-046": {
+  "state": "server or data",
+  "note": "Not a code bug: the OCV document file is not on the server disk.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-047": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-048": {
+  "state": "owner decision",
+  "note": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "source": "round1-admin.md"
+ },
+ "BUG-049": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-050": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-051": {
+  "state": "not a bug",
+  "note": "Correct answer: club 1 is not in the caller's AG group, and it was not reproduced on the local copy.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-052": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: the district report fits 390 px (measured as district admin in round 2).",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-053": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: measured 390 px wide in round 2; earlier listed as 'not fixed' in round1-admin.md.",
+  "source": "round2-admin.md"
+ },
+ "BUG-054": {
+  "state": "owner decision",
+  "note": "Not fixed: ending a token at sign out needs a per-member token version column, a schema change the owner must approve.",
+  "source": "round1-api.md, firstpass-api.md"
+ },
+ "BUG-055": {
+  "state": "owner decision",
+  "note": "Not built: job run history needs a new table, a shared job base and a new screen (about 1 to 2 days), so it waits on the owner.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-056": {
+  "state": "owner decision",
+  "note": "Not changed: documents are public by link on purpose, and signed links would change who can see what.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-057": {
+  "state": "fixed",
+  "note": "Fixed: a settings flag that is not sent keeps its stored value.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-058": {
+  "state": "fixed",
+  "note": "Fixed: a self edit can no longer change Rotary ID, donor recognition, youth flag or joining date.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-059": {
+  "state": "not fixed",
+  "note": "Not fixed: the API half is done (JSON answers carry a strict policy), but the admin app still allows inline scripts and keeps the token in localStorage; nobody took the admin half.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-060": {
+  "state": "fixed",
+  "note": "Fixed: a second payee with the same name is refused on create and rename.",
+  "source": "money-api.md"
+ },
+ "BUG-061": {
+  "state": "fixed",
+  "note": "Fixed by the money fixer: open hand-made invoices are added to the aged balances report; earlier listed as 'not fixed' in round1-api.md.",
+  "source": "money-api.md"
+ },
+ "BUG-062": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-063": {
+  "state": "owner decision",
+  "note": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "source": "round1-admin.md"
+ },
+ "BUG-064": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-065": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-066": {
+  "state": "fixed",
+  "note": "Fixed in round 2: App maintenance went from 619 px to 390 px wide.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-067": {
+  "state": "fixed",
+  "note": "Fixed: duplicate names and a negative sort order are refused.",
+  "source": "round1-api.md"
+ },
+ "BUG-068": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-069": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-070": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-071": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-072": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-073": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-074": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-075": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-076": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-077": {
+  "state": "fixed",
+  "note": "Fixed: award category sort order must be 0 or more, and one name per district and year.",
+  "source": "modules-api.md"
+ },
+ "BUG-078": {
+  "state": "fixed",
+  "note": "Fixed: award category sort order must be 0 or more, and one name per district and year.",
+  "source": "modules-api.md"
+ },
+ "BUG-079": {
+  "state": "fixed",
+  "note": "Fixed: awards setup now refuses negative points, a wrong bonus range, a category of another district or year, and an unknown answer type, activity or year.",
+  "source": "round1-api.md"
+ },
+ "BUG-080": {
+  "state": "fixed",
+  "note": "Fixed: awards setup now refuses negative points, a wrong bonus range, a category of another district or year, and an unknown answer type, activity or year.",
+  "source": "round1-api.md"
+ },
+ "BUG-081": {
+  "state": "fixed",
+  "note": "Fixed: awards setup now refuses negative points, a wrong bonus range, a category of another district or year, and an unknown answer type, activity or year.",
+  "source": "round1-api.md"
+ },
+ "BUG-082": {
+  "state": "fixed",
+  "note": "Fixed: awards setup now refuses negative points, a wrong bonus range, a category of another district or year, and an unknown answer type, activity or year.",
+  "source": "round1-api.md"
+ },
+ "BUG-083": {
+  "state": "fixed",
+  "note": "Fixed: awards setup now refuses negative points, a wrong bonus range, a category of another district or year, and an unknown answer type, activity or year.",
+  "source": "round1-api.md"
+ },
+ "BUG-084": {
+  "state": "fixed",
+  "note": "Fixed: the same item twice in one category is refused on create (round 1) and on edit (money); duplicates already stored in older years are left as data; earlier listed as 'owner decision' in round1-api.md.",
+  "source": "round1-api.md"
+ },
+ "BUG-085": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-086": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-087": {
+  "state": "fixed",
+  "note": "Fixed: district dues need a purpose.",
+  "source": "money-api.md"
+ },
+ "BUG-088": {
+  "state": "fixed",
+  "note": "Fixed: CC and approver emails are checked on the server.",
+  "source": "money-api.md"
+ },
+ "BUG-089": {
+  "state": "not a bug",
+  "note": "The test script unticked 'Include non-synced clubs', which is ticked when the page opens. The page is correct.",
+  "source": "perf.md"
+ },
+ "BUG-090": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-091": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-092": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-093": {
+  "state": "owner decision",
+  "note": "Not changed: the Download buttons are hidden on the draft preview on purpose (code note of 2 Dec), so showing them again is the owner's call.",
+  "source": "round1-admin.md"
+ },
+ "BUG-094": {
+  "state": "owner decision",
+  "note": "Not changed: the Download buttons are hidden on the draft preview on purpose (code note of 2 Dec), so showing them again is the owner's call.",
+  "source": "round1-admin.md"
+ },
+ "BUG-095": {
+  "state": "owner decision",
+  "note": "Not changed: a recorded session feeds the report's attendance figure only, and counting it as a meeting is a new rule for the owner to decide.",
+  "source": "modules-api.md"
+ },
+ "BUG-096": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-097": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-098": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-099": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-100": {
+  "state": "fixed",
+  "note": "Fixed on create: two committees with the same name and year are refused.",
+  "source": "round1-api.md"
+ },
+ "BUG-101": {
+  "state": "fixed",
+  "note": "Fixed: Add Credits accepts 1 to 10,000,000 credits, no past expiry, and only a district or club that exists.",
+  "source": "round1-api.md"
+ },
+ "BUG-102": {
+  "state": "fixed",
+  "note": "Fixed: Add Credits accepts 1 to 10,000,000 credits, no past expiry, and only a district or club that exists.",
+  "source": "round1-api.md"
+ },
+ "BUG-103": {
+  "state": "fixed",
+  "note": "Fixed: Add Credits accepts 1 to 10,000,000 credits, no past expiry, and only a district or club that exists.",
+  "source": "round1-api.md"
+ },
+ "BUG-104": {
+  "state": "owner decision",
+  "note": "Delete of an unused expired pack is fixed (money); editing one stays refused until the owner decides, because an edit would bring expired credits back to life; earlier listed as 'not fixed' in round1-api.md.",
+  "source": "money-api.md"
+ },
+ "BUG-105": {
+  "state": "fixed",
+  "note": "Fixed: entries of a deleted credit pack are left out of the wallet report.",
+  "source": "round1-api.md"
+ },
+ "BUG-106": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-107": {
+  "state": "owner decision",
+  "note": "A screen for the cross-district grantee is a feature choice for the owner.",
+  "source": "round1-admin.md"
+ },
+ "BUG-108": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-109": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-110": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-111": {
+  "state": "not a bug",
+  "note": "This address redirects everyone to Global Search (3 Dec), so no role can open it. The width was measured on an error page.",
+  "source": "perf.md"
+ },
+ "BUG-112": {
+  "state": "fixed",
+  "note": "Fixed: committee member mobile follows the phone rule and an unknown year answers 400.",
+  "source": "round1-api.md"
+ },
+ "BUG-113": {
+  "state": "fixed",
+  "note": "Already fixed by round 1: group members use the same phone rule (mobile abc123 answers 400).",
+  "source": "modules-api.md"
+ },
+ "BUG-114": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-115": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-116": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-117": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-118": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-119": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-120": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-121": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-122": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-123": {
+  "state": "fixed",
+  "note": "Fixed for new rows: the email log is written in UTC; rows written before the deploy stay 5.5 hours ahead until the owner runs the correction script.",
+  "source": "modules-api.md"
+ },
+ "BUG-124": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-125": {
+  "state": "not a bug",
+  "note": "By design: /settings and an edit address without an id forward to their list.",
+  "source": "round1-admin.md"
+ },
+ "BUG-126": {
+  "state": "fixed",
+  "note": "Fixed: a payment link needs a title and at least one registration type.",
+  "source": "round1-api.md"
+ },
+ "BUG-127": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-128": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-129": {
+  "state": "fixed",
+  "note": "Fixed: a goal target must be between 0 and 999,999,999.99.",
+  "source": "round1-api.md"
+ },
+ "BUG-130": {
+  "state": "fixed",
+  "note": "Fixed: club and district goal targets have a ceiling of 999,999,999 and refuse negatives.",
+  "source": "modules-api.md"
+ },
+ "BUG-131": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-132": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-133": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-134": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-135": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-136": {
+  "state": "owner decision",
+  "note": "By design today: mass emails keep their own delivery record, and listing them in the Email log is a new feature for the owner to decide.",
+  "source": "modules-api.md"
+ },
+ "BUG-137": {
+  "state": "fixed",
+  "note": "Fixed in the API: district non-opener count and resend calls were added; the resend card is on the district sent-email pages in the working copy (seen in code, no fixer table lists the screen).",
+  "source": "modules-api.md"
+ },
+ "BUG-138": {
+  "state": "not a bug",
+  "note": "Not a bug: 0 to 31 is the written rule for the district meeting count.",
+  "source": "round1-admin.md, modules-api.md"
+ },
+ "BUG-139": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-140": {
+  "state": "owner decision",
+  "note": "Whether a club admin may add members is the owner's call; round 2 only closed the form address to club admins so it matches the hidden button; round2-admin.md says 'fixed': The add-member form address is closed to club admins like the hidden button (round 2).",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-141": {
+  "state": "owner decision",
+  "note": "Whether a club admin may add members is the owner's call; round 2 only closed the form address to club admins so it matches the hidden button.",
+  "source": "round1-admin.md"
+ },
+ "BUG-142": {
+  "state": "fixed",
+  "note": "Fixed: the member list search also matches email and Rotary ID.",
+  "source": "round1-api.md"
+ },
+ "BUG-143": {
+  "state": "fixed",
+  "note": "Fixed: the member list search also matches email and Rotary ID.",
+  "source": "round1-api.md"
+ },
+ "BUG-144": {
+  "state": "fixed",
+  "note": "Fixed by round 1 in the shared member search: email and Rotary ID are matched.",
+  "source": "modules-api.md"
+ },
+ "BUG-145": {
+  "state": "owner decision",
+  "note": "Whether a club admin may remove members is the owner's call; modules-api.md says 'fixed': Removing a member who does not exist now answers 404 instead of 204 (modules).",
+  "source": "round1-admin.md, modules-api.md"
+ },
+ "BUG-146": {
+  "state": "fixed",
+  "note": "Fixed: letters in a board member's mobile are refused (200 before, 400 now).",
+  "source": "round1-api.md"
+ },
+ "BUG-147": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-148": {
+  "state": "fixed",
+  "note": "Fixed: CC and approver emails are checked on the server.",
+  "source": "money-api.md"
+ },
+ "BUG-149": {
+  "state": "fixed",
+  "note": "Fixed: the file is saved as .xlsx and the button reads Download Excel report.",
+  "source": "round1-admin.md"
+ },
+ "BUG-150": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-151": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-152": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-153": {
+  "state": "fixed",
+  "note": "Fixed: duplicate names and a negative sort order are refused.",
+  "source": "round1-api.md"
+ },
+ "BUG-154": {
+  "state": "fixed",
+  "note": "Fixed: duplicate names and a negative sort order are refused.",
+  "source": "round1-api.md"
+ },
+ "BUG-155": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-156": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-157": {
+  "state": "owner decision",
+  "note": "Not changed: per-club module switches are menu switches by design, and whether a switched-off module's page and API should refuse is the owner's call.",
+  "source": "round1-admin.md"
+ },
+ "BUG-158": {
+  "state": "fixed",
+  "note": "The district site address now reads the same saved setting as club sites.",
+  "source": "missing-files.md"
+ },
+ "BUG-159": {
+  "state": "owner decision",
+  "note": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "source": "round1-admin.md"
+ },
+ "BUG-160": {
+  "state": "owner decision",
+  "note": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "source": "round1-admin.md"
+ },
+ "BUG-161": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-162": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-163": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-164": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-165": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-166": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-167": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-168": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-169": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-170": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-171": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-172": {
+  "state": "fixed",
+  "note": "Fixed: the OCV dues amount refuses negatives on the server, and the form checks it too.",
+  "source": "round1-api.md"
+ },
+ "BUG-173": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-174": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-175": {
+  "state": "fixed",
+  "note": "Fixed: a second erase request returns the open one, and other waiting requests are closed when the erase is done.",
+  "source": "round1-api.md"
+ },
+ "BUG-176": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-177": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-178": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-179": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-180": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-181": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: measured 390 px wide in round 2; earlier listed as 'not fixed' in round1-admin.md.",
+  "source": "round2-admin.md"
+ },
+ "BUG-182": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-183": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-184": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-185": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-186": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round2-admin.md"
+ },
+ "BUG-187": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round2-admin.md"
+ },
+ "BUG-188": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round2-admin.md"
+ },
+ "BUG-189": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round2-admin.md"
+ },
+ "BUG-190": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round2-admin.md"
+ },
+ "BUG-191": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round2-admin.md"
+ },
+ "BUG-192": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-193": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-194": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-195": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-196": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-197": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-198": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-199": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-200": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-201": {
+  "state": "fixed",
+  "note": "Fixed: a project with an unknown module is refused.",
+  "source": "round1-api.md"
+ },
+ "BUG-202": {
+  "state": "not a bug",
+  "note": "By design: /settings and an edit address without an id forward to their list.",
+  "source": "round1-admin.md"
+ },
+ "BUG-203": {
+  "state": "fixed",
+  "note": "Fixed: a duty date must fall between the last 31 days and the next two years.",
+  "source": "round1-api.md"
+ },
+ "BUG-204": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-205": {
+  "state": "fixed",
+  "note": "Fixed: the API lets a club admin or editor withdraw an approved story and the Approved tab has a Remove story button; earlier listed as 'owner decision' in round1-admin.md.",
+  "source": "round1-api.md, round2-admin.md"
+ },
+ "BUG-206": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-207": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-208": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: measured 390 px wide in round 2; earlier listed as 'not fixed' in round1-admin.md.",
+  "source": "round2-admin.md"
+ },
+ "BUG-209": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-210": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-211": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-212": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-213": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-214": {
+  "state": "fixed",
+  "note": "Fixed: a TRF amount has a ceiling of 999,999,999.99.",
+  "source": "round1-api.md"
+ },
+ "BUG-215": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-216": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-217": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-218": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-219": {
+  "state": "fixed",
+  "note": "Fixed: a rename call was added to the API and a rename in the row to the screen; earlier listed as 'owner decision' in round1-admin.md.",
+  "source": "modules-api.md"
+ },
+ "BUG-220": {
+  "state": "fixed",
+  "note": "Fixed: a rename call was added to the API and a rename in the row to the screen.",
+  "source": "modules-api.md"
+ },
+ "BUG-221": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-222": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-223": {
+  "state": "fixed",
+  "note": "Fixed: the district wallet page shows the 'Wallet is turned off' text instead of a blank card.",
+  "source": "round2-admin.md"
+ },
+ "BUG-224": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-225": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-226": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-227": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-228": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-229": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-230": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-231": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-232": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-233": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-234": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: RoleGate sends this role to its own dashboard (checked in the browser in round 2).",
+  "source": "round1-admin.md"
+ },
+ "BUG-235": {
+  "state": "server or data",
+  "note": "Not code: the public site's certificate is server set-up.",
+  "source": "modules-api.md"
+ },
+ "BUG-236": {
+  "state": "fixed",
+  "note": "Fixed: website languages are limited to the eight product languages.",
+  "source": "modules-api.md"
+ },
+ "BUG-237": {
+  "state": "fixed",
+  "note": "Fixed for browsers and crawlers that run JavaScript: the site reads the saved search title and description; a crawler without JavaScript still needs a server change.",
+  "source": "clubsite.md"
+ },
+ "BUG-238": {
+  "state": "owner decision",
+  "note": "The empty Find us heading is fixed; showing the saved email and phone waits on the owner, because the site hides all contact fields by the 17 Nov decision.",
+  "source": "clubsite.md"
+ },
+ "BUG-239": {
+  "state": "fixed",
+  "note": "Fixed in the API and on the screen: Deactivate keeps the stored link and document.",
+  "source": "modules-api.md"
+ },
+ "BUG-240": {
+  "state": "fixed",
+  "note": "Fixed in the API and on the screen: Deactivate keeps the stored link and document.",
+  "source": "modules-api.md"
+ },
+ "BUG-241": {
+  "state": "fixed",
+  "note": "Fixed: a page with no section cannot be published.",
+  "source": "modules-api.md"
+ },
+ "BUG-242": {
+  "state": "fixed",
+  "note": "Fixed: deleting a library file that a published page uses answers 409 with the page names unless forced.",
+  "source": "modules-api.md"
+ },
+ "BUG-243": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-244": {
+  "state": "fixed",
+  "note": "Fixed: a youth participant with status applied, withdrawn or declined can be deleted (API and screen).",
+  "source": "modules-api.md"
+ },
+ "BUG-245": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (events layout).",
+  "source": "round1-admin.md"
+ },
+ "BUG-246": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (events layout).",
+  "source": "round1-admin.md"
+ },
+ "BUG-247": {
+  "state": "server or data",
+  "note": "Not code: the console error was a 502 answer from the test server, and the page loads clean locally.",
+  "source": "round2-admin.md"
+ },
+ "BUG-248": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: another club's or district's state answers 403 (ViewerScope).",
+  "source": "firstpass-api.md"
+ },
+ "BUG-249": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: another club's or district's state answers 403 (ViewerScope).",
+  "source": "firstpass-api.md"
+ },
+ "BUG-250": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-251": {
+  "state": "owner decision",
+  "note": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "source": "round1-admin.md"
+ },
+ "BUG-252": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: the page no longer calls the API with a NaN id.",
+  "source": "round1-admin.md"
+ },
+ "BUG-253": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: the page no longer calls the API with a NaN id.",
+  "source": "round1-admin.md"
+ },
+ "BUG-254": {
+  "state": "fixed",
+  "note": "Fixed: the old monthly report preview got the same id guard as its sibling page.",
+  "source": "round1-admin.md"
+ },
+ "BUG-255": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-256": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-257": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-258": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-259": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-260": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-261": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-262": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-263": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-264": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-265": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-266": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-267": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-268": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-269": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-270": {
+  "state": "server or data",
+  "note": "Measured on a local copy: 8 to 14 small data calls, no repeats, slowest 39 ms. The page is slow only on the test server.",
+  "source": "perf.md"
+ },
+ "BUG-271": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-272": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-273": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-274": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-275": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-276": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-277": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-278": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-279": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-280": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-281": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-282": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-283": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-284": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: the page no longer calls the API with a NaN id.",
+  "source": "round1-admin.md"
+ },
+ "BUG-285": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-286": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-287": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-288": {
+  "state": "server or data",
+  "note": "Measured on a local copy: 8 to 14 small data calls, no repeats, slowest 39 ms. The page is slow only on the test server.",
+  "source": "perf.md"
+ },
+ "BUG-289": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-290": {
+  "state": "fixed",
+  "note": "The page loaded everything twice and re-asked for sync status on every redraw: 84 data calls to 47.",
+  "source": "perf.md"
+ },
+ "BUG-291": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-292": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-293": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-294": {
+  "state": "server or data",
+  "note": "Not code: the picture files are missing on the test server.",
+  "source": "round1-admin.md"
+ },
+ "BUG-295": {
+  "state": "fixed",
+  "note": "Already fixed: the broken character in the subdomain message is gone (WebsiteDomainHelper).",
+  "source": "round1-api.md"
+ },
+ "BUG-296": {
+  "state": "owner decision",
+  "note": "By design today (sign-in and public pages need it, with limits for visitors); the owner decides if it should be tighter.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-297": {
+  "state": "fixed",
+  "note": "Fixed: the duplicate check names the holder only to Super Admin or the holder's club manager.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-298": {
+  "state": "owner decision",
+  "note": "Not changed: the app already asks for confirmation and a server password check would break the build in store review, so a typed confirmation waits on the owner.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-299": {
+  "state": "fixed",
+  "note": "Fixed: the Rotary.org ping answers 502 with a plain message instead of 500.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-300": {
+  "state": "server or data",
+  "note": "The API no longer sends its own Server header; the IIS, ASP.NET and Plesk headers the test saw must be removed in IIS on the server.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-301": {
+  "state": "server or data",
+  "note": "The API now sends Permissions-Policy and the admin template carries it, but the header on the site comes from the server's own web.config, which was not touched.",
+  "source": "firstpass-api.md"
+ },
+ "BUG-302": {
+  "state": "owner decision",
+  "note": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "source": "round1-admin.md"
+ },
+ "BUG-303": {
+  "state": "fixed",
+  "note": "Fixed in round 2: App maintenance went from 619 px to 390 px wide.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-304": {
+  "state": "fixed",
+  "note": "Fixed: the attendance standing screen stays on its tab after a save.",
+  "source": "round1-admin.md"
+ },
+ "BUG-305": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round2-admin.md"
+ },
+ "BUG-306": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round2-admin.md"
+ },
+ "BUG-307": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-308": {
+  "state": "fixed",
+  "note": "Fixed: the server now answers over-long text with a plain message (round 1) and the input boxes have length limits (round 2 admin).",
+  "source": "round1-api.md"
+ },
+ "BUG-309": {
+  "state": "fixed",
+  "note": "Same pages as BOD-02 opened for club 1: plain server message (round 1) and input length limits (round 2 admin).",
+  "source": "round1-api.md, round2-admin.md"
+ },
+ "BUG-310": {
+  "state": "fixed",
+  "note": "Fixed: the sub group picker opens on the current Rotary year.",
+  "source": "round1-admin.md"
+ },
+ "BUG-311": {
+  "state": "not a bug",
+  "note": "Not a bug: the footer cells are the bonus total and the points total, there is no count total.",
+  "source": "round1-admin.md"
+ },
+ "BUG-312": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: the page no longer calls the API with a NaN id.",
+  "source": "round1-admin.md"
+ },
+ "BUG-313": {
+  "state": "fixed",
+  "note": "Fixed: the shared money rule refuses a third decimal.",
+  "source": "money-api.md"
+ },
+ "BUG-314": {
+  "state": "server or data",
+  "note": "Measured on a local copy: 8 to 14 small data calls, no repeats, slowest 39 ms. The page is slow only on the test server.",
+  "source": "perf.md"
+ },
+ "BUG-315": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-316": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-317": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-318": {
+  "state": "fixed",
+  "note": "The counts screen no longer builds the whole emailed report: 3568 ms to about 200 ms, same answer.",
+  "source": "perf.md"
+ },
+ "BUG-319": {
+  "state": "fixed",
+  "note": "Fixed on create: the same district committee group name twice is refused.",
+  "source": "modules-api.md"
+ },
+ "BUG-320": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-321": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-322": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: the district report fits 390 px (measured as district admin in round 2).",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-323": {
+  "state": "fixed",
+  "note": "Fixed: the 'is required' hints on New district show only while the field is empty.",
+  "source": "round1-admin.md"
+ },
+ "BUG-324": {
+  "state": "fixed",
+  "note": "Fixed: a district number must be digits only, on create and update.",
+  "source": "round1-api.md"
+ },
+ "BUG-325": {
+  "state": "server or data",
+  "note": "Measured on a local copy: 8 to 14 small data calls, no repeats, slowest 39 ms. The page is slow only on the test server.",
+  "source": "perf.md"
+ },
+ "BUG-326": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-327": {
+  "state": "fixed",
+  "note": "Fixed: a campaign goal or minimum amount with a third decimal is refused.",
+  "source": "money-api.md"
+ },
+ "BUG-328": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-329": {
+  "state": "fixed",
+  "note": "Fixed: the Anniversary years card reads the saved years; earlier listed as 'not a bug' in round1-admin.md.",
+  "source": "round2-admin.md"
+ },
+ "BUG-330": {
+  "state": "fixed",
+  "note": "Fixed: the Anniversary years card reads the saved years.",
+  "source": "round2-admin.md"
+ },
+ "BUG-331": {
+  "state": "fixed",
+  "note": "Fixed: CC and approver emails are checked on the server.",
+  "source": "money-api.md"
+ },
+ "BUG-332": {
+  "state": "fixed",
+  "note": "Fixed: deleting an active link answers 400 with a clear message instead of 500.",
+  "source": "round1-api.md"
+ },
+ "BUG-333": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-334": {
+  "state": "fixed",
+  "note": "Fixed: a grant report date must be between 2000 and 2100.",
+  "source": "round1-api.md"
+ },
+ "BUG-335": {
+  "state": "server or data",
+  "note": "Measured on a local copy: 8 to 14 small data calls, no repeats, slowest 39 ms. The page is slow only on the test server.",
+  "source": "perf.md"
+ },
+ "BUG-336": {
+  "state": "fixed",
+  "note": "Fixed: an invoice amount with a third decimal is refused.",
+  "source": "money-api.md"
+ },
+ "BUG-337": {
+  "state": "fixed",
+  "note": "Fixed: pending offline approvals answer 403 for a plain member and an AG.",
+  "source": "round1-api.md"
+ },
+ "BUG-338": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-339": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-340": {
+  "state": "fixed",
+  "note": "Fixed with BUL-20: the same year fault was fixed in both mass email compose pages (the bug's own re-check says count and draft were right).",
+  "source": "round1-admin.md"
+ },
+ "BUG-341": {
+  "state": "fixed",
+  "note": "Fixed: login activity can be exported as CSV (API and an Export CSV button); earlier listed as 'owner decision' in round1-admin.md.",
+  "source": "modules-api.md"
+ },
+ "BUG-342": {
+  "state": "fixed",
+  "note": "Fixed: the server now answers over-long text with a plain message (round 1) and the input boxes have length limits (round 2 admin).",
+  "source": "round1-api.md"
+ },
+ "BUG-343": {
+  "state": "fixed",
+  "note": "Same pages as MBR-04 opened for club 1: plain server message (round 1) and input length limits (round 2 admin).",
+  "source": "round1-api.md, round2-admin.md"
+ },
+ "BUG-344": {
+  "state": "fixed",
+  "note": "Fixed: the member list sorts by name and status (API sort parameter and clickable headings).",
+  "source": "modules-api.md"
+ },
+ "BUG-345": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy: the page no longer calls the API with a NaN id.",
+  "source": "round1-admin.md"
+ },
+ "BUG-346": {
+  "state": "fixed",
+  "note": "Fixed: the shared money rule refuses a third decimal.",
+  "source": "money-api.md"
+ },
+ "BUG-347": {
+  "state": "fixed",
+  "note": "Fixed: a second plan for the same club and year now answers 400 instead of 500.",
+  "source": "round1-api.md"
+ },
+ "BUG-348": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-349": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-350": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-351": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-352": {
+  "state": "fixed",
+  "note": "District dashboard tabs loaded twice on a fresh open: 42 data calls to 27.",
+  "source": "perf.md"
+ },
+ "BUG-353": {
+  "state": "owner decision",
+  "note": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "source": "round1-admin.md"
+ },
+ "BUG-354": {
+  "state": "owner decision",
+  "note": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "source": "round1-admin.md"
+ },
+ "BUG-355": {
+  "state": "server or data",
+  "note": "Measured on a local copy: 8 to 14 small data calls, no repeats, slowest 39 ms. The page is slow only on the test server.",
+  "source": "perf.md"
+ },
+ "BUG-356": {
+  "state": "server or data",
+  "note": "Measured on a local copy: 8 to 14 small data calls, no repeats, slowest 39 ms. The page is slow only on the test server.",
+  "source": "perf.md"
+ },
+ "BUG-357": {
+  "state": "server or data",
+  "note": "Measured on a local copy: 8 to 14 small data calls, no repeats, slowest 39 ms. The page is slow only on the test server.",
+  "source": "perf.md"
+ },
+ "BUG-358": {
+  "state": "server or data",
+  "note": "Measured on a local copy: 8 to 14 small data calls, no repeats, slowest 39 ms. The page is slow only on the test server.",
+  "source": "perf.md"
+ },
+ "BUG-359": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-360": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-361": {
+  "state": "fixed",
+  "note": "Fixed: the server now answers over-long text with a plain message (round 1) and the input boxes have length limits (round 2 admin).",
+  "source": "round1-api.md"
+ },
+ "BUG-362": {
+  "state": "fixed",
+  "note": "Same pages as PRO-02 opened for club 1: plain server message (round 1) and input length limits (round 2 admin).",
+  "source": "round1-api.md, round2-admin.md"
+ },
+ "BUG-363": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-364": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-365": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-366": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-367": {
+  "state": "fixed",
+  "note": "Fixed: Auto-suggest stays off by design while no AI key is set, and the screen now shows the plain message beside the button.",
+  "source": "modules-api.md"
+ },
+ "BUG-368": {
+  "state": "fixed",
+  "note": "Fixed: Auto-suggest stays off by design while no AI key is set, and the screen now shows the plain message beside the button.",
+  "source": "modules-api.md"
+ },
+ "BUG-369": {
+  "state": "fixed",
+  "note": "Fixed: Auto-suggest stays off by design while no AI key is set, and the screen now shows the plain message beside the button.",
+  "source": "modules-api.md"
+ },
+ "BUG-370": {
+  "state": "fixed",
+  "note": "Fixed: Auto-suggest stays off by design while no AI key is set, and the screen now shows the plain message beside the button.",
+  "source": "modules-api.md"
+ },
+ "BUG-371": {
+  "state": "fixed",
+  "note": "Fixed: Auto-suggest stays off by design while no AI key is set, and the screen now shows the plain message beside the button.",
+  "source": "modules-api.md"
+ },
+ "BUG-372": {
+  "state": "fixed",
+  "note": "Fixed: an edit call was added to the API and an edit button per row to the screen; earlier listed as 'owner decision' in round1-admin.md.",
+  "source": "modules-api.md"
+ },
+ "BUG-373": {
+  "state": "fixed",
+  "note": "Same pages as SUB-01 opened for club 1: plain server message (round 1) and input length limits (round 2 admin).",
+  "source": "round1-api.md, round2-admin.md"
+ },
+ "BUG-374": {
+  "state": "fixed",
+  "note": "Fixed: the server now answers over-long text with a plain message (round 1) and the input boxes have length limits (round 2 admin).",
+  "source": "round1-api.md"
+ },
+ "BUG-375": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-376": {
+  "state": "fixed",
+  "note": "Fixed: the largest single top-up is 100,000 on the server (error in the quote, no 500) and on the screen (Pay disabled); the owner should confirm the number.",
+  "source": "round1-api.md"
+ },
+ "BUG-377": {
+  "state": "fixed",
+  "note": "Fixed: the server now answers over-long text with a plain message (round 1) and the input boxes have length limits (round 2 admin).",
+  "source": "round1-api.md"
+ },
+ "BUG-378": {
+  "state": "fixed",
+  "note": "Same pages as WEB-01 opened for club 1: plain server message (round 1) and input length limits (round 2 admin).",
+  "source": "round1-api.md, round2-admin.md"
+ },
+ "BUG-379": {
+  "state": "fixed",
+  "note": "Fixed in the shared crop hooks: a PDF picked as the image is refused before the crop box opens.",
+  "source": "round1-admin.md"
+ },
+ "BUG-380": {
+  "state": "fixed",
+  "note": "Fixed in the shared crop hooks: a PDF picked as the image is refused before the crop box opens.",
+  "source": "round1-admin.md"
+ },
+ "BUG-381": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ },
+ "BUG-382": {
+  "state": "fixed",
+  "note": "Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "source": "round1-admin.md, round2-admin.md"
+ }
+}

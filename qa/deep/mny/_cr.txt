@@ -1,0 +1,81 @@
+COLS: pk_credit_id fk_district_id fk_club_id CreditType CreditCount UsedCount FromDate ToDate IsActive created_by created_date modified_by modified_date isdeleted TransactionId PaymentDate ProofDocumentPath PreviousCount
+FAIL    DEEP-MNY-CRE-01 HTTP 200 {'id': 4, 'message': 'Credit added successfully.'}; row saved: True
+   probe saved -> delete 4 200
+FAIL    DEEP-MNY-CRE-02 HTTP 200 {'id': 5, 'message': 'Credit added successfully.'}; row saved: True
+   probe saved -> delete 5 200
+PASS    DEEP-MNY-CRE-03 HTTP 400 {'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation error
+FAIL    DEEP-MNY-CRE-04 HTTP 200 {'id': 6, 'message': 'Credit added successfully.'}; row saved: True
+   probe saved -> delete 6 200
+FAIL    DEEP-MNY-CRE-05 HTTP 200 {'id': 7, 'message': 'Credit added successfully.'}; row saved: True
+   probe saved -> delete 7 400
+PASS    DEEP-MNY-CRE-06 HTTP 400 {'message': 'Invalid credit type.'}; row saved: False
+FAIL    DEEP-MNY-CRE-07 HTTP 200 {'id': 8, 'message': 'Credit added successfully.'}; row saved: True
+   probe saved -> delete 8 200
+PASS    DEEP-MNY-CRE-08 HTTP 400 {'message': 'A value is too long (TransactionId).'}; row saved: False
+BALANCE BEFORE: (200, {'emailCredits': 0, 'emailUsed': 0, 'emailRemaining': 0, 'emailExpiry': None})
+ADD (200, {'id': 9, 'message': 'Credit added successfully.'})
++--------------+----------------+------------+------------+-------------+-----------+------------+------------+----------+------------+---------------------+-------------+---------------+-----------+-----------------------------+-------------+-------------------+---------------+
+| pk_credit_id | fk_district_id | fk_club_id | CreditType | CreditCount | UsedCount | FromDate   | ToDate     | IsActive | created_by | created_date        | modified_by | modified_date | isdeleted | TransactionId               | PaymentDate | ProofDocumentPath | PreviousCount |
++--------------+----------------+------------+------------+-------------+-----------+------------+------------+----------+------------+---------------------+-------------+---------------+-----------+-----------------------------+-------------+-------------------+---------------+
+|            7 |            484 |          0 | Email      |          50 |         0 | 2026-12-11 | 2020-01-01 |        1 |          1 | 2026-12-11 06:43:16 |        NULL | NULL          |         0 | QA_TEST_ deep credit 121300 | 2026-12-11  | NULL              |             0 |
+|            9 |            484 |          0 | Email      |          50 |         0 | 2026-12-11 | 2027-02-09 |        1 |          1 | 2026-12-11 06:43:23 |        NULL | NULL          |         0 | QA_TEST_ deep credit 121300 | 2026-12-11  | NULL              |             0 |
++--------------+----------------+------------+------------+-------------+-----------+------------+--
+BALANCE AFTER: (200, {'emailCredits': 50, 'emailUsed': 0, 'emailRemaining': 50, 'emailExpiry': None})
+FAIL    DEEP-MNY-CRE-09 first HTTP 200 {'id': 9, 'message': 'Credit added successfully.'}; second HTTP 0 not sent; live records for th
+PASS    DEEP-MNY-CRE-10 DISTRICT	CLUB	TYPE	PREVIOUS	CREDITED	CURRENT	USED	EXPIRY	TXN ID	PROOF	CREDITED ON	LAST USED	STATUS	ACTIONS | Q
+FAIL    DEEP-MNY-CRE-11 HTTP 400 {'message': 'Cannot edit an expired or inactive credit pack.'}; row ---+ | |          50 |         0 
+PASS    DEEP-MNY-CRE-12 HTTP 400 {'message': 'Cannot edit an expired or inactive credit pack.'}; count now         50 | | +-----------
+PASS    DEEP-MNY-CRE-13 {'-5': (400, "{'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1"), '0': (400, "{'type': 'https://to
+HISTORY: {'districtNumber': 'QA_TEST_9901', 'clubName': None, 'creditType': 'Email', 'activeCredited': 50, 'activeUsed': 0, 'creditedBySupport': 100, 'boughtOnline': 0, 'sentThroughRow': 0, 'deductedBySupport': 0, 'expired': 50, 'balance': 50, 'tally': [{'date': '2020-01-01T00:00:00', 'dateTo': None, 'kind': 'Debit', 'group': 'Expired', 'source': 'Expired unused', 'count': -50, 'detail': 'pack expired 01-01-2020', 'balanceAfter': -50, 'lines': 1}, {'date': '2026-12-11T06:43:16Z', 'dateTo': None, 'kind': 'Credit', 'group': 'Support', 'source': 'Support team credited', 'count': 50, 'detail': 'Txn QA_TEST_ deep credit 121300', 'balanceAfter': 0, 'lines': 1}, {'date': '2026-12-11T06:43:23Z', 'dateTo': No
+FAIL    DEEP-MNY-CRE-14 HTTP 400 {'message': 'This credit pack is expired or inactive - nothing can be deducted from it.'}; district b
+FAIL    DEEP-MNY-CRE-15 HTTP 200 {"items":[{"id":9,"districtNumber":"QA_TEST_9901","clubName":"","creditType":"Email","previousCount":
+PASS    DEEP-MNY-CRE-16 statuses {'GET list': 403, 'POST add': 403, 'PUT edit': 403, 'POST deduct': 403, 'DELETE': 403, 'GET other dis
+FAIL    DEEP-MNY-CRE-17 HTTP 400 {'message': 'Cannot delete an expired or inactive credit pack.'}; live records for the district: 2; b
+CREDIT LEFT: 2 | usage rows: 0
+BLOCK subs ERR: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_role("button", name="Activate subscription")
+
+PASS    DEEP-MNY-WAL-01 page 494; SQL 494; Wallet & Credits | Email balance | 494 | Price per credit | $0.30 | Minimum top-up | $10 | 
+WALLET INPUTS: {'-5': ('Pay $-5.00', True, '0 Email', '$-5.00'), '0': ('Pay $0.00', True, '0 Email', '$0.00'), '5': ('Pay $5.00', True, '16 Email', '$5.00'), '10.555': ('Pay $10.56', False, '35 Email', '$10.56'), '99999999999': ('Pay $99,999,999,999.00', False, '333,333,333,330 Email', '$99,999,999,999.00'), '25': ('Pay $25.00', False, '83 Email', '$25.00')}
+PASS    DEEP-MNY-WAL-02 25 -> button 'Pay $25.00', credits 83 Email, total $25.00
+FAIL    DEEP-MNY-WAL-03 (button text, disabled, credits, total): {'-5': ('Pay $-5.00', True, '0 Email', '$-5.00'), '0': ('Pay $0.00', 
+QUOTE: {'-5': (200, "{'creditType': 'Email', 'creditCount': 0, 'baseAmount': -5, 'gstAmount': 0, 'totalAmount': 0, 'minAmount': 10, 'error': "), '0': (200, "{'creditType': 'Email', 'creditCount': 0, 'baseAmount': 0, 'gstAmount': 0, 'totalAmount': 0, 'minAmount': 10, 'error': '"), '5': (200, "{'creditType': 'Email', 'creditCount': 0, 'baseAmount': 5, 'gstAmount': 0, 'totalAmount': 0, 'minAmount': 10, 'error': '"), 'abc': (400, "{'type': 'https://tools.ietf.org/html/rfc9110#section-15.5.1', 'title': 'One or more validation errors occurred.', 'stat"), '99999999999': (500, "{'message': 'Something went wrong. Please try again.', 'type': 'ServerError'}"), '25': (200, "{'creditType': 'Email', 'creditCount': 83, 'baseAmount': 25, 'gstAmount': 0, 'totalAmount': 25, 'minAmount': 10, 'error'")}
+FAIL    DEEP-MNY-WAL-04 {'-5': (200, "{'creditType': 'Email', 'creditCount': 0, 'baseAmount': -5, 'gstAmount"), '0': (200, "{'creditTy
+PASS    DEEP-MNY-WAL-05 {'amount -5': (400, "{'message': 'Online payments are not available yet.'}"), 'amount 1 (below minimum)': (400
+BLOCKED DEEP-MNY-WAL-06 Not paid.
+PAGE /club-admin-dashboard/subscription | Email Settings | Subscription | Privacy | Year-end Rollover | Club subscription | Status | Active | Price | Price not set yet | District subscription | Not subscribed | ROW Test Club | Runs until 29 November 2027. | Price not set yet | Renew for one year | Sub
+PASS    DEEP-MNY-WAL-07 Email Settings | Subscription | Privacy | Year-end Rollover | Club subscription | Status | Active | Price | Pr
+PAGE /club-admin-dashboard/website-purchase | Your club website is active | Go to My Club Website | Website | rcrowlivetest.example.org | Valid until | Nov 04, 2027
+PASS    DEEP-MNY-WAL-08 Your club website is active | Go to My Club Website | Website | rcrowlivetest.example.org | Valid until | Nov 
+PAGE /club-admin-dashboard/payment-accounts | Payment accounts | Connect an account | Accounts connected | 0 | Live and verified | 0 | Gateways available | 0 | Collect payments online | Online | Members and clubs can pay online into your connected account, where a campaign allows it. | Connect the club's 
+PASS    DEEP-MNY-WAL-09 Payment accounts | Connect an account | Accounts connected | 0 | Live and verified | 0 | Gateways available | 
+PASS    DEEP-MNY-WAL-10 disabled: True
+BLOCK wallet ERR: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_role("button", name="Connect an account").first
+    - locator resolved to <button disabled type="button" class="inline-flex items-center justify-center gap-0.5 whitespace-nowrap overflow-hidden font-sans select-none cursor-pointer button-press-motion outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed h-9 rounded-2lg p-2 text-body-medium bg-button-primary text-text-white shadow-xs disabled:text-button-primary-disab
+FDN BEFORE: 200 []
+PASS    DEEP-MNY-FDN-01 {"type 'BANANA'": 400, 'PHF level 99': 400, 'PHF level -1': 400, 'a date next year': 400, 'no date': 400, 'yea
+ASSIGN PANEL:  | Member | QA_TEST_ Member One | Choose a member | Aditya | Club Tester | District Tester | Poonam | QA TEST deep member abedfg edited | QA_TEST_ AG One | QA_TEST_ Member One | QA30 Plain Member | ROW Test AG | Vansh Sharma | QA_TEST_ Member One has no designations recorded yet. | Designation | Paul Harris Fellow | Paul Harris Fellow | Paul Harris Fellow +1 | Paul Harris Fellow +2 | Paul Harris Fellow +3 | Paul Harris Fellow +4 | Paul Harris Fellow +5 | Paul Harris Fellow +6 | Paul Harris Fellow +7 | Paul Harris Fellow +8 | Major Donor Level 1 | Major Donor Level 2 | Major Donor Level 3 | Major Donor Level 4 | Bequest Society | Date reached | Select date | Notes (optional) | Add designation
+PANEL INPUTS:  +4", "Paul Harris Fellow +5", "Paul Harris Fellow +6"]}, {"tag": "select", "type": "select-one", "name": "", "ph": null, "label": "Choose a member\nAditya\nClub Tester\nDistr", "val": "2219", "min": null, "max": null, "maxlen": null, "opts": ["\u00a0", "Choose a member", "Aditya", "Club Tester", "District Tester", "Poonam", "QA TEST deep member abedfg edited", "QA_TEST_ AG One"]}, {"tag": "select", "type": "select-one", "name": "", "ph": null, "label": "Paul Harris Fellow\nPaul Harris Fellow +1", "val": "PHF:0", "min": null, "max": null, "maxlen": null, "opts": ["\u00a0", "Paul Harris Fellow", "Paul Harris Fellow +1", "Paul Harris Fellow +2", "Paul Harris Fellow +3", "Paul Harris Fellow +4", "Paul Harris Fellow +5", "Paul Harris Fellow +6"]}, {"tag": "input", "type": "text", "name": "", "ph": "", "label": "Notes (optional)", "val": "", "min": "", "max": "", "maxlen": 500, "opts": null}]
+BTNS: ['Donations', 'Grants', 'Paul Harris Fellow', 'Assign or remove for Aditya', 'QA_TEST_ Member One', 'Paul Harris Fellow', 'Select date', 'Add designation']
+FDN AFTER ADD: [{'id': 11, 'type': 'PHF', 'level': 2, 'label': 'Paul Harris Fellow +2', 'awardedDate': '2026-12-09', 'notes': 'QA_TEST_ deep designation <img src=x onerror=alert(1)>', 'source': 'manual'}]
+PASS    DEEP-MNY-FDN-02 HTTP 200 {'id': 11}; repeat HTTP 409; Members listed 1 -> 2; injected img 0
+PASS    DEEP-MNY-FDN-03 statuses {'GET member': 403, 'POST': 403, 'DELETE': 403, 'GET club list': 403}
+BLOCK fdn ERR: Timeout 45000ms exceeded.
+=========================== logs ===========================
+waiting for navigation to "<function ImplToApiMapping.wrap_handler.<locals>.wrapper_func at 0x000001B3AC5E0B80>" until 'load'
+============================================================
+PASS    DEEP-MNY-CIT-01 rows (activity, base, count, total) [('Attendance', '20', '1', '20'), ('Club Website', '100', '0', '0'), ('New
+FAIL    DEEP-MNY-CIT-02 footer: None; rows' counts sum 7, totals sum 420
+PASS    DEEP-MNY-CIT-03 calls POST /api/clubs/31753/citation/refresh-auto 200; grand total 420 -> 420
+BLOCK cit ERR: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_role("button", name="Manual Points")
+
+{'PASS': 7, 'FAIL': 10, 'BLOCKED': 0}
+{'PASS': 0, 'FAIL': 0, 'BLOCKED': 0}
+{'PASS': 7, 'FAIL': 2, 'BLOCKED': 1}
+{'PASS': 3, 'FAIL': 0, 'BLOCKED': 0}
+{'PASS': 2, 'FAIL': 1, 'BLOCKED': 0}

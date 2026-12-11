@@ -1,0 +1,37 @@
+app login 200 True
+PASS    DEEP-MEM-INS-01 tiles Member Insights | Active members | 10 | Never signed in | 3 | Away 90 days | 3 | Login activity | All ac
+PASS    DEEP-MEM-INS-02 {'Never signed in': 3, 'Never signed in /label': ['3 of 10'], 'Not signed in for 90 days': 3, 'Not signed in f
+BLOCKED DEEP-MEM-INS-03 No age distribution on the page: the page shows login activity only.
+FAIL    DEEP-MEM-INS-04 export or print buttons on the page: 0
+PASS    DEEP-MEM-INS-05 logins 403; map 403 {"message":"You do not have access to this club."}; review 403
+PASS    DEEP-MEM-INS-06 sideways overflow px {'ber-insights': 0, 'd/member-map': 0, 'ss-directory': 0}
+PASS    DEEP-MEM-MAP-01 impossible coordinate (999, -999): 400 {"message":"That place is not on the map."}; save 200; db [{'fk_member_
+PASS    DEEP-MEM-MAP-02 off call 200; before this test the member's setting was {"showOnMap":false,"city":null,"area":null,"latitude":
+PASS    DEEP-MEM-BIZ-01 empty name 400 {"message":"Enter the business name."}; other club 400 {"message":"Pick one of your own clubs f
+PASS    DEEP-MEM-BIZ-02 save 200 {"listing":{"id":1,"clubId":31753,"clubName":"ROW Test Club","memberName":"QA_TE; db [{'pk_listing_id
+PASS    DEEP-MEM-BIZ-03 without reason: Could not do that |  | Write a short reason first, so the member knows what to change. |  | OK
+Traceback (most recent call last):
+  File "E:\websites\row\qa\deep\mem\m_insights.py", line 24, in case
+    fn()
+playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("main").get_by_role("button", name="Not approved", exact=True)
+
+Traceback (most recent call last):
+  File "E:\websites\row\qa\deep\mem\m_insights.py", line 24, in case
+    fn()
+playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("main [role=combobox]").first
+
+CASE ERROR business Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("main").get_by_role("button", name="Not approved", exact=True)
+
+  AT .com/admin/club-admin-dashboard/business-directory?yearId=47 | Business directory | Waiting for approval | 0 | Directory | 0 | Clubs | 0 | Classifications | 0 | Listings to review | Waiting for approval | Approved | Not approved | All |  | Nothing waiting for approval |  | When a member adds or edits their business in the member app, it lands here for you to approve before anyone else sees it. |  | District business directory | Search |  | No approved listings yet |  | Listings show here once a club admin approves them.
+CASE ERROR leadership Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("main [role=combobox]").first
+
+  AT tps://test.rosteronwheels.com/admin/settings/club-leadership | Clubs | Club Leadership | Club Websites | Club themes | Club admin limit | Project Sync | Club subscription | Email credits | Club Leadership | View All Schedules | Clubs | – | President set | – | Secretary set | – | Select District | 2026-27 (Current) |   | 2027-28 | 2026-27 (Current) | 2025-26 | 2024-25 | 2023-24 | 2022-23 | 2021-22 | 2020-21 | 2019-20 | 2018-19 | 2017-18 | 2016-17 | 2015-16 | 2014-15 | 2013-14 | 2012-13 | 2011-12 | 2010-11 | 2009-10 | 2008-09 | 2007-08 | 2006-07 | 2005-06 | 2004-05 | 2003-04 | 2002-03 | 2001-02 | 2000-01 | 1999-00 | 1998-99 | 1997-98 | 1996-97 | 1995-96 | 1994-95 | 1993-94 | 1992-93 | 1991-92 | 1990-91 | 1989-90 | 1988-89 | 1987-88 | 1986-87 | 1985-86 | 1984-85 | 1983-84 | 1982-83 | 1
+TALLY {'INS': {'PASS': 4, 'FAIL': 1, 'BLOCKED': 1}, 'MAP': {'PASS': 2, 'FAIL': 0, 'BLOCKED': 0}, 'BIZ': {'PASS': 3, 'FAIL': 0, 'BLOCKED': 0}, 'LDR': {'PASS': 0, 'FAIL': 0, 'BLOCKED': 0}}

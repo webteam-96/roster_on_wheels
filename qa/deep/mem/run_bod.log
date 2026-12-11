@@ -1,0 +1,18 @@
+PASS    DEEP-MEM-BOD-01 writes none; messages [] 'Error |  | Please select a designation. |  | OK'
+FAIL    DEEP-MEM-BOD-02 name kept 400 chars; mobile kept 'abc9999999999999' (43 chars); calls ['POST /api/clubs/31753/board-of-directo
+PASS    DEEP-MEM-BOD-03 posts ['POST /api/clubs/31753/board-of-directors 200']; messages 'Saved |  | Board director added successfully
+FAIL    DEEP-MEM-BOD-04 first: 'Saved |  | Board director added successfully. |  | OK' db [{'id': '4844', 'm': '2221', 'n': 'NULL', 'm
+FAIL    DEEP-MEM-BOD-05 listed True; search rows 2; no-match rows 1 (' 2029-30\n\nThis Rotary year is not open yet.\n\nSuggested\nConf
+PASS    DEEP-MEM-BOD-06 edit page /clubs/31753/board-of-directors/v2/4844/edit?returnTo=%2Fclub-admin-dashboard%2Fboard-of-directors&y
+removed the chain left by the earlier run: [{'id': '2'}] -> [{'isdeleted': '1'}]
+PASS    DEEP-MEM-BOD-07 form 'ST_ AG One | QA_TEST_ Member One | QA30 Plain Member | ROW Test AG | Vansh Sharma | Save nominee | Cance
+PASS    DEEP-MEM-BOD-08 confirm calls ['POST /api/officer-progression/steps/9/confirm 200'] ''; steps after confirm [{'pk_step_id': '1
+PASS    DEEP-MEM-BOD-09 confirm text 'Are you sure? |  | Remove the chain for QA TEST deep member abedfg edited? Offices already confi
+PASS    DEEP-MEM-BOD-10 empty: [] 'Error |  | Please select a member or enter a non-member name. |  | OK'; years offered []..(0), curr
+PASS    DEEP-MEM-BOD-11 'year 2009-10 no longer offered / disabled'; rows for that year 1
+PASS    DEEP-MEM-BOD-12 /clubs/31753/past-presidents/v2/215/edit?returnTo=%2Fclub-admin-dashboard%2Fpast-presidents&yearId=47; form sh
+PASS    DEEP-MEM-BOD-13 db [{'id': '215', 'd': '1'}]; still on timeline False
+PASS    DEEP-MEM-BOD-14 {'/31753/board-of-directors/v2': {'shows QA row': False, 'calls': ['GET /api/clubs/31753/board-of-directors/ye
+PASS    DEEP-MEM-BOD-15 sideways overflow px {'ard/board-of-directors': 0, 'rd-of-directors/v2/add': 0, 'hboard/past-presidents': 0}
+PASS    DEEP-MEM-BOD-16 ["4843: ['DELETE /api/clubs/31753/board-of-directors/4843 200']", "4844: ['DELETE /api/clubs/31753/board-of-di
+TALLY {'PASS': 13, 'FAIL': 3, 'BLOCKED': 0}

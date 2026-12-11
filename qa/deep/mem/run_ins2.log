@@ -1,0 +1,9 @@
+app login 200 True
+PASS    DEEP-MEM-BIZ-01 empty name 400 {"message":"Enter the business name."}; other club 400 {"message":"Pick one of your own clubs f
+PASS    DEEP-MEM-BIZ-02 save 200 {"listing":{"id":1,"clubId":31753,"clubName":"ROW Test Club","memberName":"QA_TE; db [{'pk_listing_id
+PASS    DEEP-MEM-BIZ-03 without reason: Could not do that |  | Write a short reason first, so the member knows what to change. |  | OK
+PASS    DEEP-MEM-BIZ-04 in Not approved tab True; calls ['POST /api/business-directory/1/review 200']; db eview_note': 'NULL', 'review
+PASS    DEEP-MEM-BIZ-05 edit 200; db ST_biz', 'phone': '5550107041', 'status': 'pending', 'review_note': 'NULL', 'reviewed_by': 'NULL'
+PASS    DEEP-MEM-BIZ-06 review call 403 {"message":"Only the club's or the district's admins can review this listing."}; db iewed_by':
+PASS    DEEP-MEM-BIZ-07 delete 204; db []; still on the page False
+TALLY {'INS': {'PASS': 0, 'FAIL': 0, 'BLOCKED': 0}, 'MAP': {'PASS': 0, 'FAIL': 0, 'BLOCKED': 0}, 'BIZ': {'PASS': 7, 'FAIL': 0, 'BLOCKED': 0}, 'LDR': {'PASS': 0, 'FAIL': 0, 'BLOCKED': 0}}

@@ -1,0 +1,16 @@
+awards switch for QA district before: 
+switch on: (200, {'message': 'District Awards enabled.', 'isEnabled': True})
+criteria 39 sub 59
+neutralise entry under district 5656: (200, {'message': 'Manual entries saved.'}) 99:0.00
+PASS    DEEP-MNY-CIT-40 HTTP 400 {'message': 'Points cannot be negative. Please enter 0 or more.'}; saved points/bonus/rows 0.00/0.00/
+PASS    DEEP-MNY-CIT-41 HTTP 200 / 200; saved points/bonus/rows 15.00/0.00/1
+PASS    DEEP-MNY-CIT-42 cards grand/auto/manual [15.0, 0.0, 15.0]; District Awards | Grand total | 15 | Auto points | 0 | Manual point
+FAIL    DEEP-MNY-CIT-43 HTTP 200 {'message': 'Manual entries saved.'}; saved points/bonus/rows now 99999.00/5000.00/1; the club's Gran
+claim reset: 200 0.00/0.00/1
+clear status: (200, {'liveEntryCount': 1, 'liveClubCount': 1, 'canClear': True, 'canRestore': False, 'lastClearedDate': None, 'lastClearedCount': 0, 'isSuperAdmin': True})
+clear QA district entries: (400, {'message': 'districtId and yearId are required.'}) | left: 0.00/0.00/1
+switch restored: (200, {'message': 'District Awards disabled.', 'isEnabled': False}) 0
+FAIL    DEEP-MNY-CIT-44 [('criteria', 38, 400, "{'message': 'Cannot delete: clubs have entered points.'}"), ('criteria', 39, 400, "{'m
+PASS    DEEP-MNY-CIT-45 report HTTP 200 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet 7073 bytes; club points HTTP
+ENTRIES: id | fk_question_id | points_earned | bonus_earned | isdeleted | | +-------+----------------+----------------+---------------+--------------+-----------+ | |    99 |              1 |             58 |          0.00 |         0.00 |         0 | | |   100 |            484 |             59 |          0.00 |         0.00 |         0 | | +-------+----------------+----------------+---------------+--------------+-----------+
+{'PASS': 4, 'FAIL': 2, 'BLOCKED': 0}

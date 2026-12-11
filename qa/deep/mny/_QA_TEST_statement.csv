@@ -1,0 +1,4 @@
+date,description,amount
+2026-12-11,QA_TEST_ deep stmt in 020840,123.45
+2026-12-11,QA_TEST_ deep stmt out 020840,-23.45
+2026-12-11,QA_TEST_ deep stmt odd 020840,7.77

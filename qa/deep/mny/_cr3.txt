@@ -1,0 +1,22 @@
+PASS    DEEP-MNY-CRE-29 add HTTP 200; balance 5 -> delete HTTP 200 -> 0; isdeleted 1
+PASS    DEEP-MNY-CRE-30 HTTP 400 {'message': 'Cannot delete: 30 credit(s) already used from this pack.'}
+FAIL    DEEP-MNY-SUB-02 empty form: button disabled False; bad values: button disabled False, clicked True, calls [], text ... also sh
+BLOCKED DEEP-MNY-SUB-03 Not saved.
+PAGE /settings/district-subscription -> /admin/settings/district-subscription | Districts | District Governor | District Websites | District themes | Cross-district access | Performance Report | District subscription | Email credits | District subscription | Yearly price | Not set | Yearly price | Amount | Currency | Save price | Activate an offline payment | District id | The 
+PASS    DEEP-MNY-SUB-04 lands on /admin/settings/district-subscription; Districts | District Governor | District Websites | District t
+PAGE /settings/club-email-credits -> /admin/settings/club-email-credits | Clubs | Club Leadership | Club Websites | Club themes | Club admin limit | Project Sync | Club subscription | Email credits | Club email credits | Add Credits | District * | Select District | Club * | Select Club | Credit Count * | Expiry Date * | Transaction ID | Payment Date | Proof Document | All
+PASS    DEEP-MNY-SUB-05 lands on /admin/settings/club-email-credits; Clubs | Club Leadership | Club Websites | Club themes | Club admi
+PAGE /settings/district-email-credits -> /admin/settings/district-email-credits | Districts | District Governor | District Websites | District themes | Cross-district access | Performance Report | District subscription | Email credits | District email credits | Add Credits | District * | Select District | Credit Count * | Expiry Date * | Transaction ID | Payment Date | Proof Docu
+PASS    DEEP-MNY-SUB-06 lands on /admin/settings/district-email-credits; Districts | District Governor | District Websites | District 
+PAGE /settings/wallet?view=online -> /admin/settings/wallet?view=online | Wallet | Offline | Online | Online: wallet, top-up links and purchase reports | Close | Club Wallet | District Wallet | Reports | Default website price | New | $14,999.00 | Renewal | $10,999.00 | Totals include 0% tax. | Edit default | Links for any club | Club website | Email credits | Clubs in thi
+PASS    DEEP-MNY-SUB-07 lands on /admin/settings/wallet?view=online; Wallet | Offline | Online | Online: wallet, top-up links and purc
+FAIL    DEEP-MNY-SUB-08 rows' credits [5, 50, 50, 50, 2000000000, 0, 100, 500, 500, 2500, 33] sum 2000003788; total/offline/online [20
+FDN NOW: [{'id': 11, 'type': 'PHF', 'level': 2, 'label': 'Paul Harris Fellow +2', 'awardedDate': '2026-12-09', 'notes': 'QA_TEST_ deep designation <img src=x onerror=alert(1)>', 'source': 'manual'}]
+PASS    DEEP-MNY-FDN-10 statuses {'POST': 403, 'DELETE': 403, 'POST self': 403}; QA member's designations now ['Paul Harris Fellow +2'
+   remove 11 200
+PASS    DEEP-MNY-FDN-11 member's designations now []; Members listed 2 -> 1
+PASS    DEEP-MNY-FDN-12 page width 390 vs screen 390
+{'PASS': 2, 'FAIL': 0, 'BLOCKED': 0}
+{'PASS': 4, 'FAIL': 2, 'BLOCKED': 1}
+{'PASS': 3, 'FAIL': 0, 'BLOCKED': 0}
+FDN LEFT: 1 []

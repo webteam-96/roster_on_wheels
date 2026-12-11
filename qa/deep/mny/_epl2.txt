@@ -1,0 +1,28 @@
+QA links alive: [3, 5, 6]
+   removed 3 active-delete: 500 -> 200
+   removed 5 active-delete: 500 -> 200
+   removed 6 active-delete: 500 -> 200
+FAIL    DEEP-MNY-EPL-30 HTTP 500 {'message': 'Failed to delete payment link: Cannot delete an active payment link. Deactivate it first
+alive now: 0
+LINK keys: ['isActive'] payKey present: False
+PASS    DEEP-MNY-EPL-31 HTTP 200; title ST_ deep paylink 122814 edited; types [('QA_TEST_ Standard', 25.5), ('QA_TEST_ Guest', 10)]
+PASS    DEEP-MNY-EPL-32 {'-5': 400, 'text': 400, '1e15': 400, 'empty name': 400}; e.g. us': 400, 'errors': {'Amount': ['The field Amou
+PASS    DEEP-MNY-EPL-33 add HTTP 200; edit HTTP 200 (amount in SQL 45.00); delete HTTP 200; types left 2
+MEMBER COLS: pk_id fk_payment_link_id fk_member_profile_id fk_registration_id MemberName Mobile Email fk_country_code_id DistrictNumber ClubName Amount IsPaid IsOnline PaymentDate TransactionId CfOrderId OfflineTransactionType OfflineGivenTo OfflineBankName OfflineChequeNumber OfflineRemark Attachment fk_tshirt_size_id fk_food_preference_id PartnerName PartnerMobile PartnerEmail PartnerGender Remark1 Remark2 Remark3 fk_designation_id created_by created_date updated_by updated_date isdeleted PaymentStatus PaymentSessionId PaidSource IsReceiptSent IsWebhookReceived WebhookReceivedDate OrderSplitsJson
+FAIL    DEEP-MNY-EPL-34 {'registration type 0 (none chosen)': (200, "{'id': 4, 'message': 'Offline payment recorded.'}"), 'a registrat
+OFFLINE: (200, {'id': 6, 'message': 'Offline payment recorded.'}) (200, {'id': 7, 'message': 'Offline payment recorded.'}) | MINE: []
+FAIL    DEEP-MNY-EPL-35 first HTTP 200 {'id': 6, 'message': 'Offline payment recorded.'}; second HTTP 200 {'id': 7, 'message': 'Offlin
+REPORT: {'linkDetails': {'title': 'QA_TEST_ deep paylink 122814 edited', 'description': 'QA_TEST_ description <img src=x onerror=alert(1)>', 'formType': 1, 'districtNumber': 'QA_TEST_9901', 'clubName': 'QA_TEST_ Club A'}} | rows [('QA_TEST_ Club Admin Two', None, 0), ('QA_TEST_ District Admin Two', None, 0), ('QA_TEST_ AG Two', 'QA_TEST_ Standard', 25.5), ('QA_TEST_ AG Two', 'QA_TEST_ Standard', 25.5)]
+FAIL    DEEP-MNY-EPL-36 rows (name, type, amount) [('QA_TEST_ Club Admin Two', None, 0), ('QA_TEST_ District Admin Two', None, 0), ('Q
+PASS    DEEP-MNY-EPL-37 Payment links | Event Members | Paid (4) | Unpaid (0) | Send Receipt (select members) | Sr. No.	District	Club	
+PUBLIC: https://test.rosteronwheels.com/admin/pay/8 QA_TEST_ deep paylink 122814 edited | QA_TEST_ description <img src=x onerror=alert(1)> | District: QA_TEST_9901 | Club: QA_TEST_ Club A | Find Your Membership | Search Member * | Type 2+ characters. Matches appear automatically.
+PASS    DEEP-MNY-EPL-38 Stripe key marker in page: none; QA_TEST_ deep paylink 122814 edited | QA_TEST_ description <img src=x onerror
+PASS    DEEP-MNY-EPL-39 no key HTTP 403 {"message":"This payment link is out of date. Ask your club for the cu; wrong key HTTP 403 {"m
+PASS    DEEP-MNY-EPL-40 QA_TEST_ deep paylink 122814 edited | QA_TEST_ description <img src=x onerror=alert(1)> | District: QA_TEST_99
+BLOCKED DEEP-MNY-EPL-41 Not paid.
+FAIL    DEEP-MNY-EPL-42 Total Links | 1 | All payment links | Active Links | 1 | Currently enabled | Paid | 4 | Across all links | Unp
+PASS    DEEP-MNY-EPL-43 own edit HTTP 200 {'message': 'Payment link updated successfully.'}; create for ROW Test Club HTTP 403 {'messa
+PASS    DEEP-MNY-EPL-44 toggle HTTP 200; public page: This payment link is not available or has been deactivated.
+PASS    DEEP-MNY-EPL-45 HTTP 200 {'message': 'Payment link deleted.'}; in list: False; isdeleted/IsActive 1/0
+LEFT: 
+{'PASS': 10, 'FAIL': 5, 'BLOCKED': 1}

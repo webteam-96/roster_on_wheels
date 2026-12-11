@@ -1,0 +1,18 @@
+PASS    DEEP-MEM-BODT-01 writes none; messages [] 'Error |  | Please select a designation. |  | OK'
+FAIL    DEEP-MEM-BODT-02 name kept 400 chars; mobile kept 'abc9999999999999' (43 chars); calls ['POST /api/clubs/1/board-of-directors 4
+PASS    DEEP-MEM-BODT-03 posts ['POST /api/clubs/1/board-of-directors 200']; messages 'Saved |  | Board director added successfully. | 
+BLOCKED DEEP-MEM-BODT-04 
+  BEFORE EXPORT rows 1
+  EXPORT CALLS []
+FAIL    DEEP-MEM-BODT-05 listed True; search rows 1; no-match rows 0 ('No board positions match.'); export club_tcv-board-board-of-dire
+  ROSTER /club-admin-dashboard/board-of-directors?yearId=47 ['1\t QD QA_TEST_ deep director 122800 Non-Member \tClub Learnin']
+PASS    DEEP-MEM-BODT-06 edit page /clubs/1/board-of-directors/v2/4848/edit?returnTo=%2Fclub-admin-dashboard%2Fboard-of-directors&yearI
+BLOCKED DEEP-MEM-BODT-07 
+PASS    DEEP-MEM-BODT-08 empty: [] 'Error |  | Please select a member or enter a non-member name. |  | OK'; years offered []..(0), curr
+PASS    DEEP-MEM-BODT-09 'year 2009-10 no longer offered / disabled'; rows for that year 1
+PASS    DEEP-MEM-BODT-10 /clubs/1/past-presidents/v2/216/edit?returnTo=%2Fclub-admin-dashboard%2Fpast-presidents&yearId=47; form showed
+PASS    DEEP-MEM-BODT-11 db [{'id': '216', 'd': '1'}]; still on timeline False
+PASS    DEEP-MEM-BODT-12 {'lubs/1/board-of-directors/v2': {'shows QA row': False, 'calls': ['GET /api/clubs/1/board-of-directors/years 
+PASS    DEEP-MEM-BODT-13 sideways overflow px {'ard/board-of-directors': 0, 'rd-of-directors/v2/add': 0, 'hboard/past-presidents': 0}
+PASS    DEEP-MEM-BODT-14 ["4848: ['DELETE /api/clubs/1/board-of-directors/4848 200']"]; rows left none
+TALLY {'PASS': 10, 'FAIL': 2, 'BLOCKED': 2}

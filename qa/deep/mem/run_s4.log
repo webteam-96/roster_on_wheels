@@ -1,0 +1,2 @@
+PASS    DEEP-MEM-END-01 {'remove A from the club': 204, 'erase 2223': '200 {"id":11,"kind":"erase","status":"completed","memberId":222
+TALLY {'end': {'PASS': 1, 'FAIL': 0, 'BLOCKED': 0}}

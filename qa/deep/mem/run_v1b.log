@@ -1,0 +1,5 @@
+PASS    DEEP-MEM-OLD-03 the save itself ran in the first attempt of this script: 'POST /api/members 201', message 'Member Created | Th
+MID 2223
+PASS    DEEP-MEM-OLD-04 tabs ['Personal', 'Social', 'Residential', 'Business']; buttons ['Save', 'Personal', 'Social', 'Residential', 
+BLOCKED DEEP-MEM-OLD-05 tabs shown: ['Personal', 'Social', 'Residential', 'Business']
+TALLY {'PASS': 2, 'FAIL': 0, 'BLOCKED': 1}

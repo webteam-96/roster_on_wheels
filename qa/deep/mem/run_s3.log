@@ -1,0 +1,11 @@
+  TERM DLG Fully Remove Member |  | Terminating QA TEST deep vtwo bceice (qa+deep+mem+w124824@kaizeninfotech.com) from ROW Test Club today (Resigned). |  | This is the member's last active club: their login will be disabled and all roles revoked. |  | Cancel | Terminate | BTN ['Cancel', 'Terminate']
+PASS    DEEP-MEM-TRM-01 empty: 'Error |  | Please select a member to terminate. |  | OK' calls none; review dialog "Fully Remove Membe
+PASS    DEEP-MEM-TRM-02 row '2 | 990324824 | QA TEST deep vtwo bceice | Jul 01, 2024 | Dec 11, 2026 | Resigned'; row actions []; expor
+PASS    DEEP-MEM-TRM-03 name shown False; calls ['GET /api/clubs/31753/terminated-members 403']
+PASS    DEEP-MEM-TRM-04 sideways overflow px {'ated-members': 0, 'mbers/v2/add': 0}
+FAIL    DEEP-MEM-DIR-01 own club list (ROW Test Club): 200 total 10 (email addresses in the answer); Thane City View list: 200 total 2
+PASS    DEEP-MEM-DIR-02 own club list (ROW Test Club): 200 total 10 (email addresses in the answer); Thane City View list: 200 total 2
+  FOOT ['Showing 1-20 out of 27 records'] | pager buttons [('More actions', ''), ('More actions', ''), ('More actions', ''), ('More actions', ''), ('Previous page', ''), ('1', '1'), ('2', '2'), ('Next page', '')]
+PASS    DEEP-MEM-SRT-01 database members 27; page 1 rows 20; footer ['Showing 1-20 out of 27 records']; page 2 rows 7; overlap 0; call
+FAIL    DEEP-MEM-SRT-02 headings ['', 'MEMBER NAME', 'ROTARY ID', 'EMAIL', 'PHONE', 'ROLES', 'STATUS', '']; sortable headings 0; no so
+TALLY {'term': {'PASS': 4, 'FAIL': 0, 'BLOCKED': 0}, 'sort': {'PASS': 1, 'FAIL': 1, 'BLOCKED': 0}}

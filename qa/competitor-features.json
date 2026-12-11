@@ -1,0 +1,949 @@
+{
+ "intro": "## Why these do not show as modules\n\nThe research found 54 features that ClubRunner or DACdb have. 53 of them are built in ROW. Many do not show on the club or district admin menu for two reasons:\n\n- On 9 Dec the club and district admin menus were cut back to the RIZones shape at the owner's request. 46 menu entries (28 club, 18 district) were taken off. Most ClubRunner and DACdb features sat behind those entries: Attendance, Speakers and Duties, Speaker Bureau, Volunteers, Service Hours, Youth Programs, Surveys, Contacts, Committees, Member Lists, Profile Updates, RI Data, Member Insights, Anniversaries, Participation Points, Member Map, Business Directory, Accounts, Report Builder, Job Board.\n- Several were built as an addition inside an existing screen (for example email tracking inside Mass Emails, makeups inside Attendance), so they never had a module name of their own.\n\nThe pages still exist and open by their address. Super Admin > Settings > Menus has one switch per menu entry to put any of them back on the menu without a new build. That Menus screen is written but not yet deployed to the test site.\n",
+ "counts": {
+  "built": 53,
+  "none": 14,
+  "on": 11,
+  "off": 28,
+  "not built": 1
+ },
+ "features": [
+  {
+   "n": 1,
+   "name": "Printable directory, mailing labels, name badges, table tents",
+   "source": "Gap list 10",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Prints the member directory as a booklet, and prints mailing labels, name badges and table tents on standard label sheets.",
+   "benefit": "The club secretary prints meeting and mailing material straight from the member list, with no retyping into Word or Excel.",
+   "where": "Print options on the member directory screens",
+   "howToShow": "",
+   "detailed": "62 pass, 11 fail",
+   "tests": {
+    "PASS": 168,
+    "BLOCKED": 8,
+    "FAIL": 17
+   },
+   "module": "members"
+  },
+  {
+   "n": 2,
+   "name": "Member directory export (Excel + PDF)",
+   "source": "Area 1.1",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Downloads the member directory as an Excel file or a printable PDF.",
+   "benefit": "Clubs get an offline copy of their roster for mailings, audits and board meetings.",
+   "where": "Dashboard > Directory (export buttons)",
+   "howToShow": "",
+   "detailed": "62 pass, 11 fail",
+   "tests": {
+    "PASS": 168,
+    "BLOCKED": 8,
+    "FAIL": 17
+   },
+   "module": "members"
+  },
+  {
+   "n": 3,
+   "name": "Attendance makeups, exemptions, leave of absence, rules per member type",
+   "source": "Gap list 5",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Records a make-up when a member attends another meeting, an exemption or leave of absence, and sets attendance rules per member type.",
+   "benefit": "Attendance percentages follow Rotary rules, so a member on leave or with a make-up is not shown as absent.",
+   "where": "Attendance",
+   "howToShow": "Super Admin > Settings > Menus: turn on Attendance",
+   "detailed": "67 pass, 3 fail",
+   "tests": {
+    "PASS": 532,
+    "BLOCKED": 50,
+    "FAIL": 12
+   },
+   "module": "attendance"
+  },
+  {
+   "n": 4,
+   "name": "Attendance: close / reopen meeting, monthly report to district from recorded attendance",
+   "source": "Gap list 5",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Lets the secretary close a meeting's attendance, reopen it to correct mistakes, and fills the monthly report to the district from the recorded attendance.",
+   "benefit": "The monthly report is no longer typed by hand, and closed meetings cannot change by accident.",
+   "where": "Attendance",
+   "howToShow": "Super Admin > Settings > Menus: turn on Attendance",
+   "detailed": "67 pass, 3 fail",
+   "tests": {
+    "PASS": 532,
+    "BLOCKED": 50,
+    "FAIL": 12
+   },
+   "module": "attendance"
+  },
+  {
+   "n": 5,
+   "name": "Email: resend to non-openers, open / click / bounce tracking",
+   "source": "Gap list 6",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Shows who opened an email, who clicked and which addresses bounced, and sends the same email again only to people who did not open it.",
+   "benefit": "Clubs see whether their emails are read and reach the people who missed them without mailing everyone twice.",
+   "where": "Communication > Mass Emails (inside each sent email)",
+   "howToShow": "",
+   "detailed": "40 pass, 3 fail",
+   "tests": {
+    "PASS": 272,
+    "BLOCKED": 89,
+    "FAIL": 4
+   },
+   "module": "mass-emails"
+  },
+  {
+   "n": 6,
+   "name": "Bulletin builder from stories, stories approval, non-member subscribers, sub-group send",
+   "source": "Gap list 6",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Builds a club bulletin from approved stories, lets non-members subscribe to it, and sends it to a chosen sub-group.",
+   "benefit": "A weekly bulletin takes minutes to put together, and friends of the club can receive it too.",
+   "where": "Communication > Bulletins and Stories",
+   "howToShow": "",
+   "detailed": "18 pass, 1 fail",
+   "tests": {
+    "PASS": 98,
+    "BLOCKED": 11,
+    "FAIL": 1
+   },
+   "module": "bulletins"
+  },
+  {
+   "n": 7,
+   "name": "Email templates, attachments, signature",
+   "source": "Area 3",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Keeps reusable email templates, adds file attachments and a sender signature to emails.",
+   "benefit": "Regular emails (meeting notices, dues reminders) are written once and reused.",
+   "where": "Communication > Mass Emails (compose screen)",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": "email-templates"
+  },
+  {
+   "n": 8,
+   "name": "Invoices and statements (printable), member balances, QuickBooks export",
+   "source": "Gap list 7",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Raises invoices to members, prints invoices and statements, shows each member's balance and exports the figures for QuickBooks.",
+   "benefit": "The treasurer bills members and follows up on unpaid amounts inside ROW, then hands clean figures to the accountant.",
+   "where": "Accounts",
+   "howToShow": "Super Admin > Settings > Menus: turn on Accounts",
+   "detailed": "43 pass, 2 fail",
+   "tests": {
+    "PASS": 121,
+    "FAIL": 2
+   },
+   "module": "accounts"
+  },
+  {
+   "n": 9,
+   "name": "Meal charges onto invoices",
+   "source": "Gap list 7",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Adds the cost of meals at a meeting onto the member's invoice.",
+   "benefit": "Meal costs are billed with dues instead of being collected in cash at the door.",
+   "where": "Accounts",
+   "howToShow": "Super Admin > Settings > Menus: turn on Accounts",
+   "detailed": "43 pass, 2 fail",
+   "tests": {
+    "PASS": 121,
+    "FAIL": 2
+   },
+   "module": "accounts"
+  },
+  {
+   "n": 10,
+   "name": "Club accounts ledger",
+   "source": "Area 2",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "A club ledger of income and expenses by account.",
+   "benefit": "The treasurer keeps the club books in the same system as the members and dues.",
+   "where": "Accounts",
+   "howToShow": "Super Admin > Settings > Menus: turn on Accounts",
+   "detailed": "43 pass, 2 fail",
+   "tests": {
+    "PASS": 121,
+    "FAIL": 2
+   },
+   "module": "accounts"
+  },
+  {
+   "n": 11,
+   "name": "Ledger extras: payees, bank reconciliation, payment voucher PDF, aged balances",
+   "source": "Area 2",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Adds payees, bank reconciliation, a printable payment voucher and a report of overdue balances by age to the ledger.",
+   "benefit": "The books can be checked against the bank statement and old debts are easy to see.",
+   "where": "Accounts",
+   "howToShow": "Super Admin > Settings > Menus: turn on Accounts",
+   "detailed": "43 pass, 2 fail",
+   "tests": {
+    "PASS": 121,
+    "FAIL": 2
+   },
+   "module": "accounts"
+  },
+  {
+   "n": 12,
+   "name": "Grants lifecycle: budgets, approval, interim and final reports, documents",
+   "source": "Gap list 8",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Runs a grant from application to close: budget, approval sign-off, interim and final reports, and the documents kept with it.",
+   "benefit": "The district can see where every grant stands and has the paperwork in one place for audits.",
+   "where": "Grants",
+   "howToShow": "",
+   "detailed": "10 pass, 1 fail",
+   "tests": {
+    "PASS": 81,
+    "BLOCKED": 10,
+    "FAIL": 1
+   },
+   "module": "grants"
+  },
+  {
+   "n": 13,
+   "name": "Grants extras: qualified clubs, monthly cash flow, editable email templates",
+   "source": "Gap list 8",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Marks which clubs are qualified for grants, shows grant money in and out by month, and lets the district edit the grant emails.",
+   "benefit": "Only qualified clubs can apply, and the district sees its grant cash position.",
+   "where": "Grants",
+   "howToShow": "",
+   "detailed": "10 pass, 1 fail",
+   "tests": {
+    "PASS": 81,
+    "BLOCKED": 10,
+    "FAIL": 1
+   },
+   "module": "grants"
+  },
+  {
+   "n": 14,
+   "name": "Surveys and polls",
+   "source": "Gap list 9",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "Clubs and districts create surveys and polls, send them to members and see the answers.",
+   "benefit": "Leaders collect opinions and votes without a separate survey tool.",
+   "where": "Surveys",
+   "howToShow": "Super Admin > Settings > Menus: turn on Surveys",
+   "detailed": "55 pass, 4 fail",
+   "tests": {
+    "PASS": 107,
+    "BLOCKED": 13,
+    "FAIL": 4
+   },
+   "module": "surveys"
+  },
+  {
+   "n": 15,
+   "name": "Website donations with campaigns, tax receipt letters",
+   "source": "Gap list 13a",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Takes donations on the club or district website for named campaigns and produces tax receipt letters.",
+   "benefit": "Clubs raise money from the public online and donors get their receipt without manual work.",
+   "where": "Donations",
+   "howToShow": "",
+   "detailed": "33 pass, 1 fail",
+   "tests": {
+    "PASS": 261,
+    "BLOCKED": 5,
+    "FAIL": 1
+   },
+   "module": "donations"
+  },
+  {
+   "n": 16,
+   "name": "District speaker bureau with ratings",
+   "source": "Gap list 13b",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "A district list of speakers that clubs can book, with ratings from clubs that hosted them.",
+   "benefit": "Program chairs find good speakers quickly and avoid poor ones.",
+   "where": "Speaker Bureau",
+   "howToShow": "Super Admin > Settings > Menus: turn on Speaker Bureau",
+   "detailed": "26 pass, 0 fail",
+   "tests": {
+    "PASS": 88
+   },
+   "module": "speaker-bureau"
+  },
+  {
+   "n": 17,
+   "name": "Youth programs: RYLA, RLI, Youth Protection",
+   "source": "Gap list 12",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "Tracks youth programs: RYLA, RLI and Youth Protection records.",
+   "benefit": "The district keeps participants and youth protection compliance in one place.",
+   "where": "Youth Programs",
+   "howToShow": "Super Admin > Settings > Menus: turn on Youth Programs",
+   "detailed": "12 pass, 1 fail",
+   "tests": {
+    "PASS": 62,
+    "BLOCKED": 3,
+    "FAIL": 1
+   },
+   "module": "youth-programs"
+  },
+  {
+   "n": 18,
+   "name": "Ask members by email to update their profile (profile update requests)",
+   "source": "Area 1.3",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Emails members a link asking them to check and update their own profile; the club approves the changes.",
+   "benefit": "Member records stay current without the secretary chasing each person.",
+   "where": "Profile Updates",
+   "howToShow": "Super Admin > Settings > Menus: turn on Profile Updates",
+   "detailed": "8 pass, 0 fail",
+   "tests": {
+    "PASS": 42,
+    "BLOCKED": 1
+   },
+   "module": "profile-updates"
+  },
+  {
+   "n": 19,
+   "name": "Years of service and anniversaries report",
+   "source": "Area 1.4",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Reports each member's years of service and upcoming membership anniversaries.",
+   "benefit": "Clubs recognise long service and milestones on time.",
+   "where": "Anniversaries",
+   "howToShow": "Super Admin > Settings > Menus: turn on Anniversaries",
+   "detailed": "Not yet",
+   "tests": {
+    "PASS": 39
+   },
+   "module": "anniversaries"
+  },
+  {
+   "n": 20,
+   "name": "Carry committees to next year, nested subcommittees, private committee documents",
+   "source": "Area 1.5",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "Copies this year's committees into next year, supports committees inside committees, and keeps documents only the committee can see.",
+   "benefit": "The incoming board does not rebuild the committee list from nothing, and committee papers stay private.",
+   "where": "Committees",
+   "howToShow": "Super Admin > Settings > Menus: turn on Committees",
+   "detailed": "18 pass, 1 fail",
+   "tests": {
+    "PASS": 184,
+    "FAIL": 1,
+    "BLOCKED": 1
+   },
+   "module": "committees"
+  },
+  {
+   "n": 21,
+   "name": "Contacts export and merge",
+   "source": "Area 1.6",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "Exports contacts to a file and merges duplicate contacts into one.",
+   "benefit": "The contact list stays clean and can be used outside ROW.",
+   "where": "Contacts",
+   "howToShow": "Super Admin > Settings > Menus: turn on Contacts",
+   "detailed": "51 pass, 0 fail",
+   "tests": {
+    "PASS": 309,
+    "BLOCKED": 31
+   },
+   "module": "contacts"
+  },
+  {
+   "n": 22,
+   "name": "Friends of the club (non-member type)",
+   "source": "Area 1.11",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "Keeps people who are not members (friends of the club, donors, partners) as their own type of contact.",
+   "benefit": "Clubs stay in touch with supporters without counting them as members.",
+   "where": "Contacts",
+   "howToShow": "Super Admin > Settings > Menus: turn on Contacts",
+   "detailed": "51 pass, 0 fail",
+   "tests": {
+    "PASS": 309,
+    "BLOCKED": 31
+   },
+   "module": "contacts"
+  },
+  {
+   "n": 23,
+   "name": "Prospect tasks assigned to members, new-prospect notifications",
+   "source": "Area 1.7-8",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Gives members follow-up tasks for prospective members and notifies the right people when a new prospect arrives.",
+   "benefit": "No interested person is forgotten, which helps membership growth.",
+   "where": "Prospective members screen",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": "prospective-members"
+  },
+  {
+   "n": 24,
+   "name": "One-click GDPR erase / anonymise, with second approval",
+   "source": "Area 1.9",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Erases or anonymises a former member's personal data in one action, after a second person approves it.",
+   "benefit": "Clubs can honour a data deletion request quickly and safely.",
+   "where": "Privacy, Privacy Requests",
+   "howToShow": "",
+   "detailed": "14 pass, 1 fail",
+   "tests": {
+    "PASS": 84,
+    "BLOCKED": 9,
+    "FAIL": 1
+   },
+   "module": "privacy"
+  },
+  {
+   "n": 25,
+   "name": "Officer progression auto-filled (PN to PE to P to IPP)",
+   "source": "Area 1.10",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Moves officers up automatically each year: President Nominee to President Elect to President to Immediate Past President.",
+   "benefit": "The leadership list for the new Rotary year is right without manual entry.",
+   "where": "Club leadership screen",
+   "howToShow": "",
+   "detailed": "8 pass, 0 fail",
+   "tests": {
+    "PASS": 28,
+    "FAIL": 1,
+    "BLOCKED": 3
+   },
+   "module": "club-leadership"
+  },
+  {
+   "n": 26,
+   "name": "Year-end rollover",
+   "source": "Area 1",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Rolls the club over to the new Rotary year in one guided step.",
+   "benefit": "Year-end work that used to take many separate edits is done once and consistently.",
+   "where": "Year-end Rollover",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": "year-end"
+  },
+  {
+   "n": 27,
+   "name": "Tags on members and contacts",
+   "source": "Area 1.12",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Free labels that can be put on members and contacts and used to filter lists.",
+   "benefit": "Clubs group people their own way (mentors, golfers, new members) without a developer.",
+   "where": "Member Lists",
+   "howToShow": "Super Admin > Settings > Menus: turn on Member Lists",
+   "detailed": "21 pass, 0 fail",
+   "tests": {
+    "PASS": 179
+   },
+   "module": "member-lists"
+  },
+  {
+   "n": 28,
+   "name": "Custom profile fields",
+   "source": "Area 1.13",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Lets a club add its own extra fields to member profiles.",
+   "benefit": "Clubs record what matters to them, such as dietary needs or shirt size.",
+   "where": "Member Lists",
+   "howToShow": "Super Admin > Settings > Menus: turn on Member Lists",
+   "detailed": "21 pass, 0 fail",
+   "tests": {
+    "PASS": 179
+   },
+   "module": "member-lists"
+  },
+  {
+   "n": 29,
+   "name": "Smart lists (saved filters reused in email and reports)",
+   "source": "Area 1.14",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Saves a filter on the member list as a named list that updates by itself and can be used for emails and reports.",
+   "benefit": "An email to 'members who joined this year' always goes to the right people without rebuilding the list.",
+   "where": "Member Lists",
+   "howToShow": "Super Admin > Settings > Menus: turn on Member Lists",
+   "detailed": "21 pass, 0 fail",
+   "tests": {
+    "PASS": 179
+   },
+   "module": "member-lists"
+  },
+  {
+   "n": 30,
+   "name": "Custom report builder, scheduled send",
+   "source": "Area 1.15",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "Builds a custom report by choosing columns and filters, saves it, and can email it on a schedule.",
+   "benefit": "Leaders get the exact report they need, regularly, without asking for a new screen.",
+   "where": "Report Builder",
+   "howToShow": "Super Admin > Settings > Menus: turn on Report Builder",
+   "detailed": "31 pass, 0 fail",
+   "tests": {
+    "PASS": 98,
+    "BLOCKED": 30
+   },
+   "module": "custom-reports"
+  },
+  {
+   "n": 31,
+   "name": "Member map and business directory",
+   "source": "Area 1.16",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "Shows members on a map and lists members' businesses in a directory.",
+   "benefit": "Members find each other nearby and do business within Rotary.",
+   "where": "Business Directory, Member Map",
+   "howToShow": "Super Admin > Settings > Menus: turn on Business Directory, Member Map",
+   "detailed": "2 pass, 0 fail",
+   "tests": {
+    "PASS": 32
+   },
+   "module": "member-map"
+  },
+  {
+   "n": 32,
+   "name": "Second sign-in step (MFA) and email code sign-in",
+   "source": "Area 4",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Adds a second step at sign-in (a code) and sign-in by a code sent to email.",
+   "benefit": "Accounts stay safe even if a password leaks, and members who forget passwords can still get in.",
+   "where": "Sign-in screen and account security settings",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": "account"
+  },
+  {
+   "n": 33,
+   "name": "Club admin limit (max 3 per club)",
+   "source": "Owner 19 Nov",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Limits each club to a maximum of 3 club admins.",
+   "benefit": "Fewer people hold admin rights, which lowers the risk of mistakes and misuse.",
+   "where": "A rule applied when a club admin is added (Super Admin setting)",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": ""
+  },
+  {
+   "n": 34,
+   "name": "Cross-district access grants",
+   "source": "Area 5",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Lets a Super Admin give a district admin access to another district for a set purpose.",
+   "benefit": "Shared work between districts is possible without sharing logins.",
+   "where": "Super Admin settings > Cross-district access",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": ""
+  },
+  {
+   "n": 35,
+   "name": "Website page builder, members-only pages and files",
+   "source": "Area 4",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Builds website pages from blocks, with pages and files that only signed-in members can see.",
+   "benefit": "Clubs manage their own website content and keep internal papers private.",
+   "where": "My Club Website, My District Website",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": "club-website"
+  },
+  {
+   "n": 36,
+   "name": "Website extras: SEO, social cards, QR, search, sitemap",
+   "source": "Area 4",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Adds search engine settings, social sharing cards, QR codes, site search and a sitemap to club and district websites.",
+   "benefit": "The club website is found on Google and looks right when shared.",
+   "where": "My Club Website, My District Website",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": "club-website"
+  },
+  {
+   "n": 37,
+   "name": "WordPress connector (API keys + plugin with shortcodes)",
+   "source": "Area 4",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Connects a club's existing WordPress site to ROW with API keys and a plugin that shows ROW content through shortcodes.",
+   "benefit": "Clubs that already have a WordPress site keep it and still show live ROW data.",
+   "where": "Club website settings (connector)",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": ""
+  },
+  {
+   "n": 38,
+   "name": "Service hours and engagement (members log hours with photo)",
+   "source": "Area 5",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "Members log volunteer hours with a photo; the club approves them and sees engagement totals.",
+   "benefit": "The club can show its real service impact and recognise active members.",
+   "where": "Service Hours",
+   "howToShow": "Super Admin > Settings > Menus: turn on Service Hours",
+   "detailed": "29 pass, 0 fail",
+   "tests": {
+    "PASS": 83
+   },
+   "module": "service-hours"
+  },
+  {
+   "n": 39,
+   "name": "Volunteer sign-up sheets with confirmation and follow-up emails",
+   "source": "Area 5",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Sign-up sheets for volunteer slots, with confirmation and follow-up emails.",
+   "benefit": "Organisers fill their rota without phone calls and volunteers get reminders.",
+   "where": "Volunteers",
+   "howToShow": "Super Admin > Settings > Menus: turn on Volunteers",
+   "detailed": "35 pass, 0 fail",
+   "tests": {
+    "PASS": 61,
+    "BLOCKED": 13
+   },
+   "module": "volunteers"
+  },
+  {
+   "n": 40,
+   "name": "Mobile leader tools (leaders send reset link, etc.)",
+   "source": "Area 4",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Tools for club leaders in the mobile app, such as sending a member a password reset link.",
+   "benefit": "Leaders help members on the spot from their phone.",
+   "where": "Mobile app (leader logins)",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": ""
+  },
+  {
+   "n": 41,
+   "name": "RI data tools: officer compare, transfer-in wizard",
+   "source": "Area 5",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Compares the club's officers with Rotary International records and guides a member transfer from another club.",
+   "benefit": "Differences with RI data are caught early and transfers keep the member's history.",
+   "where": "RI Data",
+   "howToShow": "Super Admin > Settings > Menus: turn on RI Data",
+   "detailed": "2 pass, 0 fail",
+   "tests": {
+    "PASS": 27
+   },
+   "module": "ri-data"
+  },
+  {
+   "n": 42,
+   "name": "Job board (jobs + B2B offers)",
+   "source": "Area 5",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the district menu",
+   "whatItDoes": "A board where members post jobs and business-to-business offers.",
+   "benefit": "Members help each other with work and trade, a clear benefit of belonging.",
+   "where": "Job Board",
+   "howToShow": "Super Admin > Settings > Menus: turn on Job Board",
+   "detailed": "15 pass, 0 fail",
+   "tests": {
+    "PASS": 37
+   },
+   "module": "job-board"
+  },
+  {
+   "n": 43,
+   "name": "Help centre",
+   "source": "Area 4",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "A help centre with guides for admins and members.",
+   "benefit": "Users find answers themselves, which cuts support requests.",
+   "where": "Help centre (link in the admin and the app)",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": "help"
+  },
+  {
+   "n": 44,
+   "name": "Meeting duty roster (speakers and duties)",
+   "source": "ClubRunner 3 Dec #1",
+   "foundIn": "ClubRunner",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "A roster of meeting duties and speakers, with reminders to the people on duty.",
+   "benefit": "Every meeting has its roles filled and nobody forgets their turn.",
+   "where": "Speakers & Duties",
+   "howToShow": "Super Admin > Settings > Menus: turn on Speakers & Duties",
+   "detailed": "27 pass, 2 fail",
+   "tests": {
+    "PASS": 61,
+    "BLOCKED": 4,
+    "FAIL": 2
+   },
+   "module": "speakers"
+  },
+  {
+   "n": 45,
+   "name": "Participation points with leaderboard",
+   "source": "ClubRunner 3 Dec #2",
+   "foundIn": "ClubRunner",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "Gives members points for attendance, duties, volunteering and service hours, with a yearly leaderboard.",
+   "benefit": "Friendly competition raises participation, and the club sees who is most active.",
+   "where": "Participation Points",
+   "howToShow": "Super Admin > Settings > Menus: turn on Participation Points",
+   "detailed": "18 pass, 0 fail",
+   "tests": {
+    "PASS": 48
+   },
+   "module": "participation-points"
+  },
+  {
+   "n": 46,
+   "name": "Age distribution report (Member insights)",
+   "source": "ClubRunner 3 Dec #3",
+   "foundIn": "ClubRunner",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "A club report of members by age band.",
+   "benefit": "Clubs see whether they are attracting younger members and plan recruitment.",
+   "where": "Member Insights",
+   "howToShow": "Super Admin > Settings > Menus: turn on Member Insights",
+   "detailed": "4 pass, 1 fail",
+   "tests": {
+    "PASS": 28,
+    "BLOCKED": 1,
+    "FAIL": 1
+   },
+   "module": "member-insights"
+  },
+  {
+   "n": 47,
+   "name": "Member login activity report",
+   "source": "ClubRunner 3 Dec #4",
+   "foundIn": "ClubRunner",
+   "built": true,
+   "menu": "Built, switched off on the club menu",
+   "whatItDoes": "A club report of each member's last web login and last app visit.",
+   "benefit": "Leaders see who never uses ROW and can help them get started.",
+   "where": "Member Insights",
+   "howToShow": "Super Admin > Settings > Menus: turn on Member Insights",
+   "detailed": "4 pass, 1 fail",
+   "tests": {
+    "PASS": 28,
+    "BLOCKED": 1,
+    "FAIL": 1
+   },
+   "module": "member-insights"
+  },
+  {
+   "n": 48,
+   "name": "Event types, event templates, recurring events",
+   "source": "ClubRunner 3 Dec #5",
+   "foundIn": "ClubRunner",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Clubs define event types, save an event as a template, and repeat an event weekly, fortnightly or monthly.",
+   "benefit": "The weekly meeting is entered once for the whole year instead of 50 times.",
+   "where": "Meetings & Events > Events (add and edit screens)",
+   "howToShow": "",
+   "detailed": "43 pass, 2 fail",
+   "tests": {
+    "PASS": 513,
+    "BLOCKED": 89,
+    "FAIL": 17
+   },
+   "module": "upcoming-events"
+  },
+  {
+   "n": 49,
+   "name": "Image library",
+   "source": "ClubRunner 3 Dec #7",
+   "foundIn": "ClubRunner",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "One library of the club's images, reused across website pages.",
+   "benefit": "Photos are uploaded once and stay organised.",
+   "where": "My Club Website, My District Website",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": "club-website"
+  },
+  {
+   "n": 50,
+   "name": "Real payments (Stripe Checkout + Connect)",
+   "source": "Gap list 1",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "No menu entry of its own",
+   "whatItDoes": "Real online payments by card through Stripe, with the money going to the club's or district's own account.",
+   "benefit": "Dues, donations and event fees are collected online and reconciled automatically.",
+   "where": "Payment accounts under Club Dues, and every pay screen",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {
+    "PASS": 5
+   },
+   "module": "payments"
+  },
+  {
+   "n": 51,
+   "name": "Rotary.org sync on the server",
+   "source": "Gap list 2",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "Built, switched off on the club and district menu",
+   "whatItDoes": "Syncs members, clubs and officers with Rotary.org on the server on a schedule.",
+   "benefit": "ROW stays in step with Rotary International without manual imports.",
+   "where": "RI Data, Rotary.org Goals",
+   "howToShow": "Super Admin > Settings > Menus: turn on RI Data, Rotary.org Goals",
+   "detailed": "2 pass, 0 fail",
+   "tests": {
+    "PASS": 27
+   },
+   "module": "ri-data"
+  },
+  {
+   "n": 52,
+   "name": "Club website hosting on own address",
+   "source": "Gap list 3",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Hosts each club website on its own web address.",
+   "benefit": "The club keeps its own domain name and brand.",
+   "where": "My Club Website, My District Website",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": "club-website"
+  },
+  {
+   "n": 53,
+   "name": "Event registration forms (Events + QR)",
+   "source": "Gap list 4",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": true,
+   "menu": "On the club and district menu",
+   "whatItDoes": "Registration forms for events, with tickets and QR check-in.",
+   "benefit": "Organisers take sign-ups and payments online and check people in at the door.",
+   "where": "Events",
+   "howToShow": "",
+   "detailed": "2 pass, 0 fail",
+   "tests": {
+    "PASS": 382,
+    "BLOCKED": 48,
+    "FAIL": 63
+   },
+   "module": "events"
+  },
+  {
+   "n": 54,
+   "name": "SMS",
+   "source": "Gap list 11",
+   "foundIn": "ClubRunner and DACdb comparison (19 Nov research)",
+   "built": false,
+   "menu": "Not built (owner decision 19 Oct: no SMS)",
+   "whatItDoes": "Text messages to members.",
+   "benefit": "Not built: the owner decided on 19 Oct that ROW uses in-app notices and email only.",
+   "where": "",
+   "howToShow": "",
+   "detailed": "Not yet",
+   "tests": {},
+   "module": ""
+  }
+ ]
+}

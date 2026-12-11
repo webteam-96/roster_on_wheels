@@ -1,0 +1,50 @@
+MEETING: {'meeting': {'attendanceId': 741, 'eventName': 'meeting attendance_1', 'eventDate': '2026-11-19', 'meetingPrice': None}, 'defaultPrice': None, 'members': [{'memberId': 2063, 'memberName': 'Poonam', 'attended': True}, {'memberId': 2062, 'memberName': 'Vansh Sharma', 'attended': True}, {'memberId': 2212, 'memberName': 'Aditya', 'attended': False}, {'memberId': 2059, 'memberName': 'Club Tester', 'attended': False}, {'memberId': 2058, 'memberName': 'District Tester', 'attended': False}, {'memberId':
+PASS    DEEP-MNY-MEA-01 {'a price of -5': (400, "{'message': 'Meal price must be between 0 and 1,000,000.'}"), 'a price of 1e15': (400
+CHARGES: [{'id': 1, 'attendanceId': 741, 'eventName': 'meeting attendance_1', 'mealDate': '2026-11-19', 'memberId': 2219, 'memberName': 'QA_TEST_ Member One', 'guestName': '', 'amount': 12.5, 'invoiceId': None, 'invoiceNo': None, 'billed': False}, {'id': 2, 'attendanceId': 741, 'eventName': 'meeting attendance_1', 'mealDate': '2026-11-19', 'memberId': 2219, 'memberName': 'QA_TEST_ Member One', 'guestName': 'QA_TEST_ guest <img src=x onerror=alert(1)>', 'amount': 12.5, 'invoiceId': None, 'invoiceNo': None, 'billed': False}]
+PASS    DEEP-MNY-MEA-02 HTTP 200 {'meals': 2}; the member's charges [('self', 12.5), ('QA_TEST_ guest <img src=x onerror=alert(1)>', 1
+PASS    DEEP-MNY-MEA-03 injected img 0;  Bill meals | Meetings from | To | DATE	MEETING	PRICE	MEALS	BILLED | 2026-11-19	meeting attend
+PASS    DEEP-MNY-MEA-04 {"month '2026-13'": (400, "{'message': 'Month must look like 2026-11.'}"), "mode 'banana'": (400, "{'message':
+BILL: (200, {'invoicesCreated': 1, 'invoicesUpdated': 0, 'chargesBilled': 2, 'invoiceNos': ['INV-00004']}) (200, {'invoicesCreated': 0, 'invoicesUpdated': 0, 'chargesBilled': 0, 'invoiceNos': []})
+OPEN INVOICES: [{'id': 4, 'invoiceNo': 'INV-00004', 'memberId': 2219, 'memberName': 'QA_TEST_ Member One', 'duesId': None, 'memberFeeId': None, 'feeType': None, 'kind': 'items', 'issueDate': '2026-12-11', 'dueDate': '2026-12-25', 'amount': 25, 'paidAmount': 0, 'balance': 25, 'status': 'open', 'description': 'Meal, 19 Nov 2026, meeting attendance_1', 'notes': 'Meals 2026-11', 'voidReason': None, 'emailCount': 0, 'emailedAt': None}]
+PASS    DEEP-MNY-MEA-05 first HTTP 200 {'invoicesCreated': 1, 'invoicesUpdated': 0, 'chargesBilled': 2, 'invoiceNos': ['INV-00004']}; 
+INVOICE PDF: ROW Test Club Invoice Invoice No INV-00004 Billed To QA_TEST_ Member One Club Name ROW Test Club District Number 5656 Issue Date 11 Dec 2026 Due Date 25 Dec 2026 Status Open Notes Meals 2026-11 Items Sr No Description Qty Unit Amount Amount 1 Meal, 19 Nov 2026, meeting attendance_1 1 $12.50 $12.50 2 Guest meal (QA_TEST_ guest <img src=x onerror=alert(1)>), 19 Nov 2026, meeting attendance_1 1 $12.50 $12.50 Total $25.00 Paid $0.00 Balance Due $25.00 Generated on 11 Dec 2026 (UTC) This is generated
+PASS    DEEP-MNY-MEA-06 HTTP 200 154260 bytes; text: ROW Test Club Invoice Invoice No INV-00004 Billed To QA_TEST_ Member One Club Nam
+STATEMENT: {'from': '2025-12-11', 'to': '2026-12-11', 'opening': 0, 'charges': 55.25, 'payments': 30.25, 'closing': 25, 'rows': [{'date': '2026-12-10', 'isCharge': True, 'reference': 'INV-00001', 'description': 'QA_TEST_ deep inv 021708 item A <img src=x onerror=alert(1)>', 'amount': 30.25, 'balance': 30.25}, {'date': '2026-12-10', 'isCharge': False, 'reference': 'QA-R1', 'description': 'Payment, cash', 'amo
+STATEMENT PDF: ROW Test Club Member Statement Member Name QA_TEST_ Member One Club Name ROW Test Club District Number 5656 Period 11 Dec 2025 to 11 Dec 2026 Opening Balance $0.00 Charges $55.25 Payments $30.25 Closing Balance $25.00 Activity Date Reference Description Charge Payment Balance 11 Dec 2025 Opening balance $0.00 10 Dec 2026 INV-00001 QA_TEST_ deep inv 021708 item A <img src=x onerror=alert(1)> $30.25 $30.25 10 Dec 2026 QA-R1 Payment, cash $10.00 $20.25 10 Dec 2026 QA-R2 Payment, cash $20.25 $0.00 1
+PASS    DEEP-MNY-MEA-07 HTTP 200 155999 bytes; statement balance from the API None; text: ROW Test Club Member Statement Member Name Q
+BALANCES: [{'memberId': 2219, 'memberName': 'QA_TEST_ Member One', 'openInvoices': 1, 'invoiced': 55.25, 'paid': 30.25, 'outstanding': 25, 'credit': 0, 'oldestDue': '2026-12-25T00:00:00'}]
+FAIL    DEEP-MNY-MEA-08 QA member row {'memberId': 2219, 'memberName': 'QA_TEST_ Member One', 'openInvoices': 1, 'invoiced': 55.25, 'p
+AGED: {'asOf': '2026-12-11T00:00:00', 'rows': [], 'totals': {'memberId': 0, 'memberName': 'Total', 'notDue': 0, 'days0To30': 0, 'days31To60': 0, 'days61To90': 0, 'over90': 0, 'total': 0, 'items': []}}
+FAIL    DEEP-MNY-MEA-09 HTTP 200 {'asOf': '2026-12-11T00:00:00', 'rows': [], 'totals': {'memberId': 0, 'memberName': 'Total', 'notDue'
+QB INVOICES: InvoiceNo,Customer,InvoiceDate,DueDate,Item,Amount
+INV-00001,QA_TEST_ Member One #2219,12/10/2026,01/09/2027,QA_TEST_ deep inv 021708 item A <img src=x onerror=alert(1)>,25.00
+INV-00001,QA_TEST_ Member One #2219,12/10/2026,01/09/2027,QA_TEST_ deep inv 021708 item B,5.25
+INV-00004,QA_TEST_ Member One #2219,12/11/2026,12/25/2026,"Meal, 19 Nov 2026, meeting attendance_1",12.50
+INV-00004,QA_TEST_ Member One #2219,12/11/2026,12/25/2026,"Guest meal (QA_TEST_ guest <img src=x onerror=alert(1)>), 19
+QB PAYMENTS: Date,Customer,Amount,Reference,InvoiceNo
+12/10/2026,QA_TEST_ Member One #2219,20.25,QA-R2,INV-00001
+12/10/2026,QA_TEST_ Member One #2219,10.00,QA-R1,INV-00001
+
+QB IIF: !CUST	NAME
+CUST	QA_TEST_ Member One #2219
+!TRNS	TRNSTYPE	DATE	ACCNT	NAME	AMOUNT	DOCNUM	MEMO	DUEDATE
+!SPL	TRNSTYPE	DATE	ACCNT	NAME	AMOUNT	DOCNUM	MEMO	DUEDATE
+!ENDTRNS
+TRNS	INVOICE	12/10/2026	Accounts Receivable	QA_TEST_ Member One #2219	30.25	INV-00001		01/09/2027
+SPL	INVOICE	12/10/2026	Club Dues and Fees Income	QA_TEST_ Member One #2219	-25.00	INV-00001	QA_TEST_ deep inv 021708 item A <img s
+PASS    DEEP-MNY-MEA-10 invoices CSV 4 rows, has INV-00004: True; payments CSV 2 rows sum 30.25 (SQL receipts ); IIF 19 lines, has INV
+VOUCHER: 
+FAIL    DEEP-MNY-MEA-11 HTTP 400 72 bytes; text: 
+QA_MEM1 login failed once: Timeout 45000ms exceeded.
+=========================== logs ===========================
+waiting for navigation to "<function ImplToApiMapping.wrap_handler.<locals>.wrapper_func at 0x000001F321E2FB00>" 
+BLOCKED DEEP-MNY-MEM-01 Login did not complete: Timeout 45000ms exceeded. =========================== logs ===========================
+BLOCKED MEM-01
+after void: charges [{'id': 1, 'attendanceId': 741, 'eventName': 'meeting attendance_1', 'mealDate': '2026-11-19', 'memberId': 2219, 'memberName': 'QA_TEST_ Member One', 'guestName': '', 'amount': 12.5, 'invoiceId': None, 'invoiceNo': None, 'billed': False}, {'id': 2, 'attendanceId': 741, 'eventName': 'meeting attendan
+PASS    DEEP-MNY-MEA-12 void HTTP 200 (status void); after void the member's charges [(12.5, False), (12.5, False)]; clear HTTP 200 {'
+QA balance at end: None
+LIGHT 47 200 [{'projectId': 486, 'title': 'QA_TEST_ deep API 122753', 'projectDate': '2026-12-09T00:00:00', 'grantAmount': None, 'reportDate': None}, {'projectId': 442, 'title': 'Public_Image_service_1', 'projectD
+PASS    DEEP-MNY-GRL-01 Projects this year | 14 | Projects with a grant | 0 | Grant amount | $0 | Reports dated | 0 | PROJECT	GRANT AM
+FAIL    DEEP-MNY-GRL-02 valid HTTP 204; read back 123.45 / 2026-12-11T00:00:00; bad {'-5': 400, '1e15': 400, 'report date year 1800': 
+{'PASS': 1, 'FAIL': 1, 'BLOCKED': 0}
+{'PASS': 9, 'FAIL': 3, 'BLOCKED': 0}

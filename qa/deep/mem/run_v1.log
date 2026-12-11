@@ -1,0 +1,5 @@
+PASS    DEEP-MEM-OLD-01 tabs ['Personal', 'Social', 'Residential', 'Business']; calls none; messages ['*', 'Name is required', '*', '*
+PASS    DEEP-MEM-OLD-02 350-letter name: boxes kept {'name': 350, 'mobile': '5550224113', 'rid': '990224113'}; calls ['POST /api/membe
+FAIL    DEEP-MEM-OLD-03 calls ['POST /api/members 201']; 'Member Created |  | The member has been added successfully. |  | OK' []; pro
+MID None
+TALLY {'PASS': 2, 'FAIL': 1, 'BLOCKED': 0}

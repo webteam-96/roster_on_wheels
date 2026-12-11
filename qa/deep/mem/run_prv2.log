@@ -1,0 +1,9 @@
+PREVIEW 200 {"memberId":2222,"memberName":"QA TEST deep member abfcbh edited","clubName":"Rotary Club of Thane City View","hasActiveMembership":false,"alreadyErased":false,"needsApproval":true,"confirmText":"QA TEST deep member abfcbh edited","files":0,"changes":[{"table":"club_members","action":"anonymise","rows":1},{"table":"email_log","action":"anonymise","rows":2},{"table":"member_address_details","action":"anonymise","rows":4},{"table":"member_change_log","action":"delete","rows":15},{"table":"member_f
+PASS    DEEP-MEM-PRV-11 preview: needsApproval True, files 0, changes 5 e.g. ['{"table":"club_members","action":"anonymise","rows":1}'
+FAIL    DEEP-MEM-PRV-12 request 200 {"id":7,"kind":"erase","status":"awaiting_approval","memberId":2222,"memberName":"QA TEST ; repeat
+FAIL    DEEP-MEM-PRV-13 tiles Email Settings | Subscription | Privacy Requests | Year-end Rollover | Privacy requests | Refresh | New 
+FAIL    DEEP-MEM-PRV-14 confirm text 'Approve |  | Approve erasure of QA TEST deep member abfcbh edited? Their personal data will be r
+PASS    DEEP-MEM-PRV-20 sideways overflow px 0
+PASS    DEEP-MEM-PRV-21 rows after search 2; dialog: Erase personal data |  | This replaces QA TEST deep member abedfg edited's person
+PASS    DEEP-MEM-PRV-22 sideways overflow px 0
+TALLY {'PASS': 4, 'FAIL': 3, 'BLOCKED': 0}

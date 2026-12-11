@@ -1,0 +1,22 @@
+PASS    DEEP-MEM-CON-01 writes: none; message: 'Error |  | Please enter a name. |  | OK'; Save disabled: False
+PASS    DEEP-MEM-CON-02 lengths kept {'name': 200, 'phone': 30, 'org': 200, 'notes': 1000}; calls []; message 'Error |  | Please enter
+PASS    DEEP-MEM-CON-03 posts: ['POST /api/clubs/31753/contacts 200']; message 'Done |  | Contact added. |  | OK'; db: [{'id': '101', 
+PASS    DEEP-MEM-CON-04 1 create calls, 1 rows
+PASS    DEEP-MEM-CON-05 dialog showed {'email': 'qa+deep+contact+021220@kaizeninfotech.com', 'phone': '5550107001', 'org': 'QA_TEST_ O
+PASS    DEEP-MEM-CON-06 {'search by organisation': True, 'no match hides it': True, 'no-match text': 'efore\n7 days before\nNote for m
+PASS    DEEP-MEM-CON-07 club_admin-contacts-contacts-2026-12-10.xlsx: 1 rows (db 1); header [['Name', 'Type', 'Email', 'Phone', 'Organ
+PASS    DEEP-MEM-CON-08 club_admin-contacts-contacts-2026-12-10.csv: 1 rows (db 1); QA row [['QA_TEST_ deep contact A 021220', 'Sponso
+PASS    DEEP-MEM-CON-09 message 'Error |  | A contact with this email already exists. |  | OK'; calls ['POST /api/clubs/31753/contacts
+PASS    DEEP-MEM-CON-10 fields offered ['Name', 'Email', 'Phone', 'Type', 'Organisation', 'Notes']; calls ['POST /api/clubs/31753/cont
+PASS    DEEP-MEM-CON-11 Edit contact | Name | * | Email | Phone | Type | Sponsor |   | Guest | Speaker | Sponsor | Partner | Volunteer
+PASS    DEEP-MEM-CON-12 group [{'id': '32'}] 'Done |  | Group added. |  | OK'; membership rows 1; filter shows A: True; name now [{'na
+PASS    DEEP-MEM-CON-13 confirm text 'Delete group\n\nDelete the group QA_TEST_ deep group 021220 ren? Its contacts stay.\n\nCancel\nD
+PASS    DEEP-MEM-CON-14 db [{'id': '103', 'name': 'QA_TEST_ deep friend 021220', 'email': 'NULL', 'mobile': '5550107003', 'contact_typ
+PASS    DEEP-MEM-CON-15 preview: 1220@kaizeninfotech.com	5550107011	New | 2	QA_TEST_ deep contact A 021220	qa+deep+contact+021220@kaiz
+BLOCKED DEEP-MEM-CON-16 Not scheduled: the prompt goes to every member of the club and real people are members here.
+BLOCKED DEEP-MEM-CON-17 Invite contacts to an event |  | Event |  | No upcoming events. Add one under Communication, Upcoming Events. 
+PASS    DEEP-MEM-CON-18 sideways overflow 0px; dialog {'x': 0, 'y': 42.203125, 'width': 390, 'height': 759.59375}; Save visible True
+PASS    DEEP-MEM-CON-19 list 403; create 403; edit 403; delete 403; duplicates 403; edit through own club 404 {"message":"Contact not 
+PASS    DEEP-MEM-CON-20 deleted ['QA_TEST_ deep friend 021220', 'QA_TEST_ deep contact A 021220', 'QA_TEST_ deep import one 021220']; 
+groups left: []
+TALLY {'PASS': 18, 'FAIL': 0, 'BLOCKED': 2}

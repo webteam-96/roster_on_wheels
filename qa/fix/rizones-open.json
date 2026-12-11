@@ -1,0 +1,1375 @@
+[
+ {
+  "id": "BUG-039",
+  "severity": "High",
+  "title": "Download of every stored OCV document (all clubs, as Super Admin)",
+  "module": "ocv-gov",
+  "route": "/api/clubs/{clubId}/ocv-gov/documents/{id}/download",
+  "fixState": "server or data",
+  "fixNote": "Not a code bug: the download path is right, the older OCV files are missing on the server disk.",
+  "cases": [
+   "DEEP-DST-OCV-60"
+  ],
+  "steps": "A sample of 12 of the 181 live rows of ocv_documents (4 oldest, 3 middle, 5 newest; all belong to Thane City View): GET the Download address, one at a time. (The full pass on 10 Dec over all 181: 2 answered 200, 179 answered 404.)",
+  "expected": "Every one answers 200 with the file",
+  "actual": "2 of 12 answered 200: ['911 (2026-11-25)', '912 (2026-11-25)']. Not 200: ['doc 729 club 1 uploaded 2021-08-13 -> 404', 'doc 730 club 1 uploaded 2021-08-13 -> 404', 'doc 731 club 1 uploaded 2021-08-13 -> 404', 'doc 732 club 1 uploaded 2021-08-16 -> 404', 'doc 819 club 1 uploaded 2022-04-21 -> 404', 'doc 820 club 1 uploaded 2022-04-21 -> 404', 'doc 821 club 1 uploaded 2022-04-21 -> 404', 'doc 908 club 1 uploaded 2026-07-31 -> 404', 'doc 909 club 1 uploaded 2026-07-31 -> 404', 'doc 910 club 1 uploaded 2026-09-01 -> 404']",
+  "feature": "Governor's official club visit (OCV)"
+ },
+ {
+  "id": "BUG-040",
+  "severity": "High",
+  "title": "View link of every stored OCV document (/Documents/OCV/Group<club>/<file>)",
+  "module": "ocv-gov",
+  "route": "/Documents/OCV/Group{clubId}/{file}",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: OCV files are public by link on purpose (exported reports and the Live Documents page link to them), so closing them is the owner's call.",
+  "cases": [
+   "DEEP-DST-OCV-61"
+  ],
+  "steps": "The same 12 documents: HEAD the address the View button opens, with no sign-in",
+  "expected": "The file is there (200); and it should not be readable without a sign-in",
+  "actual": "2 of 12 answered 200 (without any sign-in). Not 200: ['doc 729 (2021-08-13) RotaryIndia_25062021022758PM13 -> 404', 'doc 730 (2021-08-13) BODListAG_02_11_2021_12_27_050 -> 404', 'doc 731 (2021-08-13) test13082021063013PM.png -> 404', 'doc 732 (2021-08-16) Rotary_ServiceRotary1608202107 -> 404', 'doc 819 (2022-04-21) danist-soh-bviex5lwf3s-unsplas -> 404', 'doc 820 (2022-04-21) Screenshot_(149)21042022041101 -> 404', 'doc 821 (2022-04-21) pdf_121042022041626PM.pdf -> 404', 'doc 908 (2026-07-31) _fa7ef46531072026110238AM.xlsx -> 404', 'doc 909 (2026-07-31) MyClubs_Contact_Summary_2026-0 -> 404',",
+  "feature": "Governor's official club visit (OCV)"
+ },
+ {
+  "id": "BUG-046",
+  "severity": "Medium",
+  "title": "/api/clubs/{id}/ocv-gov/documents/{id}/download answers 404 when the page loads",
+  "module": "ocv-gov",
+  "route": "/clubs/[id]/ocv-gov/report",
+  "fixState": "server or data",
+  "fixNote": "Not a code bug: the OCV document file is not on the server disk.",
+  "cases": [
+   "UI-TC-85916-00400",
+   "UI-TC-85916-00401",
+   "UI-TC-52099-00444",
+   "UI-TC-69187-00876",
+   "UI-TC-69187-00877",
+   "UI-TC-69187-00878",
+   "UI-DI-95626-01086",
+   "UI-DI-95626-01087",
+   "UI-DI-08597-01228",
+   "UI-SU-82234-01687",
+   "UI-SU-82234-01688",
+   "UI-DI-83401-01596",
+   "UI-DI-83401-01597",
+   "UI-SU-59298-01701",
+   "UI-DI-83401-01598",
+   "UI-SU-10569-02304",
+   "UI-SU-10569-02305",
+   "UI-SU-10569-02306"
+  ],
+  "steps": "Open /clubs/1/ocv-gov/report; click 'Download'",
+  "expected": "A file downloads",
+  "actual": "no browser download event; API: ['GET /api/clubs/1/ocv-gov/documents/861/download 404']",
+  "feature": "Governor's official club visit (OCV)"
+ },
+ {
+  "id": "BUG-054",
+  "severity": "Medium",
+  "title": "Sign out",
+  "module": "Auth",
+  "route": "POST /api/Auth/logout",
+  "fixState": "owner decision",
+  "fixNote": "Not fixed: ending a token at sign out needs a per-member token version column, a schema change the owner must approve.",
+  "cases": [
+   "SEC-AUTHN-003"
+  ],
+  "steps": "Sign in as QA_TEST_ Club Admin Two; copy the token; POST /api/Auth/logout; call GET /api/Auth/session and GET /api/clubs/31766 with the copied token",
+  "expected": "The old token is refused (401) after sign-out",
+  "actual": "session before 204, logout 200, session after 204, club read after 200: the token still works for the rest of its 8 hours",
+  "feature": "unmapped"
+ },
+ {
+  "id": "BUG-055",
+  "severity": "Medium",
+  "title": "Job run history",
+  "module": "Background jobs",
+  "route": "job:(all)",
+  "fixState": "owner decision",
+  "fixNote": "Not built: job run history needs a new table, a shared job base and a new screen (about 1 to 2 days), so it waits on the owner.",
+  "cases": [
+   "OBS-JOBS-001"
+  ],
+  "steps": "Look for a place that records each background job run (database tables matching job / worker / cron / heartbeat; Super Admin screens)",
+  "expected": "Each of the 41 jobs leaves a last-run time and result that an admin can see",
+  "actual": "No run-history table and no admin screen. If a job stops (for example subscription expiry or scheduled email), nobody is told",
+  "feature": "unmapped"
+ },
+ {
+  "id": "BUG-056",
+  "severity": "Medium",
+  "title": "District document upload",
+  "module": "DistrictModules",
+  "route": "POST /api/districts/{districtId}/documents/upload",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: documents are public by link on purpose, and signed links would change who can see what.",
+  "cases": [
+   "SEC-FILE-002"
+  ],
+  "steps": "Open the uploaded QA_TEST_ document URLs without signing in",
+  "expected": "Member-only documents need a sign-in or a signed link",
+  "actual": "All three paths (/Documents/..., /documents/..., /api/Documents/...) answer 200 to a signed-out caller. Protection is only the 8 random characters in the file name",
+  "feature": "unmapped"
+ },
+ {
+  "id": "BUG-059",
+  "severity": "Medium",
+  "title": "Content-Security-Policy",
+  "module": "Transport and headers",
+  "route": "https://test.rosteronwheels.com",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: the API half is done (JSON answers carry a strict policy), but the admin app still allows inline scripts and keeps the token in localStorage; nobody took the admin half.",
+  "cases": [
+   "SEC-HDR-003"
+  ],
+  "steps": "Read CSP on /admin/login",
+  "expected": "script-src without 'unsafe-inline' (nonces or hashes)",
+  "actual": "script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'. With the sign-in token in localStorage, any injected inline script can read it",
+  "feature": "unmapped"
+ },
+ {
+  "id": "BUG-063",
+  "severity": "Medium",
+  "title": "Open page by URL (deep link)",
+  "module": "ag-reports",
+  "route": "/ag-reports",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "cases": [
+   "CRAWL-SU-574562-A"
+  ],
+  "steps": "Signed in as super_admin",
+  "expected": "Page opens (ag area)",
+  "actual": "final URL /ag-reports; title ''; screen says 'Access Denied'",
+  "feature": "Assistant Governor dashboard"
+ },
+ {
+  "id": "BUG-089",
+  "severity": "Medium",
+  "title": "Clubs page for a plan in a district that is not synced from Rotary.org",
+  "module": "club-dues",
+  "route": "/settings/club-dues/[id]/clubs",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed and not reproduced: the screen asks with non-synced clubs on and the API gives the rows on the local copy, but the QA district is not in the copy.",
+  "cases": [
+   "DEEP-MNY-CDU-41"
+  ],
+  "steps": "Super Admin > District Dues > Clubs of the QA plan; tick 'Include non-synced clubs'",
+  "expected": "The two billed clubs are listed (the API bills them: 47.50)",
+  "actual": "With the box ticked the table still says 'No clubs match these filters' and the cards read 0 / 0, while the district admin page and the report bill both clubs (4 members, $47.5). The district page says each club 'has no members to bill: sync this club first' and in the same view totals $47.5 to bill.",
+  "feature": "District dues from clubs"
+ },
+ {
+  "id": "BUG-093",
+  "severity": "Medium",
+  "title": "Preview: Download PDF",
+  "module": "club-monthly-report",
+  "route": "/clubs/[id]/club-monthly-report/v3/[yearId]/[month]/preview",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: the Download buttons are hidden on the draft preview on purpose (code note of 2 Dec), so showing them again is the owner's call.",
+  "cases": [
+   "DEEP-DST-CMR-05"
+  ],
+  "steps": "August 2026 preview of ROW Test Club; press 'Download PDF' and wait up to 45 seconds",
+  "expected": "A PDF / Word file of the report downloads",
+  "actual": "Re-checked by hand (screenshot qa/evidence/club-monthly-report/DEEP-DST-CMR-05.png): the draft preview shows only 'Back to the report' and 'Upload to District'. The 'Download PDF' and 'Download Word' buttons are in the page but hidden, so a club admin cannot download the month before uploading it to the district.",
+  "feature": "E-Governance: monthly club reports to the district"
+ },
+ {
+  "id": "BUG-094",
+  "severity": "Medium",
+  "title": "Preview: Download Word",
+  "module": "club-monthly-report",
+  "route": "/clubs/[id]/club-monthly-report/v3/[yearId]/[month]/preview",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: the Download buttons are hidden on the draft preview on purpose (code note of 2 Dec), so showing them again is the owner's call.",
+  "cases": [
+   "DEEP-DST-CMR-06"
+  ],
+  "steps": "August 2026 preview of ROW Test Club; press 'Download Word' and wait up to 45 seconds",
+  "expected": "A PDF / Word file of the report downloads",
+  "actual": "Same as CMR-05: 'Download Word' is in the page but hidden on the draft preview.",
+  "feature": "E-Governance: monthly club reports to the district"
+ },
+ {
+  "id": "BUG-095",
+  "severity": "Medium",
+  "title": "A meeting recorded in Attendance reaches the month's report",
+  "module": "club-monthly-report",
+  "route": "/clubs/31753/club-monthly-report/v3/47/12",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: a recorded session feeds the report's attendance figure only, and counting it as a meeting is a new rule for the owner to decide.",
+  "cases": [
+   "DEEP-MTG-CMR-02"
+  ],
+  "steps": "Attendance: record a meeting on 8 Dec with 2 members present (POST /api/clubs/31753/attendance); reopen the December report",
+  "expected": "The report's Meetings count and attendance figure include it (competitor feature: monthly report to district from recorded attendance)",
+  "actual": "attendance saved HTTP 200 rows [{'id': '755'}]; report meetings before 0, after 0; detail changed False; page: December 2026 report Sync from Rotary.org Not synced from Rotary.org yet Assistant Governor ROW Test AG District upload Not yet Members now 9 Meetings 0 No meetings yet Foundation \u2013 CMR entries, not s",
+  "feature": "E-Governance: monthly club reports to the district"
+ },
+ {
+  "id": "BUG-104",
+  "severity": "Medium",
+  "title": "A pack saved with a past expiry date can be corrected or deleted",
+  "module": "credit-management",
+  "route": "DELETE /api/credit-management/{id}",
+  "fixState": "owner decision",
+  "fixNote": "Delete of an unused expired pack is fixed (money); editing one stays refused until the owner decides, because an edit would bring expired credits back to life; earlier listed as 'not fixed' in round1-api.md.",
+  "cases": [
+   "DEEP-MNY-CRE-28"
+  ],
+  "steps": "Super Admin > Settings > Wallet > Offline. The pack that was accepted with expiry 01/01/2020 (row CRE-05, id 7): Edit, then Delete",
+  "expected": "A mistyped pack can be fixed or removed",
+  "actual": "delete HTTP 400 {'message': 'Cannot delete an expired or inactive credit pack.'}; edit HTTP 400 {'message': 'Cannot edit an expired or inactive credit pack.'}",
+  "feature": "Wallet and email credits"
+ },
+ {
+  "id": "BUG-107",
+  "severity": "Medium",
+  "title": "Grantee can reach the granted district in the admin screens",
+  "module": "cross-district-access",
+  "route": "/settings/cross-district-access",
+  "fixState": "owner decision",
+  "fixNote": "A screen for the cross-district grantee is a feature choice for the owner.",
+  "cases": [
+   "DEEP-DST-XDA-05"
+  ],
+  "steps": "Sign in as QA_DA2; look for district 5657 on the dashboard / district switcher; open /districts/483/announcements/v2",
+  "expected": "The granted district is offered somewhere and its pages open read only",
+  "actual": "'5657' on dashboard=False; header controls=['', '', 'English', '2026-27', 'QD\\nQA_TEST_ District Admin Two\\nDistrict Admin']; /districts/483/announcements/v2 shows: Ctrl L / DISTRICT DASHBOARD / District QA_TEST_9901 / Email / 0 / English / 2026-27 / QD / QA_TEST_ District Admin Two / District Admin / Overview / Members & Clubs / Goals & Awards / Club Reporting / Projects & Events /; api=[]",
+  "feature": "Admin rights and access rules"
+ },
+ {
+  "id": "BUG-111",
+  "severity": "Medium",
+  "title": "Page is wider than a 390px phone screen",
+  "module": "disha-goals",
+  "route": "/disha-goals",
+  "fixState": "not fixed",
+  "fixNote": "Not confirmed: round 2 could not measure /disha-goals because the local build sends every role to its dashboard; round2-admin.md says 'fixed': Already fixed in the working copy (tab strip scrolls inside the hero); round 2 measured the page at 390 px in the browser.",
+  "cases": [
+   "CRAWL-AG-205299-M"
+  ],
+  "steps": "Open /disha-goals as ag; set the window to 390 x 844",
+  "expected": "Nothing overflows sideways",
+  "actual": "page is 5px wider than the screen",
+  "feature": "Goal setting, targets and district-set goals"
+ },
+ {
+  "id": "BUG-136",
+  "severity": "Medium",
+  "title": "Mass email appears in the Email log",
+  "module": "mass-emails",
+  "route": "/club-admin-dashboard/email-log",
+  "fixState": "owner decision",
+  "fixNote": "By design today: mass emails keep their own delivery record, and listing them in the Email log is a new feature for the owner to decide.",
+  "cases": [
+   "DEEP-COM-MAS-25"
+  ],
+  "steps": "Signed in as the ROW Test Club admin. Send a mass email to the QA member; SQL on email_log (no row with the subject; no mass email type among the log's types)",
+  "expected": "The sent mass email is listed in the club's Email log",
+  "actual": "email_log has no row for the mass email sent at 20:18 UTC (types present: Sync Report, Other, Reminder, Password Reset, Welcome, Club Website, OTP, Attachment). The send is only visible on the mass email's own screen.",
+  "feature": "Mass email, templates and email log"
+ },
+ {
+  "id": "BUG-140",
+  "severity": "Medium",
+  "title": "Add member entry point",
+  "module": "members",
+  "route": "/clubs/[id]/members",
+  "fixState": "owner decision",
+  "fixNote": "Whether a club admin may add members is the owner's call; round 2 only closed the form address to club admins so it matches the hidden button; round2-admin.md says 'fixed': The add-member form address is closed to club admins like the hidden button (round 2).",
+  "cases": [
+   "DEEP-MEM-MBR-01"
+  ],
+  "steps": "Signed in as the ROW Test Club admin. Open /clubs/31753/members and Dashboard > Membership > Directory; look for an Add member button",
+  "expected": "An Add member button for the club's manager",
+  "actual": "'Add member' on /clubs/31753/members: False; on Membership Directory: False. Form is reachable only by address /members/new-v2?clubId= when absent.",
+  "feature": "Directory and member records"
+ },
+ {
+  "id": "BUG-141",
+  "severity": "Medium",
+  "title": "Club admin adds a member",
+  "module": "members",
+  "route": "/members/new-v2?clubId=31753",
+  "fixState": "owner decision",
+  "fixNote": "Whether a club admin may add members is the owner's call; round 2 only closed the form address to club admins so it matches the hidden button.",
+  "cases": [
+   "DEEP-MEM-MBR-06"
+  ],
+  "steps": "Signed in as the ROW Test Club admin. As club admin: fill every field of /members/new-v2?clubId=31753; Save Member",
+  "expected": "Either the club admin can add a member, or the form is not offered at all",
+  "actual": "The whole form can be filled, then Save answers: 'Error |  | Only SuperAdmin can add members to the directory. |  | OK'; calls: ['POST /api/members 403']. No Add member button exists for a club admin either, so a club cannot add its own member in ROW; only Super Admin can.",
+  "feature": "Directory and member records"
+ },
+ {
+  "id": "BUG-145",
+  "severity": "Medium",
+  "title": "Club admin removes a member",
+  "module": "members",
+  "route": "/clubs/[id]/members",
+  "fixState": "owner decision",
+  "fixNote": "Whether a club admin may remove members is the owner's call; modules-api.md says 'fixed': Removing a member who does not exist now answers 404 instead of 204 (modules).",
+  "cases": [
+   "DEEP-MEM-MBD-01"
+  ],
+  "steps": "Signed in as the ROW Test Club admin. As club admin: look for the row menu (Edit / Remove) on the members list",
+  "expected": "The club's manager can remove a member, or it is clearly a Super Admin only task",
+  "actual": "row menu for the club admin: none (the list is read-only for a club admin; only Super Admin gets Edit / Make Admin / Remove); remove call on a non-existent member answers 204 ",
+  "feature": "Directory and member records"
+ },
+ {
+  "id": "BUG-157",
+  "severity": "Medium",
+  "title": "Club menu and page follow the switch",
+  "module": "modules",
+  "route": "/club-admin-dashboard/goal-setting",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: per-club module switches are menu switches by design, and whether a switched-off module's page and API should refuse is the owner's call.",
+  "cases": [
+   "DEEP-DST-MOD-03"
+  ],
+  "steps": "as club admin of ROW Test Club: open the dashboard menu and the Goal Setting page by address, before and after the switch",
+  "expected": "Menu entry gone and the page or its API refuses while the module is off",
+  "actual": "menu links before=[]; after=[]; API while on=['GET /api/goal-setting/categories 200', 'GET /api/goal-setting/clubs/1 200', 'GET /api/goal-setting/clubs/1 200', 'GET /api/goal-setting/monthly/clubs/1 200']; API while off=['GET /api/goal-setting/categories 200', 'GET /api/goal-setting/clubs/1 200', 'GET /api/goal-setting/clubs/1 200', 'GET /api/goal-setting/monthly/clubs/1 200']; page while off='Ctrl L / CLUB / ROW Test Club / English / Email / 494 / Visit Website / 2026-27 / CT / Club Tester / Club Admin / Dashboard / Projects / Foundation & Giving / G'; url=/club-admin-dashboard/goal-setting?y",
+  "feature": "Modules per club and district"
+ },
+ {
+  "id": "BUG-158",
+  "severity": "Medium",
+  "title": "Published district page on the public district site",
+  "module": "my-district-website",
+  "route": "/district-admin-dashboard/my-district-website/extras",
+  "fixState": "server or data",
+  "fixNote": "Not code: the district site has no host binding on the test server (server set-up).",
+  "cases": [
+   "DEEP-COM-DWP-08"
+  ],
+  "steps": "Signed in as District Admin of 5656. Publish the QA page; look for the district site's address (Website extras > QR codes; the page row)",
+  "expected": "The district website has an address and the published page opens on it",
+  "actual": "Website extras says 'The website has no address yet. QR codes are ready once it has one.' and the page row shows /p/... with no link, although district_websites has an Active row with subdomain d5656; https://d5656.test.rosteronwheels.com answers 404. The published page is served by the public API (DWP-07) but cannot be seen on any site.",
+  "feature": "District website"
+ },
+ {
+  "id": "BUG-159",
+  "severity": "Medium",
+  "title": "Open page by URL (deep link)",
+  "module": "new",
+  "route": "/districts/new",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "cases": [
+   "CRAWL-DI-115556-A"
+  ],
+  "steps": "Signed in as district_admin",
+  "expected": "Page opens (district_admin area)",
+  "actual": "final URL /districts/new; title ''; screen says 'Access Denied'",
+  "feature": "Directory and member records"
+ },
+ {
+  "id": "BUG-160",
+  "severity": "Medium",
+  "title": "Open page by URL (deep link)",
+  "module": "new",
+  "route": "/clubs/new",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "cases": [
+   "CRAWL-DI-794051-A"
+  ],
+  "steps": "Signed in as district_admin",
+  "expected": "Page opens (club_admin area)",
+  "actual": "final URL /clubs/new; title ''; screen says 'Access Denied'",
+  "feature": "Directory and member records"
+ },
+ {
+  "id": "BUG-235",
+  "severity": "Medium",
+  "title": "Public site certificate",
+  "module": "website-data",
+  "route": "https://rcrowlivetest.test.rosteronwheels.com",
+  "fixState": "server or data",
+  "fixNote": "Not code: the public site's certificate is server set-up.",
+  "cases": [
+   "DEEP-COM-WPG-08"
+  ],
+  "steps": "Signed in as the ROW Test Club admin. Open the public site address over https with certificate checking on",
+  "expected": "A valid certificate for the site's own address",
+  "actual": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'rcrowlivetest.test.rosteronwheels.co (the page checks below were made with the certificate warning ignored)",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-238",
+  "severity": "Medium",
+  "title": "Contact details: not shown on the public site (Gold theme)",
+  "module": "website-data",
+  "route": "https://rcrowlivetest.test.rosteronwheels.com",
+  "fixState": "owner decision",
+  "fixNote": "The empty Find us heading is fixed; showing the saved email and phone waits on the owner, because the site hides all contact fields by the 17 Nov decision.",
+  "cases": [
+   "DEEP-COM-WCD-06"
+  ],
+  "steps": "Signed in as the ROW Test Club admin. With a 2026-27 contact saved, open the public home, About, /contact and Directory pages",
+  "expected": "The email and phone saved are shown to visitors",
+  "actual": "With an active 2026-27 contact saved, the public feed /api/public/club/31753/v2/about returns it (email qa+contact@..., phone +1 555 010 0199), but the public site shows neither on Home, About, /contact or Directory: the footer's 'FIND US' block stays empty. Same result 5.5 minutes later (cache ruled out).",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-247",
+  "severity": "Low",
+  "title": "Console error: Failed to load resource: the server responded with a status of 400 ()",
+  "module": "rotary-network",
+  "route": "/clubs/[id]/rotary-network/potential-members",
+  "fixState": "server or data",
+  "fixNote": "Not code: the console error was a 502 answer from the test server, and the page loads clean locally.",
+  "cases": [
+   "CRAWL-SU-563586-U",
+   "CRAWL-DI-563586-U",
+   "CRAWL-DI-120934-U",
+   "CRAWL-DI-503847-U",
+   "CRAWL-TC-360613-U",
+   "CRAWL-TC-136600-U",
+   "CRAWL-AG-205299-U",
+   "CRAWL-AG-527165-U",
+   "CRAWL-AG-936801-U",
+   "CRAWL-AG-524774-U"
+  ],
+  "steps": "Open /clubs/1/rotary-network/potential-members as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "1 console errors: Failed to load resource: the server responded with a status of 502 ()",
+  "feature": "Rotary network and prospective members"
+ },
+ {
+  "id": "BUG-250",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "announcements",
+  "route": "/clubs/[id]/announcements/v2",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-574859-U",
+   "CRAWL-DI-574859-U",
+   "CRAWL-TC-574859-U"
+  ],
+  "steps": "Open /clubs/1/announcements/v2 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/announcement/Group1/image_cropper_1793342543314_bd4906a530102026121237PM.jpg, https://test.rosteronwheels.com/Documents/announcement/Group1/announcement-1793342705660_8c34a51530102026121508PM.jpg",
+  "feature": "Announcements and in-app notices"
+ },
+ {
+  "id": "BUG-255",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "club-service",
+  "route": "/clubs/[id]/club-service/v2",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-007967-U",
+   "CRAWL-DI-007967-U",
+   "CRAWL-TC-007967-U"
+  ],
+  "steps": "Open /clubs/1/club-service/v2 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album426/2dbcc910-7521-44f0-b0c9-a6fbf572a6af.jpg, https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album419/98bba1c1-75d0-44d3-a293-9b991620b6d1.jpg",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-256",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "club-service",
+  "route": "/clubs/[id]/club-service/v2/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-976621-U",
+   "CRAWL-DI-976621-U",
+   "CRAWL-TC-976621-U"
+  ],
+  "steps": "Open /clubs/1/club-service/v2/344/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album344/71ddc8ce-4e40-4206-9438-1b4415832334.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-257",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "community-service",
+  "route": "/clubs/[id]/community-service/v2/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-707654-U",
+   "CRAWL-DI-707654-U",
+   "CRAWL-TC-707654-U"
+  ],
+  "steps": "Open /clubs/1/community-service/v2/393/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album393/2ea56e98-78d5-4c7f-9deb-5b9f61f92b82.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-258",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "international-service",
+  "route": "/clubs/[id]/international-service/v2/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-973375-U",
+   "CRAWL-DI-973375-U",
+   "CRAWL-TC-973375-U"
+  ],
+  "steps": "Open /clubs/1/international-service/v2/313/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album313/5537a7e4-720e-4745-b30a-516f6b9cec43.png, https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album313/9f501f6a-86a3-437f-a973-9c6f2f929a83.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-259",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "members",
+  "route": "/clubs/[id]/members",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-649172-U",
+   "CRAWL-DI-649172-U",
+   "CRAWL-TC-649172-U"
+  ],
+  "steps": "Open /clubs/1/members as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/directory/5b63ecec-3959-452f-af1b-1d89b2cc4b57.jpg, https://test.rosteronwheels.com/Documents/directory/04351476-5cde-4a29-9a3b-6cec22150ecd.png",
+  "feature": "Directory and member records"
+ },
+ {
+  "id": "BUG-260",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "new-generation-service",
+  "route": "/clubs/[id]/new-generation-service/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-623413-U",
+   "CRAWL-DI-623413-U",
+   "CRAWL-TC-623413-U"
+  ],
+  "steps": "Open /clubs/1/new-generation-service/332/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album332/868a220e-82b7-476f-86bd-42ba7592a01f.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-261",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "new-generation-service",
+  "route": "/clubs/[id]/new-generation-service/[projectId]",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-206288-U",
+   "CRAWL-DI-206288-U",
+   "CRAWL-TC-206288-U"
+  ],
+  "steps": "Open /clubs/1/new-generation-service/332 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album332/868a220e-82b7-476f-86bd-42ba7592a01f.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-262",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "new-generation-service",
+  "route": "/clubs/[id]/new-generation-service/v2/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-290189-U",
+   "CRAWL-DI-290189-U",
+   "CRAWL-TC-290189-U"
+  ],
+  "steps": "Open /clubs/1/new-generation-service/v2/332/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album332/868a220e-82b7-476f-86bd-42ba7592a01f.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-263",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "past-presidents",
+  "route": "/clubs/[id]/past-presidents/v2",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-385059-U",
+   "CRAWL-DI-385059-U",
+   "CRAWL-TC-385059-U"
+  ],
+  "steps": "Open /clubs/1/past-presidents/v2 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/pastpresidents/Group1/pp_image_cropper_138253B8-24AD-44D5-933D-6941E871E910-2571-000001B4F0FB9BF1_7a0aeae3300720260246",
+  "feature": "Board of Directors and Past Presidents"
+ },
+ {
+  "id": "BUG-264",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "public-image-initiative",
+  "route": "/clubs/[id]/public-image-initiative/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-798941-U",
+   "CRAWL-DI-798941-U",
+   "CRAWL-TC-798941-U"
+  ],
+  "steps": "Open /clubs/1/public-image-initiative/302/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album302/a327b030-0f44-427b-b4d8-5d77393a802d.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-265",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "public-image-initiative",
+  "route": "/clubs/[id]/public-image-initiative/[projectId]",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-391332-U",
+   "CRAWL-DI-391332-U",
+   "CRAWL-TC-391332-U"
+  ],
+  "steps": "Open /clubs/1/public-image-initiative/302 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album302/a327b030-0f44-427b-b4d8-5d77393a802d.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-266",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "public-image-initiative",
+  "route": "/clubs/[id]/public-image-initiative/v2/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-036410-U",
+   "CRAWL-DI-036410-U",
+   "CRAWL-TC-036410-U"
+  ],
+  "steps": "Open /clubs/1/public-image-initiative/v2/302/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album302/a327b030-0f44-427b-b4d8-5d77393a802d.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-267",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "upcoming-events",
+  "route": "/clubs/[id]/upcoming-events/v2",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-789011-U",
+   "CRAWL-DI-789011-U",
+   "CRAWL-TC-789011-U"
+  ],
+  "steps": "Open /clubs/1/upcoming-events/v2 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/Event/Group2765/event-1787203068993_9a8d76fc20082026104748AM.png, https://test.rosteronwheels.com/Documents/Event/Group1/event-1787203782157_53e30e9120082026105941AM.png",
+  "feature": "Club and district calendar"
+ },
+ {
+  "id": "BUG-268",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "upcoming-events",
+  "route": "/clubs/[id]/upcoming-events/[eventId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-799944-U",
+   "CRAWL-DI-799944-U",
+   "CRAWL-TC-799944-U"
+  ],
+  "steps": "Open /clubs/1/upcoming-events/2249/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/Event/Group2765/event-1787141998381_3794b74719082026054958PM.png",
+  "feature": "Club and district calendar"
+ },
+ {
+  "id": "BUG-269",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "upcoming-events",
+  "route": "/clubs/[id]/upcoming-events/[eventId]",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-538408-U",
+   "CRAWL-DI-538408-U",
+   "CRAWL-TC-538408-U"
+  ],
+  "steps": "Open /clubs/1/upcoming-events/2249 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/Event/Group2765/event-1787141998381_3794b74719082026054958PM.png",
+  "feature": "Club and district calendar"
+ },
+ {
+  "id": "BUG-270",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "vocational-service",
+  "route": "/clubs/[id]/vocational-service/v2",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-SU-509621-P",
+   "CRAWL-DI-509621-P",
+   "CRAWL-TC-509621-P"
+  ],
+  "steps": "Open /clubs/1/vocational-service/v2 as super_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "9215 ms, 13 API calls",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-271",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "vocational-service",
+  "route": "/clubs/[id]/vocational-service/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-895955-U",
+   "CRAWL-DI-895955-U",
+   "CRAWL-TC-895955-U"
+  ],
+  "steps": "Open /clubs/1/vocational-service/297/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album297/5e3aa0ed-13ab-4693-9684-6fba311d7608.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-272",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "vocational-service",
+  "route": "/clubs/[id]/vocational-service/[projectId]",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-686203-U",
+   "CRAWL-DI-686203-U",
+   "CRAWL-TC-686203-U"
+  ],
+  "steps": "Open /clubs/1/vocational-service/297 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album297/5e3aa0ed-13ab-4693-9684-6fba311d7608.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-273",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "vocational-service",
+  "route": "/clubs/[id]/vocational-service/v2/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-523624-U",
+   "CRAWL-DI-523624-U",
+   "CRAWL-TC-523624-U"
+  ],
+  "steps": "Open /clubs/1/vocational-service/v2/297/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/gallery/Group1/2026_27/Album297/5e3aa0ed-13ab-4693-9684-6fba311d7608.png",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-274",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "weblinks",
+  "route": "/clubs/[id]/weblinks",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-687660-U",
+   "CRAWL-DI-687660-U",
+   "CRAWL-TC-687660-U"
+  ],
+  "steps": "Open /clubs/1/weblinks as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/Weblink/Group1/13032025064510PM_istockphoto-951945718-612x612.jpg, https://test.rosteronwheels.com/Documents/Weblink/Group1/25072025022915PM_2bzHdxFrz4zbMCiBXoQuSBm4ytT.jpg",
+  "feature": "Sub-groups and web links"
+ },
+ {
+  "id": "BUG-275",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "website-data",
+  "route": "/clubs/[id]/website-data/advertisements",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-448485-U",
+   "CRAWL-DI-448485-U",
+   "CRAWL-TC-448485-U"
+  ],
+  "steps": "Open /clubs/1/website-data/advertisements as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/advertisement/d3464c55-9aa6-4aa7-b033-11f1a04ff557.png",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-276",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "website-data",
+  "route": "/clubs/[id]/website-data/advertisements/v2",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-379772-U",
+   "CRAWL-DI-379772-U",
+   "CRAWL-TC-379772-U"
+  ],
+  "steps": "Open /clubs/1/website-data/advertisements/v2 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/advertisement/d3464c55-9aa6-4aa7-b033-11f1a04ff557.png",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-277",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "website-data",
+  "route": "/clubs/[id]/website-data/banners",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-807150-U",
+   "CRAWL-DI-807150-U",
+   "CRAWL-TC-807150-U"
+  ],
+  "steps": "Open /clubs/1/website-data/banners as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/banner/fbfdcdb4-8d69-49b8-94cf-1403e92dc6f5.png, https://test.rosteronwheels.com/uploads/banner/3f445f54-1178-4a43-93cb-65ad6662b1ca.jpg",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-278",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "website-data",
+  "route": "/clubs/[id]/website-data/banners/v2",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-734577-U",
+   "CRAWL-DI-734577-U",
+   "CRAWL-TC-734577-U"
+  ],
+  "steps": "Open /clubs/1/website-data/banners/v2 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/banner/fbfdcdb4-8d69-49b8-94cf-1403e92dc6f5.png, https://test.rosteronwheels.com/uploads/banner/3f445f54-1178-4a43-93cb-65ad6662b1ca.jpg",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-279",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "website-data",
+  "route": "/clubs/[id]/website-data/advertisements/v2/[adId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-428029-U",
+   "CRAWL-DI-428029-U",
+   "CRAWL-TC-428029-U"
+  ],
+  "steps": "Open /clubs/1/website-data/advertisements/v2/154/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/advertisement/d3464c55-9aa6-4aa7-b033-11f1a04ff557.png",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-280",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "website-data",
+  "route": "/clubs/[id]/website-data/banners/v2/[bannerId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-696748-U",
+   "CRAWL-DI-696748-U",
+   "CRAWL-TC-696748-U"
+  ],
+  "steps": "Open /clubs/1/website-data/banners/v2/190/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/banner/fbfdcdb4-8d69-49b8-94cf-1403e92dc6f5.png",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-281",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "clubs",
+  "route": "/districts/[id]/clubs/v2/[clubId]",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-275648-U",
+   "CRAWL-DI-275648-U"
+  ],
+  "steps": "Open /districts/1/clubs/v2/1 as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/directory/5b63ecec-3959-452f-af1b-1d89b2cc4b57.jpg, https://test.rosteronwheels.com/Documents/directory/04351476-5cde-4a29-9a3b-6cec22150ecd.png",
+  "feature": "Clubs and districts"
+ },
+ {
+  "id": "BUG-282",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "district-committee",
+  "route": "/districts/[id]/district-committee/v2/committee",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-094192-U",
+   "CRAWL-DI-094192-U"
+  ],
+  "steps": "Open /districts/1/district-committee/v2/committee as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/DistrictCommittee/Group2/038c2b79-a896-4a3d-a2f1-f79c9c0a243a.jpg, https://test.rosteronwheels.com/Documents/DistrictCommittee/Group2/8ac4cfb0-472f-4db0-a8f2-d3781bc835a5.png",
+  "feature": "District committee and leadership records"
+ },
+ {
+  "id": "BUG-283",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "district-events",
+  "route": "/districts/[id]/district-events/v2/[eventId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-892727-U",
+   "CRAWL-DI-892727-U"
+  ],
+  "steps": "Open /districts/1/district-events/v2/299/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/DistrictEvent/1/cc180c58-e54a-44c5-aae5-d387ad3f7783.jpg",
+  "feature": "Club and district calendar"
+ },
+ {
+  "id": "BUG-285",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "members",
+  "route": "/districts/[id]/members",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-133220-U",
+   "CRAWL-DI-133220-U"
+  ],
+  "steps": "Open /districts/1/members as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/directory/5b63ecec-3959-452f-af1b-1d89b2cc4b57.jpg, https://test.rosteronwheels.com/Documents/directory/06a51a0f-c53b-4605-b3e2-1960fb568a28.png",
+  "feature": "Directory and member records"
+ },
+ {
+  "id": "BUG-286",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "my-district-website",
+  "route": "/district-admin-dashboard/my-district-website/advertisements",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-622217-U",
+   "CRAWL-DI-622217-U"
+  ],
+  "steps": "Open /district-admin-dashboard/my-district-website/advertisements as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/advertisement/d40a8f2e-dc0a-47bf-91a1-6d6eaafdfa0d.jpg, https://test.rosteronwheels.com/uploads/advertisement/ed2606b0-176c-40a4-a84c-3c78f1d7522a.jpg",
+  "feature": "District website"
+ },
+ {
+  "id": "BUG-287",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "my-district-website",
+  "route": "/district-admin-dashboard/my-district-website/banners",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-557310-U",
+   "CRAWL-DI-557310-U"
+  ],
+  "steps": "Open /district-admin-dashboard/my-district-website/banners as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/banner/417ab9b9-6f08-44a9-bac6-e014a2912002.jpg, https://test.rosteronwheels.com/uploads/banner/5ec7fc1f-76b1-48cc-bc48-3999d550d783.jpg",
+  "feature": "District website"
+ },
+ {
+  "id": "BUG-288",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "past-presidents",
+  "route": "/clubs/[id]/past-presidents/v2",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-SU-385059-P",
+   "CRAWL-DI-385059-P"
+  ],
+  "steps": "Open /clubs/1/past-presidents/v2 as super_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "10705 ms, 12 API calls",
+  "feature": "Board of Directors and Past Presidents"
+ },
+ {
+  "id": "BUG-289",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "projects",
+  "route": "/districts/[id]/projects/v2/[projectId]/edit",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-188393-U",
+   "CRAWL-DI-188393-U"
+  ],
+  "steps": "Open /districts/1/projects/v2/338/edit as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/DistrictProject/1/574c1be3-85b5-4bee-ab22-f0489951ede9.jpg",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-290",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "rcc-goals",
+  "route": "/district-admin-dashboard/rcc-goals",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-SU-805180-P",
+   "CRAWL-DI-805180-P"
+  ],
+  "steps": "Open /district-admin-dashboard/rcc-goals as super_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "10291 ms, 69 API calls",
+  "feature": "RCC and RCC goals"
+ },
+ {
+  "id": "BUG-291",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "upcoming-events",
+  "route": "/districts/[id]/upcoming-events",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-637012-U",
+   "CRAWL-DI-637012-U"
+  ],
+  "steps": "Open /districts/1/upcoming-events as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/Event/Group2/event-1792575314621_3e591b3f21102026030514PM.jpg, https://test.rosteronwheels.com/Documents/Event/Group1/event-1790758784924_c0e0ca9b30092026022948PM.jpg",
+  "feature": "Club and district calendar"
+ },
+ {
+  "id": "BUG-292",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "weblinks",
+  "route": "/districts/[id]/weblinks",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-410522-U",
+   "CRAWL-DI-410522-U"
+  ],
+  "steps": "Open /districts/1/weblinks as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/Documents/Weblink/Group1/08012025113313AM_pexels-photo-85773.jpeg, https://test.rosteronwheels.com/Documents/Weblink/Group1/18022025071646PM_2037690.png",
+  "feature": "Sub-groups and web links"
+ },
+ {
+  "id": "BUG-293",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "website-data",
+  "route": "/districts/[id]/website-data/advertisements",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-207481-U",
+   "CRAWL-DI-207481-U"
+  ],
+  "steps": "Open /districts/1/website-data/advertisements as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/advertisement/d40a8f2e-dc0a-47bf-91a1-6d6eaafdfa0d.jpg, https://test.rosteronwheels.com/uploads/advertisement/ed2606b0-176c-40a4-a84c-3c78f1d7522a.jpg",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-294",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "website-data",
+  "route": "/districts/[id]/website-data/banners",
+  "fixState": "server or data",
+  "fixNote": "Not code: the picture files are missing on the test server.",
+  "cases": [
+   "CRAWL-SU-787193-U",
+   "CRAWL-DI-787193-U"
+  ],
+  "steps": "Open /districts/1/website-data/banners as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "broken images: https://test.rosteronwheels.com/uploads/banner/417ab9b9-6f08-44a9-bac6-e014a2912002.jpg, https://test.rosteronwheels.com/uploads/banner/5ec7fc1f-76b1-48cc-bc48-3999d550d783.jpg",
+  "feature": "Club website"
+ },
+ {
+  "id": "BUG-296",
+  "severity": "Low",
+  "title": "Translate text",
+  "module": "I18n",
+  "route": "POST /api/i18n/translate",
+  "fixState": "owner decision",
+  "fixNote": "By design today (sign-in and public pages need it, with limits for visitors); the owner decides if it should be tighter.",
+  "cases": [
+   "SEC-API-001"
+  ],
+  "steps": "Signed out: POST {\"target\":\"fr\",\"source\":\"en\",\"q\":[\"quality assurance probe sentence\"]}",
+  "expected": "Sign-in required, or only known UI strings accepted",
+  "actual": "HTTP 200 for a signed-out caller with free text (the text came back untranslated this time). Limited to 120 a minute per IP",
+  "feature": "unmapped"
+ },
+ {
+  "id": "BUG-300",
+  "severity": "Low",
+  "title": "Server version headers",
+  "module": "Transport and headers",
+  "route": "https://test.rosteronwheels.com",
+  "fixState": "server or data",
+  "fixNote": "The API no longer sends its own Server header; the IIS, ASP.NET and Plesk headers the test saw must be removed in IIS on the server.",
+  "cases": [
+   "SEC-HDR-005"
+  ],
+  "steps": "Read Server / X-Powered-By",
+  "expected": "Not disclosed",
+  "actual": "Server: Microsoft-IIS/10.0, X-Powered-By: ASP.NET, X-Powered-By-Plesk: PleskWin",
+  "feature": "unmapped"
+ },
+ {
+  "id": "BUG-301",
+  "severity": "Low",
+  "title": "Permissions-Policy",
+  "module": "Transport and headers",
+  "route": "https://test.rosteronwheels.com",
+  "fixState": "server or data",
+  "fixNote": "The API now sends Permissions-Policy and the admin template carries it, but the header on the site comes from the server's own web.config, which was not touched.",
+  "cases": [
+   "SEC-HDR-006"
+  ],
+  "steps": "Read headers",
+  "expected": "Present",
+  "actual": "not sent",
+  "feature": "unmapped"
+ },
+ {
+  "id": "BUG-302",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "ag-reports",
+  "route": "/ag-reports",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "cases": [
+   "CRAWL-SU-574562-U"
+  ],
+  "steps": "Open /ag-reports as super_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "error text on screen: Access Denied",
+  "feature": "Assistant Governor dashboard"
+ },
+ {
+  "id": "BUG-314",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "club-service",
+  "route": "/clubs/[id]/club-service/v2",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-DI-007967-P"
+  ],
+  "steps": "Open /clubs/1/club-service/v2 as district_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "8150 ms, 14 API calls",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-318",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "daily-stats-report",
+  "route": "/settings/daily-stats-report",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-SU-598203-P"
+  ],
+  "steps": "Open /settings/daily-stats-report as super_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "10829 ms, 8 API calls",
+  "feature": "Platform and district performance reports"
+ },
+ {
+  "id": "BUG-325",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "districts",
+  "route": "/districts",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-SU-546969-P"
+  ],
+  "steps": "Open /districts as super_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "9270 ms, 8 API calls",
+  "feature": "Clubs and districts"
+ },
+ {
+  "id": "BUG-352",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "my-district-website",
+  "route": "/district-admin-dashboard/my-district-website/banners",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-DI-557310-P"
+  ],
+  "steps": "Open /district-admin-dashboard/my-district-website/banners as district_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "8261 ms, 27 API calls",
+  "feature": "District website"
+ },
+ {
+  "id": "BUG-353",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "new",
+  "route": "/districts/new",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "cases": [
+   "CRAWL-DI-115556-U"
+  ],
+  "steps": "Open /districts/new as district_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "error text on screen: Access Denied",
+  "feature": "Directory and member records"
+ },
+ {
+  "id": "BUG-354",
+  "severity": "Low",
+  "title": "Page loads clean",
+  "module": "new",
+  "route": "/clubs/new",
+  "fixState": "owner decision",
+  "fixNote": "Not changed: the page is refused by today's access rules, and the owner has to say if it should open.",
+  "cases": [
+   "CRAWL-DI-794051-U"
+  ],
+  "steps": "Open /clubs/new as district_admin; watch console, network, images",
+  "expected": "No console errors, no failed API calls, no broken images, no error screen",
+  "actual": "error text on screen: Access Denied",
+  "feature": "Directory and member records"
+ },
+ {
+  "id": "BUG-355",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "new-generation-service",
+  "route": "/clubs/[id]/new-generation-service/v2",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-DI-393549-P"
+  ],
+  "steps": "Open /clubs/1/new-generation-service/v2 as district_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "10057 ms, 14 API calls",
+  "feature": "Service projects and public image"
+ },
+ {
+  "id": "BUG-356",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "ocv-gov",
+  "route": "/clubs/[id]/ocv-gov/v2",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-TC-841962-P"
+  ],
+  "steps": "Thane City View club dashboard opened as Super Admin through Global Search > Open. Open /clubs/1/ocv-gov/v2 as club_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "8023 ms, 11 API calls",
+  "feature": "Governor's official club visit (OCV)"
+ },
+ {
+  "id": "BUG-357",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "past-presidents",
+  "route": "/club-admin-dashboard/past-presidents",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-DI-225395-P"
+  ],
+  "steps": "Open /club-admin-dashboard/past-presidents as district_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "8383 ms, 24 API calls",
+  "feature": "Board of Directors and Past Presidents"
+ },
+ {
+  "id": "BUG-358",
+  "severity": "Low",
+  "title": "Page takes more than 8 s to load",
+  "module": "public-image-initiative",
+  "route": "/clubs/[id]/public-image-initiative/v2",
+  "fixState": "not fixed",
+  "fixNote": "Not fixed: no small safe fix, most of the load time is many API calls on the small test server; round 2 did not look at it.",
+  "cases": [
+   "CRAWL-DI-788204-P"
+  ],
+  "steps": "Open /clubs/1/public-image-initiative/v2 as district_admin (cold, desktop)",
+  "expected": "Loaded and quiet within 8 s",
+  "actual": "9378 ms, 14 API calls",
+  "feature": "Service projects and public image"
+ }
+]

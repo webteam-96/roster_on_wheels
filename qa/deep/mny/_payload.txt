@@ -1,0 +1,129 @@
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="fkDistrictId"
+
+1
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="fkClubId"
+
+31753
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="rotaryYear"
+
+2026-27
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="purpose"
+
+QA_TEST_ deep dues <img src=x onerror=alert(1)>
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="purposeDescription"
+
+
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="modeOfPayment"
+
+2
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="isShowBankInReceipt"
+
+false
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="offlineBankName"
+
+
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="offlineAccountNumber"
+
+
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="offlineIfscCode"
+
+
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="isFees1"
+
+true
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="fees1Text"
+
+Annual
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="isFees2"
+
+false
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="fees2Text"
+
+Semi Annual 1
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="isFees3"
+
+false
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="fees3Text"
+
+Semi Annual 2
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="defaultCategoryType"
+
+Standard
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="defaultAnnualAmount"
+
+100
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="defaultSemi1Amount"
+
+0
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="defaultSemi2Amount"
+
+0
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="onlineSurchargePercent"
+
+2.95
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="amountType"
+
+1
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="defaultPercentage"
+
+2.95
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="vendorsJson"
+
+[]
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="emailCC"
+
+not-an-email
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="emailSubject"
+
+Payment received successfully!
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="emailBody"
+
+
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="emailReminderSubject"
+
+Payment Reminder
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="emailReminderBody"
+
+
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="googleSheetEmail"
+
+support@example.org
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="NotifyEmail"
+
+false
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv
+Content-Disposition: form-data; name="Currency"
+
+INR
+------WebKitFormBoundaryYu5IuWVFSrtxK4Dv--

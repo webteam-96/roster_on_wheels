@@ -1,0 +1,10 @@
+PASS    DEEP-MEM-PUA-01 pickers found 2; popover ['December S M T W T F S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 1', 'December S M T W T 
+PASS    DEEP-MEM-PUA-02 tiles: Anniversaries | Milestones | 0 | Joining Anniversaries | 0 | Birthdays | 1 | Wedding Anniversaries | 1 
+PASS    DEEP-MEM-PUA-03 March 2026: tiles Anniversaries | Milestones | 1 | Joining Anniversaries | 1 | Birthdays | 0 | Wedding Anniver
+PASS    DEEP-MEM-PUA-04 rows 10 (db active 10); export anniversaries-2027-03.csv: 10 rows; header ['Member', 'Joined', 'Years of servi
+PASS    DEEP-MEM-PUA-05 report 403; csv 403; members 403; send 403 {"message":"You do not manage this club."}; rogue request rows 0
+PASS    DEEP-MEM-PUA-06 sideways overflow px {'rd/anniversaries': 0, '/profile-updates': 0}
+PASS    DEEP-MEM-PUA-07 Ask disabled with 0 selected True; note kept 1000 chars; calls ['POST /api/clubs/31753/profile-updates/request
+PASS    DEEP-MEM-PUA-08 calls ['GET /api/public/profile-update/QA_TEST_not_a_real_token_000000 404']; page: This link has expired or i
+BLOCKED DEEP-MEM-PUA-09 Not done: the link's token exists only in the email (the database keeps a hash), and the QA mailbox cannot be 
+TALLY {'PASS': 8, 'FAIL': 0, 'BLOCKED': 1}

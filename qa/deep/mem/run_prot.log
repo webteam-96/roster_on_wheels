@@ -1,0 +1,13 @@
+FAIL    DEEP-MEM-PROT-01 empty: writes none messages [] 'Error |  | Please enter a name. |  | OK'; name kept 400 chars; phone field kep
+PASS    DEEP-MEM-PROT-02 posts ['POST /api/clubs/1/potential-members 200']; 'Saved |  | Potential member added successfully. |  | OK'; 
+PASS    DEEP-MEM-PROT-03 1 create calls; 1 rows
+DUMP lubs/1/rotary-network/potential-members/v2/17/edit?yearId=47 | Edit Potential Member |  | Rotary Club of Thane City View |  | Update prospective member information. Provide as much contact information as possible so the club can follow up. | 1 | Identity | Name* | 2 | Contact Information | Email | Mobile Number(e.g. +1 555 123 4567) | 3 | Reference Details | Reference(who referred this person, notes, etc.) | 4 | Pipeline | Stage | Inquiry | Contacted | Invited | Attended | Proposed | Approved | Inducted | Owner (the member who follows up) | No owner | Dhini | District Tester | Emin | Jefrin | Pooja Gerela | Poonam | Saurabh | Shrushti | Siddhesh Jadhav | Usha S | Arpit | District 5656 Test Admin | Accounts | Ayush | Bhumi Bhoir | Club Tester | Darshan Kobnakq | Feba | Jayaram Hegde | Jayesh Gavit | Mayuresh Joshi | Mithilesh kumar Jha | Mukesh Dhole
+  BTN ['Add task', 'Cancel', 'Update Potential Member']
+  IN ['INPUT:text:Full name', 'INPUT:email:email@example.com', 'INPUT:text:+1 555 123 4567', 'TEXTAREA:textarea:Who referred this person, any ', 'SELECT:select-one:Stage\nInquiry\nContacted\nInvite', 'SELECT:select-one:Owner (the member who follows ', 'TEXTAREA:textarea:Conversations, meetings attend', 'SELECT:select-one:Task status', 'INPUT:text:For example: invite to the nex', 'SELECT:select-one:Assign to\nChoose a member\nDhin', 'INPUT:date:Due date', 'SELECT:select-one:Reminder\nNo reminder\nOn the du', 'INPUT:text:Notes (optional)']
+PASS    DEEP-MEM-PROT-04 search rows 1 found True; form showed {'name': 'QA_TEST_ deep prospect 115104', 'email': 'qa+deep+prospect+115
+PASS    DEEP-MEM-PROT-05 hidden under Inquiry True; shown under Attended True
+BLOCKED DEEP-MEM-PROT-06 
+PASS    DEEP-MEM-PROT-07 edit page shows the prospect False; list shows it False; page calls ['GET /api/clubs/1/potential-members 403',
+PASS    DEEP-MEM-PROT-08 sideways overflow px {'mbers/v2': 0, 's/v2/add': 0}
+PASS    DEEP-MEM-PROT-09 confirm 'Delete Potential Member |  | Are you sure you want to delete QA_TEST_ deep prospect 115104? This acti
+TALLY {'PASS': 7, 'FAIL': 1, 'BLOCKED': 1}
