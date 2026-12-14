@@ -1,7 +1,8 @@
 "use client";
 
 // M03 event team: the district or club admins ROW syncs into Events (read-only here, plan E5), and the event's own
-// volunteers (event admin, scanner) picked from ROW members. Events emails each volunteer an invitation.
+// volunteers (event admin, scanner) picked from ROW members. Events emails each volunteer an invitation. An event
+// admin is the event manager or a registration / operations lead (Events setup lanes, 10 Dec).
 
 import { useState } from "react";
 import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
@@ -17,7 +18,8 @@ import { useFormat } from "@/hooks/useFormat";
 import { confirmDialog } from "@/lib/confirm";
 import { eventsErrorMessage } from "@/lib/events/http";
 import {
-  ROLE_LABEL, getEventStaff, getOrgStaff, inviteEventStaff, removeEventStaff, revokeEventInvite, type EventTeamRole, type StaffMember,
+  TEAM_CHOICES, choiceOf, choiceToRole, getEventStaff, getOrgStaff, inviteEventStaff, removeEventStaff, revokeEventInvite,
+  setEventStaffLanes, teamRoleLabel, type StaffMember, type TeamChoice,
 } from "@/lib/events/team";
 
 export default function EventTeamPage() {
@@ -25,7 +27,7 @@ export default function EventTeamPage() {
   const fmt = useFormat();
   const org = useEventsData(() => getOrgStaff(event.organizationId), [event.organizationId]);
   const staff = useEventsData(() => getEventStaff(event.id), [event.id]);
-  const [role, setRole] = useState<EventTeamRole>("scanner");
+  const [choice, setChoice] = useState<TeamChoice>("scanner");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +45,8 @@ export default function EventTeamPage() {
 
   function add([m]: PickedMember[]) {
     if (!m.email) return setError(`${m.name} has no email address in ROW. Add one to their profile first.`);
-    run(() => inviteEventStaff(event.id, { email: m.email, fullName: m.name, role }));
+    const { role, lanes } = choiceToRole(choice);
+    run(() => inviteEventStaff(event.id, { email: m.email, fullName: m.name, role, ...(lanes.length ? { lanes } : {}) }));
   }
 
   async function remove(s: StaffMember) {
@@ -51,10 +54,27 @@ export default function EventTeamPage() {
       run(() => removeEventStaff(event.id, s.membershipId));
   }
 
-  const memberRow = (s: StaffMember, action?: React.ReactNode) => (
+  // An event admin's lanes change in place; a scanner stays a scanner (Events has no role change: remove and re-add).
+  function changeLanes(s: StaffMember, c: TeamChoice) {
+    run(() => setEventStaffLanes(event.id, s.membershipId, choiceToRole(c).lanes));
+  }
+
+  const memberRow = (s: StaffMember, action?: React.ReactNode, editable = false) => (
     <tr key={s.membershipId}>
       <td className={agTd}><div>{s.name}</div><div className="text-caption-1-medium text-text-secondary">{s.email}</div></td>
-      <td className={`${agTd} whitespace-nowrap`}>{ROLE_LABEL[s.role] ?? s.role}</td>
+      <td className={`${agTd} whitespace-nowrap`}>
+        {editable && s.role === "event_admin" ? (
+          <NativeSelect
+            aria-label={`Role of ${s.name}`}
+            value={choiceOf(s.role, s.lanes) ?? ""}
+            disabled={busy}
+            onChange={(e) => e.target.value && changeLanes(s, e.target.value as TeamChoice)}
+          >
+            {choiceOf(s.role, s.lanes) === null && <option value="">{teamRoleLabel(s.role, s.lanes)}</option>}
+            {TEAM_CHOICES.filter((c) => c.value !== "scanner").map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </NativeSelect>
+        ) : teamRoleLabel(s.role, s.lanes)}
+      </td>
       <td className={`${agTd} whitespace-nowrap`}>{fmt.date(s.since)}</td>
       <td className={`${agTd} text-end`}>{action}</td>
     </tr>
@@ -74,7 +94,7 @@ export default function EventTeamPage() {
 
   return (
     <AgPage>
-      <EventHero section="Team" lead="Event admins manage this event; scanner volunteers check people in at the gate. Events emails each volunteer an invitation." tiles={tiles} />
+      <EventHero section="Team" lead="The event manager runs the whole event; a registration lead or an operations lead looks after one part; scanner volunteers check people in at the gate. Events emails each volunteer an invitation." tiles={tiles} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <AgCard className="lg:col-span-8">
@@ -89,11 +109,11 @@ export default function EventTeamPage() {
             <AgTable label="Event volunteers">
               {head}
               <tbody>
-                {members.map((s) => memberRow(s, <Button size="small" variant="secondary" disabled={busy} onClick={() => remove(s)}>Remove</Button>))}
+                {members.map((s) => memberRow(s, <Button size="small" variant="secondary" disabled={busy} onClick={() => remove(s)}>Remove</Button>, true))}
                 {staff.data?.invites.map((i) => (
                   <tr key={i.id}>
                     <td className={agTd}><div>{i.fullName}</div><div className="text-caption-1-medium text-text-secondary">{i.email}</div></td>
-                    <td className={`${agTd} whitespace-nowrap`}>{ROLE_LABEL[i.role] ?? i.role}</td>
+                    <td className={`${agTd} whitespace-nowrap`}>{teamRoleLabel(i.role, i.lanes)}</td>
                     <td className={`${agTd} whitespace-nowrap text-text-secondary`}>Invited, until {fmt.date(i.expiresAt)}</td>
                     <td className={`${agTd} text-end`}>
                       <Button size="small" variant="secondary" disabled={busy} onClick={() => run(() => revokeEventInvite(event.id, i.id))}>Cancel invite</Button>
@@ -110,9 +130,8 @@ export default function EventTeamPage() {
           <div className="space-y-4">
             <label className="block space-y-1.5 text-body-medium text-text-primary">
               <span>Add as</span>
-              <NativeSelect value={role} onChange={(e) => setRole(e.target.value as EventTeamRole)}>
-                <option value="scanner">Scanner volunteer</option>
-                <option value="event_admin">Event admin</option>
+              <NativeSelect value={choice} onChange={(e) => setChoice(e.target.value as TeamChoice)}>
+                {TEAM_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </NativeSelect>
             </label>
             <RowMemberPicker orgId={event.organizationId} actionLabel="Add to team" busy={busy} onPick={add} />

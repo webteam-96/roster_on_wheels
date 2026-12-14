@@ -14,6 +14,7 @@ import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
 import DataState from "@/components/events/EventsStates";
 import { useEventsData } from "@/components/events/useEventsData";
+import { MySetupCard } from "@/components/events/SetupChecklist";
 import { eventsErrorMessage } from "@/lib/events/http";
 import { getEventsLink, getEventsLinks, syncRoles, type EventsLink } from "@/lib/events/orgs";
 
@@ -66,6 +67,7 @@ export default function EventsHubPage() {
         <HeroTile label="Clubs" value={links.data ? fmt.number(rows.length - districts) : "-"} />
         <HeroTile label="Connected" value={links.data ? `${fmt.number(linked)} of ${fmt.number(rows.length)}` : "-"} sub="Reached in Events" />
       </AgHero>
+      {rows.length > 0 && <MySetupCard />}
       <DataState
         loading={links.loading}
         error={links.error}

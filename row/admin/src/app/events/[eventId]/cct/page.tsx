@@ -97,15 +97,20 @@ function SessionsTab({ eventId }: { eventId: string }) {
   const fmt = useFormat();
   const state = useEventsData(`cctsess:${eventId}`, (s) => getCctSessions(eventId, s));
   const [name, setName] = useState("");
+  // Starting and deleting need the session passkey (kept only on this page, never stored).
+  const [passkey, setPasskey] = useState("");
   const { busy, run } = useEventsAction();
   return (
     <div className="space-y-4">
+      <Panel title="Session passkey" description="Starting or deleting a session, and deleting referrals, need the passkey set for CCT on the Events server.">
+        <Field label="Passkey" htmlFor="cctPasskey"><Input id="cctPasskey" type="password" autoComplete="off" maxLength={200} value={passkey} onChange={(e) => setPasskey(e.target.value)} /></Field>
+      </Panel>
       <Panel title="Start a session" description="Each meeting day or round is a session; starting one ends the current one.">
         <div className="flex flex-wrap items-end gap-3">
           <Field label="Name" htmlFor="sessName"><Input id="sessName" maxLength={80} placeholder="e.g. Day 2 morning" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <Button disabled={busy} onClick={async () => {
+          <Button disabled={busy || !passkey} onClick={async () => {
             if (!(await confirmDialog({ title: "Start session", message: "Start a new session? The current one ends now.", confirmLabel: "Start" }))) return;
-            if (await run(() => startCctSession(eventId, name.trim()), "Session started")) { setName(""); state.reload(); }
+            if (await run(() => startCctSession(eventId, passkey, name.trim()), "Session started")) { setName(""); state.reload(); }
           }}>Start session</Button>
         </div>
       </Panel>
@@ -119,14 +124,17 @@ function SessionsTab({ eventId }: { eventId: string }) {
             { header: "", cell: (r) => (
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => exportCct(eventId, r.id, "xlsx"))}>Export</Button>
-                <Button size="sm" variant="outline" disabled={busy || r.notes === 0} onClick={async () => {
+                <Button size="sm" variant="outline" disabled={busy || !passkey || r.notes === 0} onClick={async () => {
                   if (!(await confirmDialog({ title: "Delete referrals", message: `Delete all ${r.notes} referrals in ${r.name}? This cannot be undone.`, destructive: true, confirmLabel: "Delete" }))) return;
-                  if (await run(() => deleteCctNotes(eventId, r.id), "Referrals deleted")) state.reload();
+                  if (await run(() => deleteCctNotes(eventId, r.id, passkey), "Referrals deleted")) state.reload();
                 }}>Delete referrals</Button>
-                {!r.isCurrent && <Button size="sm" variant="outline" disabled={busy} onClick={async () => {
-                  if (!(await confirmDialog({ title: "Delete session", message: `Delete ${r.name}?`, destructive: true, confirmLabel: "Delete" }))) return;
-                  if (await run(() => deleteCctSession(eventId, r.id), "Session deleted")) state.reload();
-                }}>Delete</Button>}
+                {/* Any session can go (Events 998523d9): deleting the current one hands the board to the one before it. */}
+                <Button size="sm" variant="outline" disabled={busy || !passkey} onClick={async () => {
+                  const message = (r.notes ? `${r.notes} referrals in ${r.name} go for good, also from members' reports.` : `${r.name} has no referrals.`)
+                    + (r.isCurrent ? " The board moves to the session before it, or a fresh one starts." : "") + " This cannot be undone.";
+                  if (!(await confirmDialog({ title: `Delete ${r.name}?`, message, destructive: true, confirmLabel: "Delete" }))) return;
+                  if (await run(() => deleteCctSession(eventId, r.id, passkey), "Session deleted")) state.reload();
+                }}>Delete</Button>
               </div>
             ) },
           ]} />

@@ -26,8 +26,10 @@ export interface ContentSettings {
   sponsorsButton: boolean;
   sponsorOrder: "custom" | "az";
   sponsorLayouts: Record<string, "cards" | "list">;
+  /** The sponsor tiers top first, lower-cased ([] = the order of each tier's first sponsor). Events f198661b. */
+  sponsorTierOrder?: string[];
 }
-export type SaveContentSettingsBody = Partial<Omit<ContentSettings, "sponsorLayouts">>;
+export type SaveContentSettingsBody = Partial<Omit<ContentSettings, "sponsorLayouts" | "sponsorTierOrder">>;
 export const GALLERY_MAX = 30;
 
 export interface Zone { id: string; name: string; code?: string | null; color?: string | null; hall?: string | null; sortOrder: number }
@@ -72,6 +74,21 @@ export const getSponsors = (eventId: string, signal?: AbortSignal) => list<Admin
 export const saveSponsor = (eventId: string, id: string | null, body: SaveSponsorBody) => save<AdminSponsor>(eventId, "sponsors", id, body);
 export const deleteSponsor = (eventId: string, id: string) => remove(eventId, "sponsors", id);
 export const orderSponsors = (eventId: string, ids: string[]) => eventsFetch<AdminSponsor[]>(`${ev(eventId)}/sponsors/order`, { method: "PUT", body: { ids } });
+/** The order of the sponsor tiers in the app, in both the custom and the A to Z sponsor order (keys as sponsorTiers gives). */
+export const saveSponsorTierOrder = (eventId: string, tiers: string[]) =>
+  eventsFetch<{ tiers: string[] }>(`${ev(eventId)}/sponsors/tier-order`, { method: "PUT", body: { tiers } });
+
+/** The tiers that have sponsors, in the app's order: saved order first, then the rest by their first sponsor (Events'
+ * SponsorOrdering rule). key = trimmed, lower-cased (what Events stores); label as the first sponsor spells it. */
+export function sponsorTiers(rows: AdminSponsor[], tierOrder: string[] = []): { key: string; label: string }[] {
+  const seen = new Map<string, string>();
+  for (const s of rows) {
+    const label = s.tier?.trim();
+    if (label && !seen.has(label.toLowerCase())) seen.set(label.toLowerCase(), label);
+  }
+  const rank = (k: string) => (tierOrder.includes(k) ? tierOrder.indexOf(k) : Number.MAX_SAFE_INTEGER);
+  return [...seen].map(([key, label]) => ({ key, label })).sort((a, b) => rank(a.key) - rank(b.key));
+}
 
 /** A dry run checks the file and writes nothing. */
 export function importContent(eventId: string, kind: ContentImportKind, file: File, dryRun: boolean) {

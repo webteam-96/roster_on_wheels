@@ -32,10 +32,14 @@ export const getCctUsage = (eventId: string, signal?: AbortSignal) => eventsFetc
 export const getCctDashboard = (eventId: string, session: string | undefined, signal?: AbortSignal) =>
   eventsFetch<CctDashboard>(`${cct(eventId)}/dashboard${qs({ session })}`, { signal });
 export const getCctSessions = (eventId: string, signal?: AbortSignal) => eventsFetch<CctSession[]>(`${cct(eventId)}/sessions`, { signal });
+// Start, delete and delete-referrals need the session passkey set on the Events server (Cct__SessionPasskey).
+const passkeyHeader = (passkey: string) => ({ "X-Cct-Passkey": passkey });
 /** Starts a new session; the current one ends. */
-export const startCctSession = (eventId: string, name?: string) => eventsFetch<CctSession>(`${cct(eventId)}/sessions`, { method: "POST", body: { name: name || undefined } });
-export const deleteCctSession = (eventId: string, id: string) => eventsFetch<{ deleted: boolean }>(`${cct(eventId)}/sessions/${enc(id)}`, { method: "DELETE" });
-export const deleteCctNotes = (eventId: string, session: string) =>
-  eventsFetch<{ notes: number }>(`${cct(eventId)}/sessions/${enc(session)}/delete-notes`, { method: "POST", body: {} });
+export const startCctSession = (eventId: string, passkey: string, name?: string) =>
+  eventsFetch<CctSession>(`${cct(eventId)}/sessions`, { method: "POST", body: { name: name || undefined }, headers: passkeyHeader(passkey) });
+export const deleteCctSession = (eventId: string, id: string, passkey: string) =>
+  eventsFetch<{ deleted: boolean }>(`${cct(eventId)}/sessions/${enc(id)}`, { method: "DELETE", headers: passkeyHeader(passkey) });
+export const deleteCctNotes = (eventId: string, session: string, passkey: string) =>
+  eventsFetch<{ notes: number }>(`${cct(eventId)}/sessions/${enc(session)}/delete-notes`, { method: "POST", body: {}, headers: passkeyHeader(passkey) });
 export const exportCct = (eventId: string, session: string | undefined, format: "xlsx" | "csv") =>
   eventsDownload(`${cct(eventId)}/export${qs({ session, format })}`, `cct.${format}`);

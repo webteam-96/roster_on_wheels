@@ -9,6 +9,7 @@ import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { EventHero } from "@/components/events/EventHero";
+import { EventSetupCard } from "@/components/events/SetupChecklist";
 import ErrorAlert from "@/components/ErrorAlert";
 import CopyLink from "@/components/events/CopyLink";
 import { useEvent } from "@/components/events/EventContext";
@@ -100,6 +101,8 @@ export default function EventOverviewPage() {
         action={<ButtonLink href={`/events/${event.id}/edit`} variant="secondary" leadingIcon={Pencil}>Edit details</ButtonLink>}
         tiles={tiles}
       />
+
+      <EventSetupCard eventId={event.id} status={event.status} />
 
       <DataState loading={false} error={stats.error || summary.error} onRetry={() => { stats.reload(); summary.reload(); }}>
         {summary.data && Object.keys(summary.data.byStatus).length > 0 && (

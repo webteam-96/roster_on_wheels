@@ -190,9 +190,10 @@ public class EventsBridge(HttpClient http, IOptions<EventsOptions> options, Even
 
     private static readonly string[] RequestHeaders =
         // The public pages' tokens, which Events reads only from these headers: /badge (X-Badge-Link), invitation and
-        // preview links on /register and /e (X-Invite-Token, X-Preview-Token).
+        // preview links on /register and /e (X-Invite-Token, X-Preview-Token). X-Cct-Passkey: CCT session start, delete
+        // and delete-referrals need it (without it they were always refused).
         { "Accept", "Accept-Language", "If-None-Match", "If-Modified-Since", "Range", "X-Time-Zone",
-          "X-Badge-Link", "X-Invite-Token", "X-Preview-Token" };
+          "X-Badge-Link", "X-Invite-Token", "X-Preview-Token", "X-Cct-Passkey" };
     private static readonly string[] ResponseHeaders =
         { "Content-Type", "Content-Length", "Content-Disposition", "Content-Encoding", "Content-Range", "Accept-Ranges",
           "Cache-Control", "ETag", "Last-Modified", "Retry-After" };

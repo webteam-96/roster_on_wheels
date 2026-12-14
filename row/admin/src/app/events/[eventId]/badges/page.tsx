@@ -3,6 +3,7 @@
 // M17 Badges & QR: template designer (fields, QR placement, live preview), print jobs, blank badges and badge emails.
 // Pass mapping removed 9 Dec (Events D-56: always one badge per registration).
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { Button } from "@/components/ui/button";
@@ -26,10 +27,13 @@ import {
 
 export default function EventBadgesPage() {
   const eventId = useEventId();
+  // ?tab= opens a section (links from the event setup checklist).
+  const asked = useSearchParams()?.get("tab") ?? "";
+  const tab = ["design", "print", "blank", "send"].includes(asked) ? asked : "design";
   return (
     <div className="space-y-6">
       <EventHero section="Badges" lead="Design the badge, print it, and email it to registrants." />
-      <Tabs defaultSelectedKey="design">
+      <Tabs defaultSelectedKey={tab}>
         <TabList aria-label="Badges sections" className="overflow-x-auto">
           <Tab id="design">Templates</Tab>
           <Tab id="print">Print</Tab>

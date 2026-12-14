@@ -19,7 +19,7 @@ import {
 } from "@/components/events/EventsData";
 import {
   FEATURES, GALLERY_MAX, deleteScheduleItem, deleteSession, deleteSponsor, deleteZone, getContentSettings, getEventFeatures,
-  getSchedule, getSessions, getSponsors, getZones, importContent, orderSponsors, saveContentSettings, saveEventFeatures,
+  getSchedule, getSessions, getSponsors, getZones, importContent, orderSponsors, saveContentSettings, saveEventFeatures, saveSponsorTierOrder, sponsorTiers,
   saveScheduleItem, saveSession, saveSponsor, saveZone,
   type AdminSponsor, type ContentImportKind, type ContentImportResult, type ContentSettings, type EventFeaturesView,
 } from "@/lib/events/content";
@@ -176,7 +176,16 @@ function SponsorsTab({ eventId }: { eventId: string }) {
     if (await run(() => orderSponsors(eventId, ids))) state.reload();
   };
   const rows = [...(state.data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
+  // Tier order (Events f198661b): which tier the app lists first, in both sponsor orders; each move saves.
+  const settings = useEventsData(`cset:${eventId}`, (s) => getContentSettings(eventId, s));
+  const tiers = sponsorTiers(rows, settings.data?.sponsorTierOrder ?? []);
+  const moveTier = async (i: number, by: -1 | 1) => {
+    const keys = tiers.map((t) => t.key);
+    [keys[i], keys[i + by]] = [keys[i + by], keys[i]];
+    if (await run(() => saveSponsorTierOrder(eventId, keys), "Tier order saved")) settings.reload();
+  };
   return (
+    <div className="space-y-4">
     <CrudList title="Sponsors" noun="Sponsor" state={state} fields={SPONSOR_FIELDS} label={(r) => r.name} emptyText="No sponsors yet."
       extraActions={<ImportButton eventId={eventId} kind="sponsors" onDone={state.reload} />}
       onSave={(id, body) => saveSponsor(eventId, id, body)} onDelete={(id) => deleteSponsor(eventId, id)}
@@ -193,6 +202,22 @@ function SponsorsTab({ eventId }: { eventId: string }) {
         { header: "Sponsor", cell: (r) => <><strong>{r.name}</strong>{r.tier && <span className="block text-xs text-muted-foreground">{r.tier}</span>}</> },
         { header: "Shown", cell: (r) => (r.isActive ? "Yes" : "No") },
       ]} />
+    {tiers.length >= 2 && settings.data && (
+      <Panel title="Tier order" description="The app shows the tiers in this order, also when sponsors are A to Z. Sponsors without a tier come last.">
+        <ol className="m-0 list-none divide-y divide-separator-border rounded-lg border border-separator-border p-0">
+          {tiers.map((t, i) => (
+            <li key={t.key} className="flex items-center justify-between gap-2 px-4 py-2">
+              <span className="text-body-medium text-text-primary"><span className="me-2 tabular-nums text-text-secondary">{i + 1}.</span>{t.label}</span>
+              <span className="flex gap-1">
+                <Button size="xs" variant="ghost" aria-label={`Move ${t.label} up`} disabled={busy || i === 0} onClick={() => moveTier(i, -1)}>Up</Button>
+                <Button size="xs" variant="ghost" aria-label={`Move ${t.label} down`} disabled={busy || i === tiers.length - 1} onClick={() => moveTier(i, 1)}>Down</Button>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Panel>
+    )}
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@
 // M18 Gate: live check-in, categories, scan limits, scanner booths and their sign-ins, gate settings, scan log,
 // gate reports and exports.
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { Button } from "@/components/ui/button";
@@ -30,10 +31,13 @@ const statusText = (s: string) => SCAN_STATUS_LABELS[s] ?? s;
 
 export default function EventGatePage() {
   const eventId = useEventId();
+  // ?tab= opens a section (links from the event setup checklist).
+  const asked = useSearchParams()?.get("tab") ?? "";
+  const tab = ["live", "categories", "limits", "booths", "log", "reports", "settings"].includes(asked) ? asked : "live";
   return (
     <div className="space-y-6">
       <EventHero section="Gate" lead="Check-in at the gate: who may enter where, how often, and who has come in." />
-      <Tabs defaultSelectedKey="live">
+      <Tabs defaultSelectedKey={tab}>
         <TabList aria-label="Gate sections" className="overflow-x-auto">
           <Tab id="live">Live</Tab>
           <Tab id="categories">Categories</Tab>

@@ -372,6 +372,19 @@ public partial class EventsBridgeTests
         Assert.Equal("tok-abc", Assert.Single(req.Headers.GetValues(header)));
     }
 
+    // CCT session controls read the passkey only from this header: dropping it refused every start and delete.
+    [Fact]
+    public async Task Cct_passkey_reaches_events()
+    {
+        var rig = Make((_, _, _) => Task.FromResult(Json(HttpStatusCode.OK)));
+        var ctx = Ctx("DELETE");
+        ctx.Request.Headers["X-Cct-Passkey"] = "pk-1";
+        await rig.Bridge.ForwardAsync(ctx, $"events/{Guid.NewGuid()}/cct/sessions/{Guid.NewGuid()}", 7);
+
+        var req = Assert.Single(rig.Stub.Requests);
+        Assert.Equal("pk-1", Assert.Single(req.Headers.GetValues("X-Cct-Passkey")));
+    }
+
     [Fact]
     public async Task Kill_switch_answers_503()
     {
