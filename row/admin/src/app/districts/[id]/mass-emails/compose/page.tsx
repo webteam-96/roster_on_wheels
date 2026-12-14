@@ -299,7 +299,7 @@ function DistrictComposeContent() {
           </Button>
           <Button onClick={() => handleSave(false)} disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
-            Send to {recipientCount.membersWithEmail} members
+            Send to {recipientCount.membersWithEmail} member{recipientCount.membersWithEmail !== 1 ? "s" : ""}
           </Button>
         </div>
       </div>

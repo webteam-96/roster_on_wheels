@@ -140,7 +140,6 @@ import '../../presentation/screens/clubs/modules/bulletins/club_stories_screen.d
 import '../../presentation/screens/clubs/modules/speakers/speaker_bureau_screen.dart';
 import '../../presentation/screens/member_map/business_directory_screen.dart';
 import '../../presentation/screens/member_map/member_map_screen.dart';
-import '../../presentation/screens/goal_setting/district_goal_messages_screen.dart';
 import '../../presentation/screens/planning/next_year_screen.dart';
 import '../../presentation/screens/moderation/admin_goals.dart';
 import '../../presentation/screens/settings/comms_preferences_screen.dart';
@@ -379,7 +378,6 @@ class AppRouter {
         GoRoute(path: '/clubs/:id/donation-campaigns', builder: (_, state) => donationCampaignsScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/donation-campaigns', builder: (_, state) => donationCampaignsScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/job-board-review', builder: (_, state) => jobBoardReviewScreen(int.parse(state.pathParameters['id']!))),
-        GoRoute(path: '/districts/:id/goal-messages', builder: (_, state) => DistrictGoalMessagesScreen(districtId: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/speakers', builder: (_, state) => ClubSpeakersScreen(clubId: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/bulletins', builder: (_, state) => ClubBulletinsScreen(clubId: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/stories', builder: (_, state) => ClubStoriesScreen(clubId: int.parse(state.pathParameters['id']!))),

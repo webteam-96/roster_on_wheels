@@ -4,6 +4,17 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-14: Events catch-up to 9bcc0d37 (uncommitted, not deployed)
+
+- Event setup checklist and My setup card come from Events (it ticks items from the event's data); ROW only labels
+  each item and links it to its ROW page. Why: one source of truth for "done", nobody can tick by hand.
+- Leads are presets of the event_admin role (Events setup lanes), not new roles; the custom lane mix stays read-only.
+- Members "Installed" not ported: it counts Events app sign-ins, which ROW members never make (they use the ROW app).
+- Bridge forwards `X-Cct-Passkey` (fix: CCT session controls were always refused). The passkey is typed on the page,
+  never stored.
+- Money, settlements, Forgot password and global email template changes skipped (Stripe-only, ROW owns identity).
+Details: `docs/plans/2026-12-14-events-catchup.md`.
+
 ## 2026-12-11: QA bug-fix round (uncommitted, not deployed)
 
 Decisions made while fixing (details per bug in `qa/fix/*.md`, states in `qa/bugs.md`):
@@ -1968,3 +1979,24 @@ Menu search lists pages found inside a section as "Section › Page".
   Switching tabs keeps the page: the navy pill moves like a water droplet and sends out a ripple, and the hero text and
   list crossfade (HeroTabs starts the view transition itself; styles/page-transitions.css). Both lists load on open;
   the "Search to list" step is gone.
+
+## 2026-12-14: RIZones modules with zero errors (owner: "same as RIZones, every single thing")
+
+Full log: docs/plans/2026-12-14-rizones-zero-errors.md; coverage: docs/rizones-coverage-2026-12-14.md.
+- Rule used for every finding (owner 14 Dec): check how RIZones does it and do the same. Changed only real errors
+  (500s, 403 to the right user, wrong messages, silent failures); RIZones behaviour kept where it is a design choice.
+- District managers may VIEW (not change) their clubs' event payment links, as in RIZones (EventPaymentLinksController
+  ViewsAsync / CanViewLinkAsync; writes keep the manager checks).
+- Credit packs: Add Credit tops up the existing pack and delete removes the pack: same as RIZones, kept.
+- Goal message threads: a District Admin needs AllClubsAccess for a club thread: same as RIZones, kept. Likewise the
+  club module pages a District Admin opens only with AllClubsAccess (Super Admin grants it).
+- OCV document types and TRF fund masters: Super Admin check fixed (the code read a roleName claim ROW never issues).
+- Club leadership Make admin: an email failure answers 200 "now an admin, email not sent" (the role is given).
+- Club dues: a rejection needs a reason on the API too; CMR email settings refuse a bad CC address; District Governor
+  create needs district + year; zone / club Rotary ID held by a deleted row answer clearly (no 500).
+- Rotary.org club login GET still returns the saved password to the club admin (RIZones same; the Flow-Bot setup shows
+  it). Flagged to the owner, not changed.
+- AI assistant: stays OFF (owner 14 Dec). Tested on a separate local instance; scopes and injection checks pass.
+  Read-only DB user script ported: database/maintenance/assistant_readonly_user.sql (run before ever switching it on).
+- App: Clubs / Districts lists called the API without /api (RIZones' base URL includes it) and never loaded; fixed.
+  Rotary Years screen is a list + "Add next year" as in the admin; club monthly report project paths carry the year.

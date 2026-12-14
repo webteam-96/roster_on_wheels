@@ -74,9 +74,9 @@ open the file for the text. Do not edit by hand.
   -   19. Gates
   - … 15 more headings
 
-## row (77 documents)
+## row (80 documents)
 
-- **row/HANDOFF.md** (50 KB)
+- **row/HANDOFF.md** (72 KB)
   - ROW: session handoff (read this first)
   -   Ground rules (from the user)
   -   Done on 2026-10-19
@@ -113,8 +113,25 @@ open the file for the text. Do not edit by hand.
   -   Configuration (set per server as environment variables; never commit values)
   -   Checks
   -   Refreshing from a newer RIZones copy
-- **row/ROW-CHANGES.md** (158 KB)
+- **row/ROW-CHANGES.md** (198 KB)
   - ROW changes to consider later
+  -   2026-12-14: Events catch-up to 9bcc0d37 (uncommitted, not deployed)
+  -   2026-12-11: QA bug-fix round (uncommitted, not deployed)
+  -   2026-12-10: Super Admin > Menus, a switch for every club and district menu entry (owner; uncommitted, done)
+  -   2026-12-09: Events catch-up to e2d29aa9; report builder all districts; AG phone menu
+  -   2026-12-09: AG dashboard, one page for club data; Reports as a list
+  -   2026-12-09: Club and district site links open the real site; AG header
+  -   2026-12-09: District E-Governance banner counts the same reports as the ring
+  -   2026-12-09: Report builder, round 1 of the expansion (7 more sources, 12 in all)
+  -   2026-12-09: District Committee list also shows club officers and admins
+  -   2026-12-09: Online / Offline payment switch; district Engagement & Network, Youth Programs, Service Hours gone (owner; uncommitted, done)
+  -   2026-12-09: District admin Members & Clubs and Goals & Awards trimmed to the RIZones shape (owner; uncommitted, done)
+  -   2026-12-08: Settings hub: Clubs and Districts each one item with tabs (owner; uncommitted)
+  -   2026-12-08: AG tabs: one job each, no repeated figures (owner; uncommitted)
+  -   2026-12-08: AG dashboard: top tabs, My Clubs + District View merged, E-Governance (owner; uncommitted)
+  -   2026-12-08: Super Admin back to the RIZones layout (owner; uncommitted)
+  -   2026-12-08: RIZones pull ported (done, uncommitted)
+  -   2026-12-03: ClubRunner gaps (done)
   -   2026-12-01: Events + QR module (Kaizen Events behind a ROW bridge; owner; uncommitted)
   -   2026-12-01: RIZones 1 Dec port (`61b02367`, `a53f383b`; owner; branch `feat/rizones-pull-2026-12-01`)
   -   2026-11-30: Super Admin live test fixes (owner; not deployed)
@@ -122,24 +139,7 @@ open the file for the text. Do not edit by hand.
   -   2026-11-30: RIZones 17-20 Nov gap ported (owner; not committed)
   -   2026-11-28: admin design reverted to 24 Nov, features kept (owner, 27 Nov; branch `fix/admin-design-revert`)
   -   2026-11-27: district websites on the club-site wildcard (owner; not committed)
-  -   2026-11-27: RIZones pull port, new goal flow, admin components, OMS ROW-94 to ROW-97 (owner; not committed)
-  -   2026-11-25: app member test, 24 findings fixed (owner; not committed)
-  -   2026-11-25: email-only sign-in, RIZones leftovers, district switcher (owner; not committed)
-  -   2026-11-25: Daily Statistics Report (owner: table only after a click, Send Email Now fails; not committed)
-  -   2026-11-25: app motion and bento grid (owner: the app is plain, no animation; not committed)
-  -   2026-11-25: admin fixed layout and shared components (owner: different header on every page, buttons too round, no card design; not committed)
-  -   2026-11-25: currencies, and simulated payments for district 5656 only (owner; not committed)
-  -   2026-11-25: admin look and motion (owner: too plain, some AI slop, white too bright; not committed)
-  -   2026-11-23: admin UI fixes from the owner's live review (not committed)
-  -   2026-11-23: test-site sign-in fails with 500 (found; fix waits for the server)
-  -   2026-11-23: district website = the 7 designed themes on ROW data (not committed)
-  -   2026-11-20: full test pass, two real bugs fixed (not committed)
-  -   2026-11-20: OMS ROW-60 to ROW-69 (not committed)
-  -   2026-11-19: Member directory export, competitor-gap plan (not committed)
-  -   2026-11-19: RIZones pull of 9-17 Nov ported (worktree `E:/row-lanes/rizones-1117`, branch `feat/rizones-pull-2026-11-17`, not committed)
-  -   2026-11-18: Audit fixes, OMS ROW-54/55, app fixes, link previews, Madras Legacy removed (not committed)
-  -   Club website replaced (2026-11-17, done)
-  - … 34 more headings
+  - … 56 more headings
 - **row/STATUS-REPORT.md** (6 KB)
   - ROW status report (updated 2026-10-23, evening)
   -   Done (verified on a local copy of production, `row_prod_copy`)
@@ -167,7 +167,7 @@ open the file for the text. Do not edit by hand.
   -   8. Open decisions (owner: product / company)
   -   9. Working rules agreed with the team
   -   10. How to resume
-- **row/TRACKER.md** (27 KB)
+- **row/TRACKER.md** (28 KB)
   - ROW work tracker
   -   1. Summary
   -   2. Skipped modules: remove completely
@@ -176,8 +176,16 @@ open the file for the text. Do not edit by hand.
   -   5. New spec modules (Build Specification v4.1)
   -   6. Blocked or on hold
   -   7. Launch items (build guide)
-- **row/admin/AGENTS.md** (0 KB)
+- **row/db.txt** (0 KB)
+  - _local syste:_
+- **row/admin/AGENTS.md** (5 KB)
   -   This is NOT the Next.js you know
+  - BoardUI design rules
+  -   Components first
+  -   Color: semantic tokens only
+  -   Typography: composite utilities only
+  -   Spacing and shape
+  -   Mechanics
 - **row/admin/README.md** (1 KB)
   -   Getting Started
   - or
@@ -185,6 +193,10 @@ open the file for the text. Do not edit by hand.
   - or
   -   Learn More
   -   Deploy on Vercel
+- **row/api/App_Data/mass-email-files/69a52d62d7af4cd3a168dbf4a80d271d.txt** (0 KB)
+  - _ZZTEST notes file_
+- **row/api/App_Data/mass-email-files/bd0909e649b84edfb2c16d2157e52970.txt** (0 KB)
+  - _ZZTEST notes file_
 - **row/assistant-web/README.md** (1 KB)
   - Rotary AI Assistant — web chat UI
   -   Develop
@@ -299,7 +311,7 @@ open the file for the text. Do not edit by hand.
   -   Events settings (names only; values on the server)
   -   Updating
   -   Local development
-- **row/deploy/iis/README.md** (9 KB)
+- **row/deploy/iis/README.md** (10 KB)
   - ROW test go-live on IIS (test.rosteronwheels.com)
   -   1. Server prerequisites (once)
   -   2. API: Plesk subdomain `api.test.rosteronwheels.com`
@@ -315,12 +327,13 @@ open the file for the text. Do not edit by hand.
   -   4. Rotary.org sync (owner decision)
   -   5. RCC goals worker (optional)
   -   6. Rotary.org reports download (optional)
-- **row/district-website/README.md** (2 KB)
+- **row/district-website/README.md** (3 KB)
   - ROW District website — 7 React themes
   -   Folders
   -   Run (React dev server, no build)
   -   Build
   -   Data
+  -   API address and the server security policy (7 Dec 2026)
 - **row/integrations/wordpress/row-connector/readme.txt** (1 KB)
   - _=== ROW Connector ===_
 - **row/mobile/ANALYSIS.md** (7 KB)
@@ -664,7 +677,7 @@ open the file for the text. Do not edit by hand.
   -   Server setup
   -   Options
 
-## reference (370 documents)
+## reference (432 documents)
 
 - **reference/RotaryIndia_Admin_API_Claude/Announcements.txt** (0 KB)
   - _Announcements:_
@@ -2576,10 +2589,72 @@ open the file for the text. Do not edit by hand.
   - _Digitized data copyright (c) 2010 Google Corporation_
 - **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/LICENSE-Noto-OFL.txt** (4 KB)
   - _Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)_
-- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/README.txt** (0 KB)
-  - _Badge fonts (P07b decision 7), embedded in Kaizen.Infrastructure so every server prints the same._
-- **reference/kaizen_events_merge/deploy/README-2026-12-02.txt** (1 KB)
-  - _Kaizen Events deploy for qrdemo.kaizenevents.live, built 2026-12-02 from main cb43a433 (code = 2cb07708)._
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Anton.txt** (4 KB)
+  - _Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-ArchivoNarrow.txt** (4 KB)
+  - _Copyright 2019 The Archivo Narrow Project Authors (https://github.com/Omnibus-Type/ArchivoNarrow)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-BarlowCondensed.txt** (4 KB)
+  - _Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-BebasNeue.txt** (4 KB)
+  - _Copyright © 2010 by Dharma Type._
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-DMSans.txt** (4 KB)
+  - _Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-DancingScript.txt** (4 KB)
+  - _Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Nam_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-EBGaramond.txt** (4 KB)
+  - _Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-GreatVibes.txt** (4 KB)
+  - _Copyright 2015 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Hind.txt** (4 KB)
+  - _Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com)._
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Inter.txt** (4 KB)
+  - _Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-JetBrainsMono.txt** (4 KB)
+  - _Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Lato.txt** (4 KB)
+  - _Copyright (c) 2010-2014 by tyPoland Lukasz Dziedzic (team@latofonts.com) with Reserved Font Name "Lato"_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-LibreBaskerville.txt** (4 KB)
+  - _Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville) with Reserved Font_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Lora.txt** (4 KB)
+  - _Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora"._
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Merriweather.txt** (4 KB)
+  - _Copyright 2020 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather4) with Reserved Font Name "M_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Montserrat.txt** (4 KB)
+  - _Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Mukta.txt** (4 KB)
+  - _Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved._
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-NotoSansDevanagari.txt** (4 KB)
+  - _Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-NotoSansGujarati.txt** (4 KB)
+  - _Copyright 2022 The Noto Project Authors (https://github.com/notofonts/gujarati)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Nunito.txt** (4 KB)
+  - _Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-OpenSans.txt** (4 KB)
+  - _Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Oswald.txt** (4 KB)
+  - _Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-PTSerif.txt** (4 KB)
+  - _Copyright (c) 2010, ParaType Ltd. (http://www.paratype.com/public),_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Pacifico.txt** (4 KB)
+  - _Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-PlayfairDisplay.txt** (4 KB)
+  - _Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Fon_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Poppins.txt** (4 KB)
+  - _Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Raleway.txt** (4 KB)
+  - _Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name "Raleway"._
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Roboto.txt** (4 KB)
+  - _Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-Rubik.txt** (4 KB)
+  - _Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-SourceSans3.txt** (4 KB)
+  - _Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a tr_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/OFL-WorkSans.txt** (4 KB)
+  - _Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/README.txt** (2 KB)
+  - _Badge fonts (P07b decision 7, D-70), embedded in Kaizen.Infrastructure so every server prints the same. The list of_
+- **reference/kaizen_events_merge/deploy/README-2026-12-14.txt** (1 KB)
+  - _Build 2026-12-14 from main 9bcc0d37 (previous build: 032171b9, 2026-12-10)_
 - **reference/kaizen_events_merge/deploy/backend/LandingTemplates/CREDITS.md** (2 KB)
   - Landing template pictures
 - **reference/kaizen_events_merge/deploy/frontend/fonts/OFL-Outfit.txt** (4 KB)
@@ -2658,7 +2733,7 @@ open the file for the text. Do not edit by hand.
   -   3. New in the unified platform (no source feature ID)
   -   4. Full matrix (342 rows; 331 before the KE re-check)
   -   5. Verification
-- **reference/kaizen_events_merge/docs/04a-decisions-log.md** (25 KB)
+- **reference/kaizen_events_merge/docs/04a-decisions-log.md** (125 KB)
   - Phase 2 decisions log
   -   Parity-gap decisions (2026-11-27)
 - **reference/kaizen_events_merge/docs/04b-unified-flow.md** (5 KB)
@@ -2700,32 +2775,41 @@ open the file for the text. Do not edit by hand.
   -   1. How it was run
   -   2. Checks and results
   -   3. Conclusion
-- **reference/kaizen_events_merge/docs/08-plan-status.md** (69 KB)
+- **reference/kaizen_events_merge/docs/08-plan-status.md** (131 KB)
   - 08 — Plan status
+  -   Full backend suite on main 2987c4fb (overnight 2026-12-06)
+  -   Full backend suite on main e813532e (overnight 2026-12-05)
+  -   Full backend suite on main 802537b5 (overnight 2026-12-04)
+  -   Check G merged into main (ub-app-copy)
+  -   Combined check (branch `combined`): merged into main
+  -   D-71 after-login usability pass, round 1 (requested by the user directly)
+  -   D-72 messaging provider keys from the dashboard (requested by the user directly)
+  -   D-73 sign-in without captcha, growing wait (requested by the user directly)
+  -   D-70 many more badge fonts (requested by the user directly)
+  -   D-62 payment parity fixes (requested by the user directly)
+  -   D-64 Finance matches live KE (requested by the user directly)
+  -   D-67 Copy invite link, test servers only (requested by the user directly)
+  -   D-68 QA round 1 fixes (branch `qa-fixes`)
+  -   D-57 panel fixes (requested by the user directly)
+  -   D-65 payment flow fixes (approved by the user)
+  -   D-66 splits missing safety net (requested by the user directly)
+  -   D-63 badge templates usability redesign and D-59 designer text features (requested by the user directly)
   -   Form link /register/:slug (requested by the user directly)
   -   Batch 2 merged into main (main-b2)
   -   Big check A merged into main (batch-a)
+  -   D-69 multi-select delete (bulk-delete, merged)
+  -   Check F merged into main (confirm-dialogs)
+  -   Big check E merged into main (batch-e)
   -   P15e merged into main (p15e-light-polish)
-  -   Big check D merged into main (batch-d)
-  -   Big check C merged into main (batch-c)
-  -   Big check B merged into main (batch-b)
-  -   Parity gaps (audit 2026-11-27)
-  -   KE re-check (e04018e)
-  -   QR re-check (2026-11-20)
-  -   P03c-2 progress
-  -   P03c progress
-  -   P03b-2 progress
-  -   P03b progress
-  -   P03a progress
-  -   Dependencies (what each plan needs first)
-  -   Rules that apply to every plan
-- **reference/kaizen_events_merge/docs/09-parity-audit.md** (66 KB)
+  - … 14 more headings
+- **reference/kaizen_events_merge/docs/09-parity-audit.md** (78 KB)
   - 09 — Feature-parity audit (Kaizen Events, Udhyam Bharat, Kaizen-QR)
   -   1. Summary counts
   -   2. GAP table (no code and no owning plan, or an unowned missing part)
   -   3. Items the inventories missed
   -   4. Planned but not yet built
   -   Appendix: per-row classification (batch-b `2f113ba2`)
+  -   2026-12-10 re-check: new KE and UB commits
 - **reference/kaizen_events_merge/docs/coverage-kaizen-events.md** (142 KB)
   - Coverage — Kaizen Events (KE)
   -   Totals
@@ -3456,7 +3540,7 @@ open the file for the text. Do not edit by hand.
   -   Build decisions (for the user to accept)
   -   User decisions after build (2026-11-27)
   -   Leftovers build (2026-11-28): the kiosk short link (build decision 16)
-- **reference/kaizen_events_merge/docs/plans/2026-11-24-p08d-cct-referrals-api.md** (46 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p08d-cct-referrals-api.md** (47 KB)
   - P08d CCT (Contact and Referral Exchange) API: Plan (decisions first)
   -   Dependencies
   -   Decisions for the user to confirm
@@ -3655,7 +3739,7 @@ open the file for the text. Do not edit by hand.
   -   Leftovers build (2026-11-28): Task 4 `EmailSendersStep`
   -   Big check D (2026-11-30): KE `payment_otp` (the P06d deferred note)
   -   D-44 (2026-11-30): KE contact messages imported
-- **reference/kaizen_events_merge/docs/plans/2026-11-24-p13e-payments-cash-history.md** (66 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p13e-payments-cash-history.md** (67 KB)
   - P13e: Migrator payments as history: accounts, fee rules, Route, payments, refunds, orphans, cash, venue holds and volunteers (backend)
   -   Dependencies (all explicit)
   -   Decisions for the user to confirm
@@ -3796,7 +3880,7 @@ open the file for the text. Do not edit by hand.
   -   Build status
   -   User decisions after build (2026-11-28)
   -   Big check D (2026-11-30): decision 12 built (the P13f follow-up)
-- **reference/kaizen_events_merge/docs/plans/2026-11-27-p11e-app-ub-screens-account.md** (21 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-27-p11e-app-ub-screens-account.md** (22 KB)
   - P11e Flutter app: delete account, profile edit, registrant events, event content and the rest of UB's app screens (decisions first)
   -   Split
   -   Decisions (recommended option first)
@@ -3808,7 +3892,7 @@ open the file for the text. Do not edit by hand.
   -   Needs
   -   Execution record
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-30-p15c-high-craft-ui.md** (44 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-30-p15c-high-craft-ui.md** (49 KB)
   - P15c High-Craft UI/UX Pass (Web, from sign-in onward) Plan (decisions first)
   -   Decisions for the user to confirm
   -   Design tokens (Task 1)
@@ -3819,6 +3903,54 @@ open the file for the text. Do not edit by hand.
   -   Not in this plan
   -   P15d: KE-rich look (D-46, 2026-11-30)
   -   P15e: light-mode polish and the dropdown fix (2026-12-01)
+- **reference/kaizen_events_merge/docs/plans/2026-12-04-d71-after-login-usability.md** (20 KB)
+  - D-71 After-Login Usability Pass (the D-63 badge redesign, applied to every panel page) Plan
+  -   Build rules (every phase)
+  -   The D-63 checklist (what made the badge pages friendly)
+  -   What the code already has (so phases do not redo it)
+  -   Shared pieces (first task of Phase 1, new files only)
+  -   Per-page audit
+  -   Build phases (highest impact first; each one branch, 3–6 pages)
+  -   Open questions for the user
+- **reference/kaizen_events_merge/docs/test-reports/2026-12-01-confirmations.md** (16 KB)
+  - Confirmation dialogs (D-58), 2026-12-01
+  -   The shared web dialog
+  -   Type-to-confirm
+  -   Web inventory
+  -   Flutter app (mobile/)
+  -   Tests
+  -   Frozen files changed (the user re-records)
+  -   Judgment calls (confirmed by the user, 2026-12-01)
+- **reference/kaizen_events_merge/docs/test-reports/2026-12-01-full-journey.md** (37 KB)
+  - Full-journey browser test, 2026-12-01
+  -   Artifacts (kept on this Mac, git-ignored; traces and videos hold the throwaway test logins' typed values)
+  -   How to run it again
+  - throwaway DB + API on 5083 as in .claude/skills/verify, then from web/:
+  -   What each crawled page is checked for
+  -   Journey steps
+  -   Crawl: pages per role
+  -   Bugs found and fixed (branch `e2e-full-journey`, each with a regression test)
+  -   Expected answers the crawl does not count as failures
+  -   Questions for the user (product, not bugs)
+  -   Other observations (not counted as failures)
+  -   Safety
+  -   Follow-up: D-54 (user answers, 2026-12-01)
+- **reference/kaizen_events_merge/docs/test-reports/2026-12-01-ub-app-parity.md** (48 KB)
+  - UB app parity audit and fixes (D-52), 2026-12-01
+  -   How to read this
+  -   Counts (audit, before fixes)
+  -   Phase 1: audit
+  -   Phase 2: what was built
+  -   Open questions for the user (UB's behaviour was taken unless a decision says otherwise)
+  -   D-53 round: the user's answers, built (2026-12-01)
+- **reference/kaizen_events_merge/docs/test-reports/2026-12-02-ub-app-copy-plan.md** (40 KB)
+  - UB app copy (D-60): endpoint map, missing features and build order
+  -   Phase 1: what was done
+  -   Build log (parts done on `ub-app-copy`)
+  -   a. Endpoint map: every UB call mapped to the new API
+  -   b. Features the new app has that the UB app lacks
+  -   c. Build order
+  -   d. Open questions for the user (answered: D-60 answers)
 - **reference/kaizen_events_merge/journey/00-analysis.md** (83 KB)
   - Kaizen Events: User Journey Storyboard, Step 1 (Discover)
   -   1. Roles in the unified product
@@ -3847,6 +3979,243 @@ open the file for the text. Do not edit by hand.
 - **reference/kaizen_events_merge/mobile/assets/fonts/OFL-Outfit.txt** (4 KB)
   - _Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)_
 - **reference/kaizen_events_merge/mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md** (0 KB)
+  - Launch Screen Assets
+- **reference/kaizen_events_merge/mobile-ub/README.md** (0 KB)
+  - udhyam_bharat
+  -   Getting Started
+- **reference/kaizen_events_merge/mobile-ub/docs/app-api-requirements.md** (21 KB)
+  - Kaizen Events — Mobile App API Requirements
+  -   1. Global conventions (recap of `docs/03`)
+  -   2. Screen → endpoint map
+  -   3. Bootstrap & event config
+  -   4. Auth (Screen 2 — Login / OTP)
+  -   5. Discovery (Screen 3 — Home)
+  -   6. Stall detail (Screen 4) & products (Screen 5)
+  -   7. Enquiry / Lead (Screen 6) + Scanner (Screen 10)
+  -   8. Book a meeting (Stall detail) — **[NEW — please add]**
+  -   9. Saved stalls (Screen 8) & Notifications (Screen 11)
+  -   10. Profile (Screen 12), History, Venue map, Partners
+  -   11. Analytics (all screens, fire-and-forget)
+  -   12. Error codes (consolidated)
+  -   13. Build priority for Sprint-1 (store submission build)
+- **reference/kaizen_events_merge/mobile-ub/docs/app-deep-links.md** (11 KB)
+  - Stall-QR deep links — open the app from an outside scan
+  -   0. TL;DR
+  -   1. Architecture — one URL, two behaviours (via `Accept`)
+  -   2. The correct end-to-end flow
+  -   3. What the app already does (Dev B — shipped, no change needed)
+  -   4. Action checklist (who does what)
+  -   5. Backend: the `Accept` branch (the one required change)
+  -   6. Android App Links — host `assetlinks.json`
+  -   7. iOS Universal Links — host the AASA file
+  -   8. Confirm / gotchas
+  -   9. Test matrix (once the branch + files are live)
+- **reference/kaizen_events_merge/mobile-ub/docs/app-feedback-endpoint.md** (6 KB)
+  - Backend request — `POST /visitor/app-feedback` (in-app feedback channel)
+  -   TL;DR
+  -   Request
+  -   Response (standard envelope)
+  -   Suggested schema — `app_feedback`
+  -   Nice-to-have (not required for the app)
+  -   What the app already does (so you don't have to)
+- **reference/kaizen_events_merge/mobile-ub/docs/backend-api-status.md** (8 KB)
+  - Backend API — Status Report (for the Flutter app)
+  -   TL;DR
+  -   1. What's LIVE (built + seeded)
+  -   2. Key model decisions the app must honor
+  -   3. Conformance to our `app-api-requirements.md`
+  -   4. NOT built yet / deferred (does not block core wiring)
+  -   5. How to run the live API locally (from backend dev's setup)
+  -   6. Suggested app-side next steps (Dev B)
+- **reference/kaizen_events_merge/mobile-ub/docs/backend-sync-2026-07-21.md** (9 KB)
+  - Backend sync — 21 July 2026
+  -   TL;DR — what the app must do
+  -   1. `DELETE /me` — account deletion is now Built  ← the store blocker
+  -   2. `team[]` on exhibitor detail — real business cards
+  -   3. Product spec sheet — `docUrl`
+  -   4. SVG company logos — the app can't draw them yet
+  -   5. `GET /sectors` — no app change
+  -   6. Base URL — verify before store submission
+  -   7. Test logins — already handled, no app change
+  -   Backend/infra commits with no app impact (FYI)
+  -   Suggested order of work
+- **reference/kaizen_events_merge/mobile-ub/docs/backend-sync-2026-07-22-b.md** (2 KB)
+  - Backend sync — 22 July 2026 (part 2)
+  -   TL;DR — what the app must do
+  -   1. `GET /visitor/leads` → `GET /visitor/enquiries` (rename)
+  -   2. `migrations-idempotent.sql` — deploy artifact (FYI)
+  -   Suggested order of work
+- **reference/kaizen_events_merge/mobile-ub/docs/backend-sync-2026-07-22.md** (13 KB)
+  - Backend sync — 22 July 2026
+  -   TL;DR — what the app must do
+  -   1. `GET /app/version-check` — the launch update gate  ← new app work
+  -   2. Stall Detail data is now fully served  ← the gap doc is resolved
+  -   3. New visitor notification types — `reply` and `announcement`
+  -   4. `GET /visitor/history` — unified History feed (Built)
+  -   5. `devOtp` on `/auth/otp/send` — testing convenience
+  -   6. Media now served from the API's own folder — verify URLs still absolute
+  -   7. Base URL — `app_config.dart` is pointed at the local dev server  ← release blocker
+  -   Backend/infra & panel commits with no app impact (FYI)
+  -   Suggested order of work
+- **reference/kaizen_events_merge/mobile-ub/docs/backend-sync-2026-07-23.md** (10 KB)
+  - Backend sync — 23 July 2026
+  -   TL;DR — what the app must do
+  -   1. QR resolve reworked — this is the server side of today's scan fix
+  -   2. `registeredForEvent` — the scan-access gate  ← High
+  -   3. `expired` — event is over  ← High
+  -   4. Visitor event registration — new endpoints  ← High
+  -   5. Event expiry — mostly automatic
+  -   6. Exhibitor enquiry detail — no app change
+  -   Suggested order of work
+- **reference/kaizen_events_merge/mobile-ub/docs/backend-sync-2026-07-24.md** (10 KB)
+  - Backend sync — 24 July 2026
+  -   TL;DR — what the app must do
+  -   1. QR scan is now lifecycle-gated on the server (`409 EVENT_NOT_LIVE`) — **High**
+  -   2. Visitor "pass id" removed from the auth contract — **Medium**
+  -   3. `eventName` label on every cross-event visitor list — **Medium**
+  -   4. Exhibitor catalogues reworked (file-link) — FYI, no app action
+  -   5. Admin / infra-only — no app action
+  -   Suggested order for the app side
+- **reference/kaizen_events_merge/mobile-ub/docs/backend-sync-2026-07-27.md** (5 KB)
+  - Backend sync — 27 July 2026
+  -   TL;DR — what the app must do
+  -   1. Company `contactPhone` seeded from the registration phone — FYI
+  -   2. Admin stall assignment (manual + bulk auto) — FYI
+  -   3. Exhibitor document delete — FYI, no app action
+  -   4. Admin / UI-only — no app action
+  -   Bottom line
+- **reference/kaizen_events_merge/mobile-ub/docs/delete-account-page.md** (1 KB)
+  - Delete your Kaizen Events account
+  -   How to request deletion
+  -   What is deleted
+  -   What is kept, and why
+  -   Questions
+- **reference/kaizen_events_merge/mobile-ub/docs/speaker-schedule-feature.md** (7 KB)
+  - Speaker Schedule — backend + admin spec
+  -   1. What the app consumes — `GET /events/{eventId}/sessions`
+  -   2. Suggested schema — `sessions`
+  -   3. Admin panel — Sessions management (CRUD)
+  -   4. Optional — server-side reminders (`PUT/DELETE /visitor/reminders/{sessionId}`)
+  -   5. What the app already does (Dev B — shipped)
+- **reference/kaizen_events_merge/mobile-ub/docs/spec-already-enquired-redirect-flutter.md** (5 KB)
+  - Flutter spec — "Already enquired" → open the chat thread
+  -   Why this changed (backend behaviour)
+  -   What the API now gives you
+  -   App logic (offline-first)
+  -   Race / safety notes
+  -   Checklist for Dev B
+- **reference/kaizen_events_merge/mobile-ub/docs/spec-enquiry-reply-thread-app.md** (6 KB)
+  - Spec — Enquiry chat thread (two-way) on the app
+  -   Model in one line
+  -   Backward-compat note (why there are two arrays)
+  -   Endpoints (JWT required — `Authorization: Bearer <accessToken>`)
+  -   App checklist
+  -   Optional backend follow-up (say the word)
+  -   Field reference
+- **reference/kaizen_events_merge/mobile-ub/docs/spec-fcm-push-backend.md** (10 KB)
+  - Spec — FCM push: backend send path
+  -   TL;DR
+  -   Base URL / envelope
+  -   Part 1 — Register the device token  ← new endpoint
+  -   Part 2 — Send the push
+  -   Testing
+  -   Checklist for Dev A
+- **reference/kaizen_events_merge/mobile-ub/docs/spec-platform-about-api.md** (3 KB)
+  - Spec — Platform "About Kaizen Events" (`GET /platform/about`)
+  -   Why
+  -   Endpoint
+  -   Admin panel
+  -   Before it exists
+- **reference/kaizen_events_merge/mobile-ub/docs/spec-visitor-activity-scan-flutter.md** (4 KB)
+  - Flutter spec — record a QR scan (visitor activity)
+  -   The call
+  -   Field rules (from the backend)
+  -   Where it fits (offline-first — `docs/04`)
+  -   Checklist for Dev B
+- **reference/kaizen_events_merge/mobile-ub/docs/stall-detail-api-gaps.md** (5 KB)
+  - Stall Detail — API fields needed for the full page
+  -   Status by section
+  -   1. `socials` — powers the **Connect** row  (currently `null`)
+  -   2. `documents[]` — powers **Documents & Downloads**  (new field)
+  -   3. `certs[]` — powers **Certifications & Compliance**  (currently `[]`)
+  -   4. `gallery[]` — powers **Gallery**  (new field)
+  -   5. `reviewsList[]` — powers **Visitor Reviews**  (currently `[]`)
+  -   6. `firmographics` — **Business Details** completeness (partly `null`)
+  -   7. `photoUrl` — stall hero image (optional, currently `null`)
+  -   What the app does with missing data (so nothing breaks)
+- **reference/kaizen_events_merge/mobile-ub/docs/superpowers/plans/2026-10-08-registrant-events-app.md** (76 KB)
+  - Registrant, Custom & Feature-Driven Events — Implementation Plan
+  -   Working rules for this plan
+  -   File structure
+  -   Task 0: Clear the working tree
+  -   Task 1: Feature keys and the `EventFeatures` type
+  -   Task 2: The module registry
+  -   Task 3: Member models
+  -   Task 4: `MemberEventsRepository`
+  -   Task 5: `postMultipart` on `ApiClient`
+  -   Task 6: Profile fields on `AuthUser` + clear-vs-unchanged `PUT /me`
+  -   Task 7: Providers
+  -   Task 8: Home — My events + Discover
+  -   Task 9: Event page — feature-driven sections
+  -   Task 10: Members list
+  -   Task 11: Member profile
+  -   Task 12: Profile editor
+  -   Task 13: Gate the existing screens
+  -   Task 14: CCT placeholder
+  -   Task 15: Offline cache for the registrant reads
+  -   Task 16: Unblock the widget tests
+  -   Task 17: QA against the spec checklist
+  -   Open items for Dev A (do not block the build)
+- **reference/kaizen_events_merge/mobile-ub/docs/superpowers/specs/2026-10-08-registrant-events-app-design.md** (12 KB)
+  - Design — Registrant, custom & feature-driven events (Flutter app)
+  -   1. Goal
+  -   2. Decisions taken
+  -   3. Architecture — the feature layer
+  -   4. Screens
+  -   5. Data layer
+  -   6. Error handling
+  -   7. Build order
+  -   8. Risks & assumptions
+  -   9. Out of scope
+- **reference/kaizen_events_merge/mobile-ub/docs/superpowers/specs/2026-10-09-cct-api-contract.md** (10 KB)
+  - CCT — backend API contract
+  -   0. What already exists (no change needed)
+  -   1. Change one — expose CCT groups on the member endpoints
+  -   2. Change two — the `referrals` table
+  -   3. Change three — six endpoints
+  -   4. The privacy decision, and what it needs from you
+  -   5. Test checklist
+  -   6. Suggested order
+  -   7. What the app does on its side
+- **reference/kaizen_events_merge/mobile-ub/docs/superpowers/specs/2026-10-09-cct-referrals-design.md** (12 KB)
+  - Design — CCT: member-to-member references
+  -   1. What CCT is
+  -   2. Decisions taken
+  -   3. Screens
+  -   4. Data model (Dev A)
+  -   5. API contract (Dev A)
+  -   6. App work (Dev B)
+  -   7. Privacy posture
+  -   8. Out of scope
+  -   9. Open questions
+- **reference/kaizen_events_merge/mobile-ub/docs/superpowers/specs/2026-10-09-directory-listing-default.md** (3 KB)
+  - Directory listing should default to ON for imported registrants
+  -   The change
+  -   Why
+  -   `!= false`, not `true` — this part matters
+  -   What this does NOT change
+  -   Existing rows
+  -   Why the app can't do this
+- **reference/kaizen_events_merge/mobile-ub/docs/superpowers/specs/2026-10-10-cct-push-payload.md** (4 KB)
+  - CCT referral push — the payload the app needs
+  -   1. The app reads the deep link from `data`, never from `notification`
+  -   2. Android channel id must be `udhyam_default`
+  -   3. The two CCT messages
+  -   4. `type` alone is not enough — always send `deepLink`
+  -   5. One thing the app must fix first — tracked on our side
+  -   6. Two cases worth deciding
+  -   7. Still outstanding from the earlier push work
+- **reference/kaizen_events_merge/mobile-ub/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md** (0 KB)
   - Launch Screen Assets
 - **reference/kaizen_events_merge/web/public/fonts/OFL-Outfit.txt** (4 KB)
   - _Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)_
@@ -3878,7 +4247,7 @@ open the file for the text. Do not edit by hand.
 - **reference/rotary_zones_45678_flutter/README.md** (0 KB)
   - rotary_flutter_app
   -   Getting Started
-- **reference/rotary_zones_45678_flutter/WORK_LOG.txt** (551 KB)
+- **reference/rotary_zones_45678_flutter/WORK_LOG.txt** (552 KB)
   - _========================================_
 - **reference/rotary_zones_45678_flutter/rotary_ui_redesign_prompt.md** (14 KB)
   - Rotary Zones 4,5,6,7 & 8 Admin — UI Redesign & Dynamic Theme System Prompt

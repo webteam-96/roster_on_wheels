@@ -246,6 +246,8 @@ public class ClubDuesController : ControllerBase
 
         // SuperAdmin OR the district admin of the district that owns this payment's campaign.
         if (!IsSuperAdmin() && !await IsDistrictAdminForPaymentAsync(GetUserId(), paymentId)) return Denied();
+        if (!dto.IsApproved && string.IsNullOrWhiteSpace(dto.RejectionReason))
+            return BadRequest(new { message = "Give a reason for the rejection." });   // only the page checked it (QA 14 Dec)
         try
         {
             await _service.ApproveRejectPaymentAsync(paymentId, dto, GetUserId());

@@ -416,7 +416,7 @@ export default function LiveDocumentsV2Page() {
         )}
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
-        <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
+        <ErrorAlert open={!!errorMessage} title={errorMessage?.startsWith("No data found") ? "Nothing to download" : "Error"} description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
       </div>
       </ClubAdminShell>
     </ProtectedRoute>

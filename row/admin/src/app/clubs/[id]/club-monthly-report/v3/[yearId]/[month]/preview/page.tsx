@@ -197,7 +197,7 @@ function PreviewInner() {
         `${report.clubName} | ${monthName} ${year ?? ""} | ${uploadedLabel ? `Uploaded to District: ${uploadedLabel}` : "Preview - not submitted to the district"}`,
       );
       if (embed) window.parent?.postMessage({ type: "cmr-pdf", ok: true, month }, window.location.origin);
-    } catch { setError("The PDF could not be made. Please try again."); }
+    } catch (e) { console.error("CMR PDF failed", e); setError("The PDF could not be made. Please try again."); }
     finally { setDownloading(false); }
   };
 

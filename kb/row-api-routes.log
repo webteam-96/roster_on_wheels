@@ -22,6 +22,7 @@ Mapped {api/ag-dashboard/excellence, Get}
 Mapped {api/ag-dashboard/youth, Get}
 Mapped {api/ag-dashboard/projects/{projectId:int}, Get}
 Mapped {api/ag-dashboard/projects, Get}
+Mapped {api/ag-dashboard/egovernance, Get}
 Mapped {api/ag-dashboard/district, Get}
 Mapped {api/ag/reports/my-clubs, Get}
 Mapped {api/ag/reports/my-years, Get}
@@ -627,6 +628,8 @@ Mapped {api/districts/{districtId}/mass-emails, Post}
 Mapped {api/districts/{districtId}/mass-emails/{id}, Put}
 Mapped {api/districts/{districtId}/mass-emails/{id}, Delete}
 Mapped {api/districts/{districtId}/mass-emails/{id}/send, Post}
+Mapped {api/districts/{districtId}/mass-emails/{id}/non-openers, Get}
+Mapped {api/districts/{districtId}/mass-emails/{id}/resend-non-openers, Post}
 Mapped {api/districts/{districtId}/mass-emails/{id}/recipients, Get}
 Mapped {api/mass-emails/sender-info, Get}
 Mapped {api/districts/{districtId}/mass-emails/recipient-count, Get}
@@ -783,6 +786,7 @@ Mapped {api/district-performance-report/send-test, Post}
 Mapped {api/districts/{districtId}/district-report, Get}
 Mapped {api/districts/{districtId}/district-report/ocv-gov, Get}
 Mapped {api/districts/{districtId}/district-report/club-officers-ri, Get}
+Mapped {api/districts/{districtId}/district-report/terminated-members, Get}
 Mapped {api/districts/{districtId}/district-report/available-years, Get}
 Mapped {api/districts/{districtId}/district-report/avenue-word, Get}
 Mapped {api/districts/{districtId}/district-report/avenue-of-service-all-clubs, Get}
@@ -1204,6 +1208,8 @@ Mapped {api/membership-dues/{id}/report, Get}
 Mapped {api/membership-dues/{id}/export, Get}
 Mapped {api/membership-dues/{id}/create-google-sheet, Post}
 Mapped {api/membership-dues/{id}/delete-google-sheet, Delete}
+Mapped {api/menu-switches, Get}
+Mapped {api/menu-switches, Put}
 Mapped {api/mobile/ag-dashboard/available-years, Get}
 Mapped {api/mobile/ag-dashboard/clubs, Get}
 Mapped {api/mobile/ag-dashboard/clubs/{clubId:int}, Get}
@@ -1213,6 +1219,7 @@ Mapped {api/mobile/ag-dashboard/excellence, Get}
 Mapped {api/mobile/ag-dashboard/youth, Get}
 Mapped {api/mobile/ag-dashboard/projects/{projectId:int}, Get}
 Mapped {api/mobile/ag-dashboard/projects, Get}
+Mapped {api/mobile/ag-dashboard/egovernance, Get}
 Mapped {api/mobile/ag-dashboard/district, Get}
 Mapped {api/mobile/attendance/qr-status, Get}
 Mapped {api/mobile/attendance/qr-key, Get}
@@ -1418,6 +1425,8 @@ Mapped {api/clubs/{clubId}/past-presidents, Post}
 Mapped {api/clubs/{clubId}/past-presidents/{id}, Put}
 Mapped {api/clubs/{clubId}/past-presidents/{id}, Delete}
 Mapped {api/clubs/{clubId}/past-presidents/search-members, Get}
+Mapped {api/payments/collection, Get}
+Mapped {api/payments/collection, Put}
 Mapped {api/payments/accounts, Get}
 Mapped {api/payments/coverage, Get}
 Mapped {api/payments/accounts, Post}
@@ -1438,6 +1447,7 @@ Mapped {api/clubs/{clubId}/potential-members, Post}
 Mapped {api/clubs/{clubId}/potential-members/{id}, Put}
 Mapped {api/clubs/{clubId}/potential-members/{id}, Delete}
 Mapped {api/clubs/{clubId}/potential-members/{id}/convert, Post}
+Mapped {api/private-files, Get}
 Mapped {api/clubs/{clubId:int}/profile-updates/members, Get}
 Mapped {api/clubs/{clubId:int}/profile-updates/requests, Get}
 Mapped {api/clubs/{clubId:int}/profile-updates/requests, Post}
@@ -1464,6 +1474,7 @@ Mapped {api/mobile/prospect-tasks, Get}
 Mapped {api/mobile/prospect-tasks/{id:int}/complete, Post}
 Mapped {api/public/brand, Get}
 Mapped {api/public/brand/email-logo.png, Get}
+Mapped {api/health/live, Get}
 Mapped {api/health, Get}
 Mapped {api/public/club-dues-approval/{token}, Get}
 Mapped {api/public/club-dues-approval/{token}, Post}
@@ -1535,6 +1546,8 @@ Mapped {api/admin/push-logs/recent, Get}
 Mapped {api/admin/push-logs/recipients, Get}
 Mapped {api/admin/push-logs/stuck, Get}
 Mapped {api/admin/push-logs/send-now, Post}
+Mapped {api/qa-docs/{name}, Get}
+Mapped {api/qa-docs/evidence/{**path}, Get}
 Mapped {api/admin/razorpay-route-accounts, Get}
 Mapped {api/admin/razorpay-route-accounts/send-otp, Post}
 Mapped {api/admin/razorpay-route-accounts, Post}
@@ -1556,6 +1569,7 @@ Mapped {api/admin/reports/clubs, Get}
 Mapped {api/admin/reports/club-members, Get}
 Mapped {api/admin/reports/club-leadership, Get}
 Mapped {api/admin/reports/club-websites, Get}
+Mapped {api/admin/reports/club-project-count, Get}
 Mapped {api/admin/reports/district-websites, Get}
 Mapped {api/admin/reports/rotary-years, Get}
 Mapped {api/admin/reports/designations, Get}

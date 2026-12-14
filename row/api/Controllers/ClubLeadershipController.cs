@@ -423,7 +423,8 @@ public class ClubLeadershipController : ControllerBase
             await conn.ExecuteAsync(
                 "UPDATE club_leadership_email_schedule SET Status = 'Failed', FailedCount = 1 WHERE pk_id = @Id",
                 new { Id = scheduleId });
-            return BadRequest(new { message = "Email send failed." });
+            // The role is already given at this point; a 400 read as "nothing happened" (QA 14 Dec).
+            return Ok(new { success = true, emailSent = false, message = $"{member.memberName} is now an admin, but the email could not be sent. Use Resend or share the sign-in details another way." });
         }
     }
 

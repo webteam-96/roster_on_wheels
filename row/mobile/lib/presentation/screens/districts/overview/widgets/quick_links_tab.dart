@@ -38,13 +38,6 @@ class QuickLinksTab extends StatelessWidget {
         subtitle: 'Compose & send bulk emails to district recipients',
         route: '/districts/$districtId/mass-emails',
       ),
-      _QuickLink(
-        icon: Icons.forum_outlined,
-        color: AppColors.accentBlue,
-        title: 'Goal Messages',
-        subtitle: 'Write to the zone about a goal category',
-        route: '/districts/$districtId/goal-messages',
-      ),
       if (context.watch<FeatureController>().isOn('target_dashboard'))
         _QuickLink(
           icon: Icons.flag_outlined,

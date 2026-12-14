@@ -43,6 +43,7 @@ export default function ClubWalletTopup({ clubId }: { clubId: number }) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [gst, setGst] = useState(0);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
 
   const scopeId = clubId;
   const cfg = PRICING[creditType];
@@ -53,10 +54,10 @@ export default function ClubWalletTopup({ clubId }: { clubId: number }) {
 
   // The server sets the tax, so the screen shows the same total the checkout charges.
   useEffect(() => {
-    if (belowMin) { setGst(0); return; }
+    if (belowMin) { setGst(0); setQuoteError(null); return; }
     let stale = false;
     const timer = setTimeout(() => {
-      walletQuote(creditType, amt).then((q) => { if (!stale) setGst(Number(q?.gstAmount ?? 0)); }).catch(() => {});
+      walletQuote(creditType, amt).then((q) => { if (!stale) { setGst(Number(q?.gstAmount ?? 0)); setQuoteError(q?.error ?? null); } }).catch(() => { if (!stale) setQuoteError(null); });
     }, 300);
     return () => { stale = true; clearTimeout(timer); };
   }, [amt, belowMin, creditType]);
@@ -160,6 +161,7 @@ export default function ClubWalletTopup({ clubId }: { clubId: number }) {
             errorMessage={`Minimum for ${cfg.label} is ${currencySymbol()}${cfg.min}.`}
             fieldClassName="sm:max-w-xs"
           />
+          {quoteError && !belowMin && <div role="alert" className="mt-4 rounded-lg bg-status-rose-background p-3 text-body-regular text-status-rose-text">{quoteError}</div>}
           {error && <div role="alert" className="mt-4 rounded-lg bg-status-rose-background p-3 text-body-regular text-status-rose-text">{error}</div>}
           {success && <div role="status" className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-background-secondary-default p-3 text-body-regular text-text-primary"><AgPill tone="good">Paid</AgPill>{success}</div>}
         </AgCard>
@@ -175,7 +177,7 @@ export default function ClubWalletTopup({ clubId }: { clubId: number }) {
             <span className="text-body-medium text-accent-300">Total payable</span>
             <span className="text-title-1-medium tabular-nums text-white">{inr(total)}</span>
           </div>
-          <Button className="mt-5 w-full" variant="secondary" disabled={busy || belowMin || !scopeId} onClick={handlePay}>
+          <Button className="mt-5 w-full" variant="secondary" disabled={busy || belowMin || !!quoteError || !scopeId} onClick={handlePay}>
             {busy ? "Processing…" : `Pay ${inr(total)}`}
           </Button>
           <p className="m-0 mt-3 text-caption-1-medium text-accent-300">Credits are valid for 1 year from purchase.</p>

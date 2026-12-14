@@ -78,6 +78,59 @@ class GoalSettingApi {
     return GoalCategoryForm.fromJson(res.data!);
   }
 
+  // -- Locks ---------------------------------------------------------------
+
+  /// Lock or unlock one category's club goals for the year.
+  Future<GoalLockStatus> setClubLock(
+          int categoryId, int yearId, int clubId, bool locked) =>
+      _setLock(ApiConstants.goalClubLock(categoryId, yearId, clubId, locked));
+
+  /// Lock or unlock one category's district goals for the year.
+  Future<GoalLockStatus> setDistrictLock(
+          int categoryId, int yearId, int districtId, bool locked) =>
+      _setLock(ApiConstants.goalDistrictLock(categoryId, yearId, districtId, locked));
+
+  Future<GoalLockStatus> _setLock(String url) async {
+    final res = await _api.post<Map<String, dynamic>>(
+      url,
+      body: const {},
+      fromJson: (j) => (j as Map).cast<String, dynamic>(),
+    );
+    if (!res.isSuccess || res.data == null) {
+      throw Exception(res.error ?? 'Failed to update lock.');
+    }
+    return GoalLockStatus.fromJson(res.data!);
+  }
+
+  // -- District messages (District Admin / DG to the Super Admin) ----------
+
+  /// One district's thread for a category. For a reader this GET also marks it
+  /// read on the server.
+  Future<GoalDistrictMessages?> getDistrictMessages(
+      int categoryId, int districtId, int yearId) async {
+    final res = await _api.get<Map<String, dynamic>>(
+      ApiConstants.goalDistrictMessages(categoryId, districtId, yearId),
+      fromJson: (j) => (j as Map).cast<String, dynamic>(),
+    );
+    final data = res.data;
+    return data == null ? null : GoalDistrictMessages.fromJson(data);
+  }
+
+  /// Post to the thread. The server answers 403 unless the caller is that
+  /// district's District Admin or DG, and 400 for empty or over 4,000 characters.
+  Future<GoalComment> postDistrictMessage(
+      int categoryId, int districtId, int yearId, String text) async {
+    final res = await _api.post<Map<String, dynamic>>(
+      ApiConstants.goalDistrictMessages(categoryId, districtId, yearId),
+      body: {'commentText': text},
+      fromJson: (j) => (j as Map).cast<String, dynamic>(),
+    );
+    if (!res.isSuccess || res.data == null) {
+      throw Exception(res.error ?? 'Failed to send the message.');
+    }
+    return GoalComment.fromJson(res.data!);
+  }
+
   // -- Month-wise forms and the quarterly / month-wise target split --------
 
   /// The month-wise form of the caller's own club. Null when the server has

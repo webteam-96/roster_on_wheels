@@ -956,7 +956,7 @@ class _MonthlyReportTabsPageState extends State<_MonthlyReportTabsPage> {
     try {
       // Meetings are stored as projects under the club_service module.
       await _api.delete(
-        '/api/clubs/${widget.clubId}/projects/$meetingId',
+        '/api/clubs/${widget.clubId}/projects/${widget.yearId}/$meetingId',
       );
       _dirty = true;
       if (mounted) SnackbarUtils.showSuccess(context, 'Meeting deleted');
@@ -1039,7 +1039,7 @@ class _MonthlyReportTabsPageState extends State<_MonthlyReportTabsPage> {
     if (ok != true) return;
     try {
       await _api.delete(
-        '/api/clubs/${widget.clubId}/projects/$projectId',
+        '/api/clubs/${widget.clubId}/projects/${widget.yearId}/$projectId',
       );
       _dirty = true;
       if (mounted) SnackbarUtils.showSuccess(context, 'Project deleted');
@@ -2319,7 +2319,7 @@ class _AddEditMeetingPageState extends State<_AddEditMeetingPage> {
     if (id <= 0) return;
     try {
       final resp = await _api.get<Map<String, dynamic>>(
-        '/api/clubs/${widget.clubId}/projects/$id',
+        '/api/clubs/${widget.clubId}/projects/${widget.yearId}/$id',
         fromJson: (j) => j as Map<String, dynamic>,
       );
       final d = resp.data;
@@ -2531,7 +2531,7 @@ class _AddEditMeetingPageState extends State<_AddEditMeetingPage> {
             widget.existing!['id'] ??
             widget.existing!['attendanceId']);
         await _api.put(
-          '/api/clubs/${widget.clubId}/projects/$id',
+          '/api/clubs/${widget.clubId}/projects/${widget.yearId}/$id',
           body: body,
         );
       } else {

@@ -99,11 +99,21 @@ public class ZoneService : IZoneService
         if (isDuplicate > 0)
             throw new InvalidOperationException("A zone with this name already exists.");
 
-        return await connection.ExecuteScalarAsync<int>(
-            "sp_zone_create",
-            new { p_ZoneName = dto.ZoneName.Trim(), p_IsActive = dto.IsActive ? 1 : 0, p_CreatedBy = createdBy },
-            commandType: CommandType.StoredProcedure);
+        try
+        {
+            return await connection.ExecuteScalarAsync<int>(
+                "sp_zone_create",
+                new { p_ZoneName = dto.ZoneName.Trim(), p_IsActive = dto.IsActive ? 1 : 0, p_CreatedBy = createdBy },
+                commandType: CommandType.StoredProcedure);
+        }
+        catch (MySqlConnector.MySqlException ex) when (ex.ErrorCode == MySqlConnector.MySqlErrorCode.DuplicateKeyEntry)
+        {
+            // zone_master.ZoneName is unique over deleted rows too; the duplicate check above only sees live ones
+            throw new InvalidOperationException(DeletedNameInUse);
+        }
     }
+
+    private const string DeletedNameInUse = "A zone with this name already exists (it may be a deleted zone). Choose another name.";
 
     public async Task UpdateAsync(int id, UpdateZoneDto dto, int modifiedBy)
     {
@@ -119,10 +129,17 @@ public class ZoneService : IZoneService
         if (isDuplicate > 0)
             throw new InvalidOperationException("A zone with this name already exists.");
 
-        await connection.ExecuteAsync(
-            "sp_zone_update",
-            new { p_Id = id, p_ZoneName = dto.ZoneName.Trim(), p_IsActive = dto.IsActive ? 1 : 0, p_ModifiedBy = modifiedBy },
-            commandType: CommandType.StoredProcedure);
+        try
+        {
+            await connection.ExecuteAsync(
+                "sp_zone_update",
+                new { p_Id = id, p_ZoneName = dto.ZoneName.Trim(), p_IsActive = dto.IsActive ? 1 : 0, p_ModifiedBy = modifiedBy },
+                commandType: CommandType.StoredProcedure);
+        }
+        catch (MySqlConnector.MySqlException ex) when (ex.ErrorCode == MySqlConnector.MySqlErrorCode.DuplicateKeyEntry)
+        {
+            throw new InvalidOperationException(DeletedNameInUse);
+        }
     }
 
     public async Task DeleteAsync(int id, int deletedBy)

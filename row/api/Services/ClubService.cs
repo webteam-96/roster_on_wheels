@@ -201,6 +201,9 @@ public class ClubService : IClubService
             throw new InvalidOperationException("A club with this name already exists.");
         if ((int)dup.RotaryIdDuplicate > 0)
             throw new InvalidOperationException("A club with this Rotary ID already exists.");
+        // club_master.ClubRotaryId is unique over deleted rows too; the check above only sees live ones (QA 14 Dec: 500)
+        if (await DeletedClubUsesRotaryIdAsync(connection, dto.ClubRotaryId, 0))
+            throw new InvalidOperationException(DeletedRotaryIdInUse);
 
         // Inline SQL (bypassing sp_club_create) so new columns Latitude/Longitude persist without SP update.
         var clubId = await connection.ExecuteScalarAsync<int>(@"
@@ -270,6 +273,8 @@ public class ClubService : IClubService
             throw new InvalidOperationException("A club with this name already exists.");
         if ((int)dup.RotaryIdDuplicate > 0)
             throw new InvalidOperationException("A club with this Rotary ID already exists.");
+        if (await DeletedClubUsesRotaryIdAsync(connection, dto.ClubRotaryId, id))
+            throw new InvalidOperationException(DeletedRotaryIdInUse);
 
         var previousDistrictId = await connection.ExecuteScalarAsync<int?>(
             "SELECT fk_district_id FROM club_master WHERE pk_club_id = @Id AND isdeleted = 0", new { Id = id });
@@ -1336,4 +1341,12 @@ public class ClubService : IClubService
             PageSize = pageSize
         };
     }
+
+    private const string DeletedRotaryIdInUse = "A deleted club already uses this Rotary ID. Use another Rotary ID.";
+
+    private static async Task<bool> DeletedClubUsesRotaryIdAsync(System.Data.Common.DbConnection connection, string rotaryId, int exceptId) =>
+        await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM club_master WHERE ClubRotaryId = @R AND isdeleted = 1 AND pk_club_id <> @Id",
+            new { R = rotaryId.Trim(), Id = exceptId }) > 0;
+
 }

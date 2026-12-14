@@ -127,6 +127,13 @@ class GoalCategoryForm {
   final int yearId;
   final String yearLabel;
   final bool isEditable;
+  final bool isLocked;
+  final String? lockedByName;
+  final String? lockedDate;
+
+  /// The server's answer to "may this caller lock/unlock it": a club's District
+  /// Admin for a club form; never a Club Admin for their own club.
+  final bool canLock;
   final List<GoalFieldWithValue> fields;
   const GoalCategoryForm({
     required this.categoryId,
@@ -138,6 +145,10 @@ class GoalCategoryForm {
     required this.yearId,
     required this.yearLabel,
     required this.isEditable,
+    this.isLocked = false,
+    this.lockedByName,
+    this.lockedDate,
+    this.canLock = false,
     required this.fields,
   });
   factory GoalCategoryForm.fromJson(Map<String, dynamic> j) => GoalCategoryForm(
@@ -150,7 +161,93 @@ class GoalCategoryForm {
         yearId: _i(j['yearId']),
         yearLabel: _s(j['yearLabel']),
         isEditable: _b(j['isEditable']),
+        isLocked: _b(j['isLocked']),
+        lockedByName: _sn(j['lockedByName']),
+        lockedDate: _sn(j['lockedDate']),
+        canLock: _b(j['canLock']),
         fields: _list(j['fields']).map(GoalFieldWithValue.fromJson).toList(),
+      );
+}
+
+/// Lock/unlock result for a category + year.
+class GoalLockStatus {
+  final bool isLocked;
+  final String? lockedByName;
+  final String? lockedDate;
+  const GoalLockStatus({required this.isLocked, this.lockedByName, this.lockedDate});
+  factory GoalLockStatus.fromJson(Map<String, dynamic> j) => GoalLockStatus(
+        isLocked: _b(j['isLocked']),
+        lockedByName: _sn(j['lockedByName']),
+        lockedDate: _sn(j['lockedDate']),
+      );
+}
+
+// ── District goal messages: the District Admin / DG writes to the Super Admin ──
+class GoalComment {
+  final int id;
+  final String commentText;
+  final String postedByName;
+  final String? createdDate;
+  final String? postedByRoleLabel;
+  final bool isMine;
+  const GoalComment({
+    required this.id,
+    required this.commentText,
+    required this.postedByName,
+    this.createdDate,
+    this.postedByRoleLabel,
+    this.isMine = false,
+  });
+  factory GoalComment.fromJson(Map<String, dynamic> j) => GoalComment(
+        id: _i(j['id']),
+        commentText: _s(j['commentText']),
+        postedByName: _s(j['postedByName']),
+        createdDate: _sn(j['createdDate']),
+        postedByRoleLabel: _sn(j['postedByRoleLabel']),
+        isMine: _b(j['isMine']),
+      );
+}
+
+/// One district's conversation for one category.
+class GoalDistrictMessages {
+  final int districtId;
+  final String districtNumber;
+  final int categoryId;
+  final String categoryName;
+
+  /// True only for that district's District Admin / District Governor.
+  final bool canPost;
+  final String? posterRole;
+  final List<GoalComment> messages;
+  const GoalDistrictMessages({
+    required this.districtId,
+    required this.districtNumber,
+    required this.categoryId,
+    required this.categoryName,
+    required this.canPost,
+    required this.messages,
+    this.posterRole,
+  });
+  factory GoalDistrictMessages.fromJson(Map<String, dynamic> j) => GoalDistrictMessages(
+        districtId: _i(j['districtId']),
+        districtNumber: _s(j['districtNumber']),
+        categoryId: _i(j['categoryId']),
+        categoryName: _s(j['categoryName']),
+        canPost: _b(j['canPost']),
+        posterRole: _sn(j['posterRole']),
+        messages: _list(j['messages']).map(GoalComment.fromJson).toList(),
+      );
+
+  /// The same conversation with a just-sent message added, so the sheet shows
+  /// it without a reload.
+  GoalDistrictMessages withAppended(GoalComment m) => GoalDistrictMessages(
+        districtId: districtId,
+        districtNumber: districtNumber,
+        categoryId: categoryId,
+        categoryName: categoryName,
+        canPost: canPost,
+        posterRole: posterRole,
+        messages: [...messages, m],
       );
 }
 

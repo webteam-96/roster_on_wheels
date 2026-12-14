@@ -212,7 +212,7 @@ export default function LiveDocumentsPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
-        <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
+        <ErrorAlert open={!!errorMessage} title={errorMessage?.startsWith("No data found") ? "Nothing to download" : "Error"} description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">

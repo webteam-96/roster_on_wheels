@@ -284,8 +284,8 @@ export default function EventPaymentLinksPage() {
                     {/* Disable Link */}
                     <TableCell className="text-center">
                       <button onClick={() => handleToggle(item)}
-                        className={`text-sm font-medium ${item.isActive ? "text-green-600 hover:text-green-800" : "text-red-600 hover:text-red-800"} hover:underline`}>
-                        {item.isActive ? "Activate" : "Deactivate"}
+                        className={`text-sm font-medium ${item.isActive ? "text-red-600 hover:text-red-800" : "text-green-600 hover:text-green-800"} hover:underline`}>
+                        {item.isActive ? "Deactivate" : "Activate"}
                       </button>
                     </TableCell>
 

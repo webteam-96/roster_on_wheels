@@ -139,8 +139,9 @@ class AuthProvider extends ChangeNotifier {
   // SuperAdmin removed. Admin roles (Club/District Admin) can CRUD within
   // their scope; members cannot.
   bool get canManageZones => false;
-  bool get canManageDistricts => isDistrictAdmin;
-  bool get canManageClubs => isDistrictAdmin || isClubAdmin;
+  // Add / edit / delete of a club or district is Super Admin only on the API, and the app has no Super Admin.
+  bool get canManageDistricts => isSuperAdmin;
+  bool get canManageClubs => isSuperAdmin;
   bool get canManageMembers => isAdmin;
   bool get canAccessSettings => false;
   bool get canAccessLoginLogs => false;

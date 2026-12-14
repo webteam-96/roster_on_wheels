@@ -1,4 +1,5 @@
 "use client";
+import { saveBlob } from "@/lib/serviceHours";
 import { moneyText } from "@/lib/money";
 import { AgCard, AgProgress, AgSectionHead, agTd, agTh } from "@/components/ag/AgUi";
 import { AgShareBar } from "@/components/ag/AgCharts";
@@ -14,7 +15,7 @@ import { RiArrowLeftLine, RiDownloadLine, RiFileTextLine, RiNotification3Line, R
 import { useEffect, useState, useCallback, Fragment } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { getClubDuesClubs, updateClubDuesRate, recordClubDuesOffline, approveClubDuesPayment, sendClubDuesReminder, bulkClubDuesReminder, sendClubDuesReceipt, getClubDuesOfflineDetails, updateClubDuesOffline, getClubDuesClubVendors, saveClubDuesClubVendors, getRazorpayRouteAccounts, RazorpayRouteAccount, getClubDuesOfflineAccounts, ClubDuesOfflineAccountOption, getClubDuesPayLink, getClubDuesExportUrl, syncClubDues, getClubDuesDetail } from "@/services/api";
+import { getClubDuesClubs, updateClubDuesRate, recordClubDuesOffline, approveClubDuesPayment, sendClubDuesReminder, bulkClubDuesReminder, sendClubDuesReceipt, getClubDuesOfflineDetails, updateClubDuesOffline, getClubDuesClubVendors, saveClubDuesClubVendors, getRazorpayRouteAccounts, RazorpayRouteAccount, getClubDuesOfflineAccounts, ClubDuesOfflineAccountOption, getClubDuesPayLink, downloadClubDuesExport, syncClubDues, getClubDuesDetail } from "@/services/api";
 import { getCurrencySymbol } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
@@ -209,7 +210,7 @@ export default function ClubDuesClubsPage() {
             <BButton variant="secondary" size="small" leadingIcon={RiRefreshLine} onClick={async () => { setBusy(true); try { await syncClubDues(duesId); await load(); } finally { setBusy(false); } }} disabled={busy}>Sync members</BButton>
             {notifyEmail && <BButton variant="secondary" size="small" leadingIcon={RiNotification3Line} onClick={() => setBulkConfirmChannel("email")}>Email all</BButton>}
             <BButton variant="secondary" size="small" leadingIcon={RiFileTextLine} onClick={copyReportLink} title="Copy public report link">Copy report link</BButton>
-            <BButtonLink href={getClubDuesExportUrl(duesId)} variant="secondary" size="small" leadingIcon={RiDownloadLine}>Export</BButtonLink>
+            <BButton variant="secondary" size="small" leadingIcon={RiDownloadLine} disabled={busy} onClick={async () => { setBusy(true); try { saveBlob(await downloadClubDuesExport(duesId), `DistrictDues_${duesId}.xlsx`); } catch { setError("The export could not be downloaded. Please try again."); } finally { setBusy(false); } }}>Export</BButton>
           </div>}
         >
           <HeroTile label="Clubs fully paid" value={loading ? "–" : `${fmtInt(summary.fullyPaid)} / ${fmtInt(summary.totalClubs)}`} />

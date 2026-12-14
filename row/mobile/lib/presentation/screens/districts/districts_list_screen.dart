@@ -93,7 +93,7 @@ class DistrictsProvider extends ChangeNotifier {
         if (_zoneIdFilter != null) 'fkZoneId': _zoneIdFilter,
       };
 
-      final response = await _api.get<Map<String, dynamic>>('/districts', queryParams: params);
+      final response = await _api.get<Map<String, dynamic>>(ApiConstants.districts, queryParams: params);
       final data = response.data;
       if (data != null) {
         final items = data['items'] as List<dynamic>? ?? [];

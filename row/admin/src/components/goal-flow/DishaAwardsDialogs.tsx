@@ -79,18 +79,13 @@ export default function DishaAwardsDialogs({ r }: { r: DishaAwardsModuleState })
           if (isClubService) {
             sectionLabel = "Meeting Types";
           } else if (isCommunityService) {
-            sectionLabel = "Area of Focus / Category / Sub Category";
-            subItemTypeOptions = [
-              { value: "area_of_focus", label: "Area of Focus" },
-              { value: "category", label: "Category" },
-              { value: "sub_category", label: "Sub Category" },
-            ];
+            // ROW projects have no Category / Sub-category (Area of Focus only), so one level, as in
+            // components/dashboard/DistrictAwardsModule.tsx. The deeper lookups do not exist in the ROW API.
+            sectionLabel = "Area of Focus";
+            subItemTypeOptions = [{ value: "area_of_focus", label: "Area of Focus" }];
           } else {
-            sectionLabel = "Category / Sub Category";
-            subItemTypeOptions = [
-              { value: "category", label: "Category" },
-              { value: "sub_category", label: "Sub Category" },
-            ];
+            sectionLabel = "Category";
+            subItemTypeOptions = [{ value: "category", label: "Category" }];
           }
 
           return (
@@ -132,6 +127,10 @@ export default function DishaAwardsDialogs({ r }: { r: DishaAwardsModuleState })
                           <SelectTrigger className="h-8"><SelectValue placeholder="Select Type" /></SelectTrigger>
                           <SelectContent>
                             {subItemTypeOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
+                            {/* rows saved before ROW dropped project categories still show what they count (4 in the data) */}
+                            {sub.subItemType && !subItemTypeOptions.some(o => o.value === sub.subItemType) && (
+                              <SelectItem value={sub.subItemType}>{`Old project ${sub.subItemType === "sub_category" ? "sub-category" : "category"}: ${sub.subItemName || "-"}`}</SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
                       </div>

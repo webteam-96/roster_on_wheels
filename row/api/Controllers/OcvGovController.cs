@@ -33,7 +33,6 @@ public class OcvGovController : ControllerBase
     }
 
     private int GetUserId() => int.Parse(User.FindFirst("memberId")?.Value ?? "0");
-    private string GetRoleName() => User.FindFirst("roleName")?.Value ?? "";
 
     // ── Categories ──────────────────────────────────────────────────────
 
@@ -317,7 +316,7 @@ public class OcvGovController : ControllerBase
         var denied = await _guard.ClubYearlessAsync(User, clubId);
         if (denied != null) return denied;
 
-        if (GetRoleName() != "SuperAdmin")
+        if (!UserPermissionHelper.IsSuperAdmin(User))
             return Forbid();
 
         var result = await _service.CreateDocumentTypeAsync(dto);
@@ -329,7 +328,7 @@ public class OcvGovController : ControllerBase
     {
         var denied = await _guard.ClubYearlessAsync(User, clubId);
         if (denied != null) return denied;
-        if (GetRoleName() != "SuperAdmin")
+        if (!UserPermissionHelper.IsSuperAdmin(User))
             return Forbid();
 
         await _service.UpdateDocumentTypeAsync(typeId, dto);
@@ -341,7 +340,7 @@ public class OcvGovController : ControllerBase
     {
         var denied = await _guard.ClubYearlessAsync(User, clubId);
         if (denied != null) return denied;
-        if (GetRoleName() != "SuperAdmin")
+        if (!UserPermissionHelper.IsSuperAdmin(User))
             return Forbid();
 
         await _service.DeleteDocumentTypeAsync(typeId);

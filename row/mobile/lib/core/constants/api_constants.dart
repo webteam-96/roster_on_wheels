@@ -209,6 +209,10 @@ class ApiConstants {
   static String goalTargetSplitDistrict(int categoryId, {int? districtId}) =>
       '$goalSettingBase/targets/split/districts/$categoryId${_q({'districtId': districtId})}';
 
+  // -- District Admin / DG messages to the Super Admin, one thread per category --
+  static String goalDistrictMessages(int categoryId, int districtId, int yearId) =>
+      '$goalSettingBase/district-messages/$categoryId/$districtId?yearId=$yearId';
+
   // -- Read-only matrices. Served by the web controller only; the app's login carries the same roles. --
   static const String goalSettingWebBase = '/api/goal-setting';
   // District Admin's own "all my clubs" matrices (Rotaract clubs left out by the server).
@@ -216,6 +220,12 @@ class ApiConstants {
       '$goalSettingWebBase/districts/$categoryId/clubs-matrix?yearId=$yearId&districtId=$districtId';
   static String goalDistrictClubsMonthlyMatrix(int categoryId, int districtId, int yearId) =>
       '$goalSettingWebBase/districts/$categoryId/clubs-monthly-matrix?yearId=$yearId&districtId=$districtId';
+  // Lock / unlock one category's goals for a year. The server allows a club's District Admin for a
+  // club; a district's own goals only Super Admin (the form's canLock says which).
+  static String goalClubLock(int categoryId, int yearId, int clubId, bool locked) =>
+      '$goalSettingWebBase/clubs/$categoryId/${locked ? 'lock' : 'unlock'}?yearId=$yearId&clubId=$clubId';
+  static String goalDistrictLock(int categoryId, int yearId, int districtId, bool locked) =>
+      '$goalSettingWebBase/districts/$categoryId/${locked ? 'lock' : 'unlock'}?yearId=$yearId&districtId=$districtId';
   // Districts of one zone as rows. The server answers Super Admin only (an empty matrix for anyone else).
   static String goalDistrictSummaryMatrix(int zoneId, int yearId) =>
       '$goalSettingWebBase/district-summary-matrix?zoneId=$zoneId&yearId=$yearId';

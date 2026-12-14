@@ -1146,7 +1146,9 @@ public class DistrictModulesController : ControllerBase
             return Ok(new { message = "District Admin role assigned successfully. The email could not be sent." });
         }
 
-        return Ok(new { message = "District Admin role assigned successfully. Email sent." });
+        return Ok(new { message = member?.EmailId != null
+            ? "District Admin role assigned successfully. Email sent."
+            : "District Admin role assigned successfully. The member has no email address, so no email was sent." });
     }
 
     // sendEmail=false lets SuperAdmin remove a District Admin SILENTLY (no notification email).

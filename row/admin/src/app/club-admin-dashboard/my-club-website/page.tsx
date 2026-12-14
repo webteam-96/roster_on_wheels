@@ -295,7 +295,7 @@ export default function ClubAdminMyClubWebsitePage() {
             target={BANNER_TARGET}
             percent={bannerPct}
             addLabel="Add Banner"
-            addHref={`/clubs/${clubId}/website-data/banners/v2${RETURN_TO_QS}`}
+            addHref={`/clubs/${clubId}/website-data/banners/v2/add${RETURN_TO_QS}`}
           />
           <MediaTile
             title="Advertisement Area"
@@ -305,7 +305,7 @@ export default function ClubAdminMyClubWebsitePage() {
             percent={adPct}
             tone="navy"
             addLabel="Add Ad"
-            addHref={`/clubs/${clubId}/website-data/advertisements/v2${RETURN_TO_QS}`}
+            addHref={`/clubs/${clubId}/website-data/advertisements/v2/add${RETURN_TO_QS}`}
           />
         </div>
       )}

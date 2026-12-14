@@ -33,7 +33,7 @@ export function useDragSort<T extends { id: number }>(
     try {
       await onReorder(reordered.map((item) => item.id));
     } catch {
-      // revert on error — caller should show error
+      setItems(items);   // save failed: put the old order back (the caller shows the error)
     }
   }, [items, setItems, onReorder]);
 

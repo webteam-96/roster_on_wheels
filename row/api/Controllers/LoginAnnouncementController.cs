@@ -79,6 +79,7 @@ public class LoginAnnouncementController : ControllerBase
     public async Task<ActionResult> Create([FromBody] LoginAnnouncementDto dto)
     {
         if (!IsSuperAdmin()) return Forbid();
+        if (string.IsNullOrWhiteSpace(dto.Content)) return BadRequest(new { message = "Announcement text is required." });
         // Older clients that don't send TargetRoles keep the previous behaviour (everyone = ALL).
         string? targetRoles = null;
         if (dto.TargetRoles != null)
@@ -112,6 +113,7 @@ public class LoginAnnouncementController : ControllerBase
     public async Task<ActionResult> Update(int id, [FromBody] LoginAnnouncementDto dto)
     {
         if (!IsSuperAdmin()) return Forbid();
+        if (string.IsNullOrWhiteSpace(dto.Content)) return BadRequest(new { message = "Announcement text is required." });
         string? targetRoles = null;
         if (dto.TargetRoles != null)
         {

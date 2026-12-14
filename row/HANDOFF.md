@@ -4,6 +4,46 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-14 (UNCOMMITTED, NOT DEPLOYED): Events catch-up to kaizen_events_merge 9bcc0d37** (`docs/plans/2026-12-14-events-catchup.md`).
+Event setup checklist (Overview) + My setup card (Events start page), registration / operations leads on the Team page,
+sponsor tier order, delete any CCT session. Bug found and fixed: the bridge never forwarded `X-Cct-Passkey`, so CCT
+start / delete always failed; CCT > Sessions now has a passkey field. Members "Installed" left out (ROW app never signs
+in to Events). Checks: admin tsc 0, vitest 329, bridge tests 250, 16/16 live bridge checks on a local 9bcc0d37 instance,
+browser pass. Package `deploy/events/` (api + cli) built, NOT uploaded: needs owner OK, `Kaizen.Cli migrate`, and
+`Cct__SessionPasskey` in the RowEvents web.config. ROW api + admin need a rebuild to ship this.
+
+**2026-12-14 (IN PROGRESS, UNCOMMITTED): "every RIZones-origin module works with no error" (owner, 14 Dec:
+"every single thing"; removed modules skipped).** Plan, ground truth, local-stack recipe and log:
+`docs/plans/2026-12-14-rizones-zero-errors.md` (read its Log first). RIZones function list:
+`docs/rizones-feature-inventory.md`. Note: everything of 10 and 11 Dec IS committed (`7a949b4d3`, `4e9b6a3ba`); the
+"UNCOMMITTED" words in the entries below are stale. Still not deployed.
+- Done 14 Dec: RIZones repos pulled (nothing new since 1 / 2 Dec; pull needs the `webteam-96` gh token). Baseline green
+  (api 1615 pass, admin tsc 0 / vitest 326 / eslint 0 errors). Local stack up on one origin `http://127.0.0.1:5080`.
+  Two fixes in the admin (awards "Points For" offered Category / Sub Category with no API behind them; Disha Goals
+  page linked to `/goal-overviews-rotary`, a page ROW does not have). tsc 0; neither seen in a browser yet.
+- 14 Dec, later (all in the plan Log): third fix, `LoginAnnouncementController` refuses an announcement with no
+  text (compiles; the running local API still has the old build). Local test scripts now live in `qa/local/`
+  (`api.py` client, `t_documents.py`, `t_masters.py`, `reports_all.py`, `ui_delete.py`, `lean_crawl.py`,
+  `lean_crawl2.py`, `proxy.js`). Results: 42 platform reports 168/168; documents 23/23; master data 60/63 (the 3
+  are not bugs or the fix above); browser Delete on 8 screens; Super Admin page pass 446 pages clean.
+- Open, needs the owner: district admin without "all clubs access" gets 403 on a club's event payment links.
+- To build: app goal locks, goal message inbox / sheets, goal report downloads (RIZones app has them, ROW app not).
+- 14 Dec, evening: owner asked for multi-agent. Agents brief `qa/local/AGENT-BRIEF.md`, outputs `qa/local/agents/*`.
+  Done and merged: app goal locks + district goal messages; app fixes (CMR project paths, Rotary Years screen,
+  social links call); payment links viewable by the club's district managers (owner decision, tests added).
+  Running when written: blockedA/B/C (740 controls) and "fails" (417 rows + detail pages). After they report:
+  verify each FAIL against RIZones, fix, restart the local API + rebuild admin, re-run the failed items,
+  run `flutter test` and `dotnet test`, record in the plan log.
+- NEXT: read `lean_da2.json` / `lean_ca2.json` / `lean2_sa.json` (scratchpad; re-run from `qa/local/` if gone);
+  restart the local API and re-run `t_masters.py`; rebuild the admin and look at the two admin fixes in a browser;
+  then the 740 blocked page + control pairs (scratchpad `blocked_controls.json`, rebuild from `qa/results.csv`).
+- Exact next step: read the local page pass results in the session scratchpad `crawl/` (if the scratchpad is gone, re-run
+  `qa/tools/crawl_live.py` with `QA_BASE=http://127.0.0.1:5080`, but point its output away from `qa/evidence/crawl`,
+  which holds the 11 Dec evidence); then plan items 2 to 4 (re-run the 417 FAIL rows and the 2,148 BLOCKED rows of the
+  RIZones features on the local copy, where delete / send / approve / sync are safe).
+- Gotchas: `qa/tools/sql.sh` reads the LIVE database unless `QA_DB_LOCAL=1`. The admin build served by the local
+  stack must be rebuilt after admin edits. AG login is refused on the local copy.
+
 **2026-12-11 evening (UNCOMMITTED, NOT DEPLOYED): ROW vs RIZones parity round.** Owner standard (11 Dec): what came
 from RIZones must behave in ROW as in RIZones. Two read-only comparisons (`qa/fix/rizones-compare-api.md`,
 `qa/fix/rizones-compare-clients.md`); unintended differences ported. Notes per fixer in `qa/fix/`: `port-a.md` (board
@@ -313,6 +353,16 @@ when: it locks every club and district that has no subscription).
 production; legal pages in `row/website`; all 7 translations reviewed; split sentences and the project I Agree notices
 now translate (app `tool/gen_ui_strings.py`, glossary `database/translations/join_split.py`, web
 `components/AgreeText.tsx`). Checks: API 92, admin 147, Flutter 62 tests pass.
+
+## 14 Dec 2026 evening: RIZones modules "zero errors" round DONE (uncommitted)
+- All runs finished (admin 4 gap groups, 3-role page crawl, app tour CA + DA, AI assistant). Every real failure fixed;
+  log: docs/plans/2026-12-14-rizones-zero-errors.md; decisions: ROW-CHANGES.md (14 Dec).
+- Checks: API 1628/0, admin tsc 0 + vitest 326, flutter test 264; qa/local/t_fixes_1214.py 18/18.
+- Deploy: E:/websites/row/deploy/api + admin rebuilt 14 Dec (incl. the events catch-up); owner made it live 14 Dec.
+  Live check (no sign-in): /api/health 200, /api/health/events ok, /admin/login 200 serving the new build.
+- Open owner questions: Rotary.org password returned to the club admin's browser (RIZones same); AI flag
+  platform_features.ai_assistant on row_production (only Assistant:Enabled=false keeps it off).
+- Not committed (commit only when asked).
 
 ## Ground rules (from the user)
 

@@ -36,7 +36,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final clubs = context.read<AuthProvider>().memberClubIds.toSet().toList();
+      final clubs = context.read<AuthProvider>().clubAdminClubIds.toSet().toList();
       if (clubs.isEmpty) {
         setState(() => _friends = const []);
         return;
@@ -104,7 +104,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final clubs = auth.memberClubIds.toSet().toList();
+    final clubs = auth.clubAdminClubIds.toSet().toList();   // the clubs the user manages (the API refuses others)
     final friends = _friends;
     return Scaffold(
       appBar: const CustomAppBar(title: 'Friends of the club'),

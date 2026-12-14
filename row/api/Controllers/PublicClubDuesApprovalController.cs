@@ -62,6 +62,8 @@ public class PublicClubDuesApprovalController : ControllerBase
         var secret = _config["JwtSettings:Secret"] ?? "";
         if (!ClubDuesApprovalToken.TryVerify(token, secret, out var payload, out var error))
             return Unauthorized(new { message = error });
+        if (!dto.IsApproved && string.IsNullOrWhiteSpace(dto.RejectionReason))
+            return BadRequest(new { message = "Give a reason for the rejection." });   // only the page checked it (QA 14 Dec)
         try
         {
             await _service.ApproveRejectPaymentAsync(payload!.PaymentId, dto, payload.ActorMemberId);

@@ -6188,11 +6188,11 @@ export async function getDistrictAvenueOfServiceClubCount(districtId: number, ye
   return data as Array<{ clubId: number; districtNumber: string; clubName: string; projectCount: number }>;
 }
 export async function getDuesApprovalSnapshot(token: string) {
-  const { data } = await api.get(`/api/public/dues-approval/${encodeURIComponent(token)}`);
+  const { data } = await publicApi.get(`/api/public/dues-approval/${encodeURIComponent(token)}`);
   return data;
 }
 export async function applyDuesApproval(token: string, body: { action: "approve" | "reject"; approvalRemark?: string; rejectionReason?: string }) {
-  const { data } = await api.post(`/api/public/dues-approval/${encodeURIComponent(token)}`, body);
+  const { data } = await publicApi.post(`/api/public/dues-approval/${encodeURIComponent(token)}`, body);
   return data;
 }
 export async function getClubPendingOfflineApprovals(clubId: number) {
@@ -6883,8 +6883,10 @@ export async function bulkClubDuesReminder(id: number, remark?: string) {
   const res = await api.post(`/api/club-dues/${id}/reminder`, { remark });
   return res.data;
 }
-export function getClubDuesExportUrl(id: number) {
-  return `${API_BASE_URL}/api/club-dues/${id}/export`;
+// A plain link to the export carries no sign-in token and answered 401 (QA 14 Dec): fetch it with the token instead.
+export async function downloadClubDuesExport(id: number): Promise<Blob> {
+  const res = await api.get(`/api/club-dues/${id}/export`, { responseType: "blob" });
+  return res.data;
 }
 export async function createClubDuesGoogleSheet(id: number) {
   const res = await api.post(`/api/club-dues/${id}/create-google-sheet`);

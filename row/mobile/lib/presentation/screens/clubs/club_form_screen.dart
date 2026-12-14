@@ -96,7 +96,7 @@ class _ClubFormScreenState extends State<ClubFormScreen> {
     setState(() => _loadingDistricts = true);
     try {
       final res = await _api.get<Map<String, dynamic>>(
-        '/districts',
+        ApiConstants.districts,
         queryParams: {'page': 1, 'pageSize': 200},
       );
       final data = res.data;

@@ -51,6 +51,9 @@ public class DistrictCmrEmailSettingsController : ControllerBase
         var denied = await _guard.DistrictYearAsync(User, districtId, yearId);
         if (denied != null) return denied;
 
+        var badCc = (request.CcEmails ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault(e => !System.Net.Mail.MailAddress.TryCreate(e, out var a) || a.Address != e || !e.Contains('.'));
+        if (badCc != null) return BadRequest(new { message = $"\"{badCc}\" is not an email address." });
         await _service.SaveAsync(districtId, yearId, request.SendToDistrictGovernor, request.CcEmails, GetUserId());
         return Ok(new { message = "Saved." });
     }

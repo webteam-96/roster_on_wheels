@@ -9,6 +9,7 @@ import '../../../data/models/goal_setting_models.dart';
 import '../../widgets/common/custom_app_bar.dart';
 import '../../widgets/common/rotary_year_bar.dart';
 import 'widgets/goal_club_matrix_sheet.dart';
+import 'widgets/goal_district_messages_sheet.dart';
 import 'widgets/goal_form_fields.dart';
 import 'widgets/goal_month_wise_sheet.dart';
 import 'widgets/goal_target_split_sheet.dart';
@@ -74,6 +75,7 @@ class _GoalSettingEntryScreenState extends State<GoalSettingEntryScreen> {
   int _reload = 0;
 
   bool _saving = false;
+  bool _locking = false;
 
   @override
   void initState() {
@@ -208,6 +210,32 @@ class _GoalSettingEntryScreenState extends State<GoalSettingEntryScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       SnackbarUtils.showError(context, friendlyErrorMessage(e, fallback: 'Failed to save goals.'));
+    }
+  }
+
+  /// Lock or unlock the category for its year, as the web's lock toggle. Shown
+  /// only when the server sends `canLock` (a club's District Admin; a district's
+  /// own goals only the Super Admin, who uses the web).
+  Future<void> _toggleLock() async {
+    final form = _form;
+    final cat = _activeCategoryId;
+    if (form == null || cat == null || !form.canLock) return;
+    setState(() => _locking = true);
+    try {
+      widget._isClub
+          ? await _api.setClubLock(cat, form.yearId, widget.entityId, !form.isLocked)
+          : await _api.setDistrictLock(cat, form.yearId, widget.entityId, !form.isLocked);
+      if (!mounted) return;
+      setState(() => _locking = false);
+      await _loadForm();
+      if (mounted) {
+        SnackbarUtils.showSuccess(
+            context, (_form?.isLocked ?? false) ? 'Category locked.' : 'Category unlocked.');
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _locking = false);
+      SnackbarUtils.showError(context, friendlyErrorMessage(e, fallback: 'Failed to update lock.'));
     }
   }
 
@@ -384,6 +412,21 @@ class _GoalSettingEntryScreenState extends State<GoalSettingEntryScreen> {
             button('Month-wise', Icons.calendar_month_outlined,
                 () => openSplit(SplitPeriod.month)),
             if (isDistrict) ...[
+              // The District Admin / DG writes to the Super Admin about this category (web: same button).
+              button(
+                'Messages',
+                Icons.forum_outlined,
+                () => showGoalDistrictMessagesSheet(
+                  context,
+                  districtId: widget.entityId,
+                  yearId: year,
+                  categoryId: cat,
+                  categoryName: _categories
+                      .firstWhere((c) => c.id == cat,
+                          orElse: () => const GoalCategory(id: 0, name: '', sortOrder: 0))
+                      .name,
+                ),
+              ),
               button(
                 'Month-wise Collection',
                 Icons.table_chart_outlined,
@@ -418,7 +461,8 @@ class _GoalSettingEntryScreenState extends State<GoalSettingEntryScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
-        if (!form.isEditable) _statusChip(),
+        if (!form.isEditable) _statusChip(form),
+        if (form.canLock) _lockCard(form),
         for (final g in groups)
           GoalGroupCard(
             groupName: g.key,
@@ -440,8 +484,11 @@ class _GoalSettingEntryScreenState extends State<GoalSettingEntryScreen> {
     );
   }
 
-  Widget _statusChip() {
-    const text = 'Past year · read only';
+  Widget _statusChip(GoalCategoryForm form) {
+    final text = form.isLocked
+        ? 'Locked${form.lockedByName != null ? ' by ${form.lockedByName}' : ''}'
+            '${form.lockedDate != null ? ' · ${form.lockedDate}' : ''}'
+        : 'Past year · read only';
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -463,6 +510,39 @@ class _GoalSettingEntryScreenState extends State<GoalSettingEntryScreen> {
                 color: AppColors.slate700,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _lockCard(GoalCategoryForm form) {
+    final locked = form.isLocked;
+    final color = locked ? AppColors.success : AppColors.warning;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.slate200),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              locked ? 'These goals are locked from further edits.' : 'Lock these goals once finalised.',
+              style: AppFonts.body(fontSize: 13, color: AppColors.slate700),
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: _locking || _saving ? null : _toggleLock,
+            icon: _locking
+                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                : Icon(locked ? Icons.lock_open_rounded : Icons.lock_rounded, size: 15),
+            label: Text(locked ? 'Unlock' : 'Lock'),
+            style: OutlinedButton.styleFrom(foregroundColor: color, side: BorderSide(color: color)),
           ),
         ],
       ),

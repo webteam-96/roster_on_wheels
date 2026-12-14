@@ -310,7 +310,7 @@ export default function ContactDetailsV2Page() {
   }
 
   // True when there is no data year and no record — first-time add experience.
-  const isFreshAdd = !contact && !selectedYearId;
+  const isFreshAdd = !contact && !selectedYearId && !formYearId;
 
   return (
     <ProtectedRoute>

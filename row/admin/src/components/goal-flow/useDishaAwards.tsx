@@ -354,8 +354,6 @@ export function useDishaAwards({ districtId = 0, rotarySections }: DishaAwardsMo
       const sub = subs[i];
       if (sub.subItemType && sub.subItemType !== "meeting_type") {
         await loadAofList(i, actId);
-        if (sub.filterAofId) { await loadCatList(i, sub.filterAofId); }
-        if (sub.filterCatId) { await loadSubCatList(i, sub.filterCatId); }
       }
     }
   };

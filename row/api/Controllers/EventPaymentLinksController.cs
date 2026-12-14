@@ -47,7 +47,7 @@ public class EventPaymentLinksController : ControllerBase
             || (districtId > 0 && await ScopeWriteGuardMiddleware.AllowedAsync(_connectionString, me, false, districtId.Value)));
     }
 
-    private async Task<bool> CanReadLinkAsync(int linkId)
+    private async Task<bool> CanManageLinkAsync(int linkId)
     {
         await using var conn = RowDb.Connect(_connectionString);
         var owner = await conn.QueryFirstOrDefaultAsync<(int? ClubId, int? DistrictId)>(
@@ -55,12 +55,31 @@ public class EventPaymentLinksController : ControllerBase
         return await ManagesAsync(owner.ClubId, owner.DistrictId);
     }
 
+    // Viewing (owner, 14 Dec): RIZones lets every admin read every club's links; ROW keeps the tenant rule but lets
+    // whoever manages the club's district read that club's links too (ReadAllowedAsync with members: false).
+    // Changing a link stays with the people who manage it (ManagesAsync).
+    private async Task<bool> ViewsAsync(int? clubId, int? districtId)
+    {
+        if (UserPermissionHelper.IsSuperAdmin(User)) return true;
+        var me = GetUserId();
+        return me > 0 && ((clubId > 0 && await ScopeWriteGuardMiddleware.ReadAllowedAsync(_connectionString, me, true, clubId.Value, members: false))
+            || (districtId > 0 && await ScopeWriteGuardMiddleware.AllowedAsync(_connectionString, me, false, districtId.Value)));
+    }
+
+    private async Task<bool> CanViewLinkAsync(int linkId)
+    {
+        await using var conn = RowDb.Connect(_connectionString);
+        var owner = await conn.QueryFirstOrDefaultAsync<(int? ClubId, int? DistrictId)>(
+            "SELECT fk_club_id, fk_district_master_id FROM event_payment_links WHERE pk_id = @Id", new { Id = linkId });
+        return await ViewsAsync(owner.ClubId, owner.DistrictId);
+    }
+
     // Writes on one member payment: the caller must manage the payment's link (club or district).
     private async Task<bool> CanManageMemberPaymentAsync(int memberPaymentId)
     {
         await using var conn = RowDb.Connect(_connectionString);
         var linkId = await conn.ExecuteScalarAsync<int?>("SELECT fk_payment_link_id FROM event_payment_members WHERE pk_id = @Id", new { Id = memberPaymentId });
-        return linkId is > 0 && await CanReadLinkAsync(linkId.Value);
+        return linkId is > 0 && await CanManageLinkAsync(linkId.Value);
     }
 
     private int? GetAdminClubId()
@@ -99,7 +118,7 @@ public class EventPaymentLinksController : ControllerBase
         var adminClubId = GetAdminClubId();
         if (adminClubId.HasValue) clubId = adminClubId.Value;
         // no club or district named = every link on the platform: SuperAdmin only
-        if (!await ManagesAsync(clubId, districtId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await ViewsAsync(clubId, districtId)) return StatusCode(403, new { message = "Access denied." });
         var result = await _service.GetPaymentLinksAsync(clubId, districtId, search);
         return Ok(result);
     }
@@ -107,7 +126,7 @@ public class EventPaymentLinksController : ControllerBase
     [HttpGet("{linkId}")]
     public async Task<ActionResult> GetPaymentLinkDetail(int linkId)
     {
-        if (!IsSuperAdminOrAdmin() || !await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!IsSuperAdminOrAdmin() || !await CanViewLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         var result = await _service.GetPaymentLinkDetailAsync(linkId);
         if (result == null) return NotFound(new { message = "Payment link not found." });
         return Ok(result);
@@ -166,7 +185,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId) || !await ManagesAsync(dto.FkClubId, dto.FkDistrictMasterId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId) || !await ManagesAsync(dto.FkClubId, dto.FkDistrictMasterId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         var imgErr = ValidateImageFile(logo) ?? ValidateImageFile(bgImage) ?? ValidateImageFile(emailLogo);
         if (imgErr != null) return BadRequest(new { message = imgErr });
@@ -187,7 +206,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId) || !await ManagesAsync(dto.FkClubId, dto.FkDistrictMasterId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId) || !await ManagesAsync(dto.FkClubId, dto.FkDistrictMasterId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         var imgErr = ValidateImageFile(logo) ?? ValidateImageFile(eventImage) ?? ValidateImageFile(bgImage) ?? ValidateImageFile(emailLogo);
         if (imgErr != null) return BadRequest(new { message = imgErr });
@@ -208,7 +227,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         try
         {
@@ -227,7 +246,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         try
         {
@@ -254,7 +273,7 @@ public class EventPaymentLinksController : ControllerBase
     [HttpGet("{linkId}/registrations")]
     public async Task<ActionResult> GetRegistrations(int linkId)
     {
-        if (!IsSuperAdminOrAdmin() || !await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!IsSuperAdminOrAdmin() || !await CanViewLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         var result = await _service.GetRegistrationsAsync(linkId);
         return Ok(result);
     }
@@ -265,7 +284,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         var id = await _service.SaveRegistrationAsync(linkId, dto, GetUserId());
         return Ok(new { id, message = "Registration type saved." });
@@ -278,7 +297,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         await _service.UpdateRegistrationAsync(linkId, regId, dto, GetUserId());
         return Ok(new { message = "Registration type updated." });
@@ -291,7 +310,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         await _service.DeleteRegistrationAsync(regId, GetUserId());
         return Ok(new { message = "Registration type deleted." });
@@ -302,7 +321,7 @@ public class EventPaymentLinksController : ControllerBase
     [HttpGet("{linkId}/vendor-splits")]
     public async Task<ActionResult> GetVendorSplits(int linkId)
     {
-        if (!IsSuperAdminOrAdmin() || !await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!IsSuperAdminOrAdmin() || !await CanViewLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         var result = await _service.GetVendorSplitsAsync(linkId);
         return Ok(result);
     }
@@ -313,7 +332,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         try { await _service.SaveVendorSplitsAsync(linkId, dto, GetUserId()); }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
@@ -325,7 +344,7 @@ public class EventPaymentLinksController : ControllerBase
     [HttpGet("{linkId}/designations")]
     public async Task<ActionResult> GetDesignations(int linkId)
     {
-        if (!IsSuperAdminOrAdmin() || !await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!IsSuperAdminOrAdmin() || !await CanViewLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         var result = await _service.GetDesignationsAsync(linkId);
         return Ok(result);
     }
@@ -336,7 +355,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         var id = await _service.SaveDesignationAsync(linkId, dto, GetUserId());
         return Ok(new { id, message = "Designation saved." });
@@ -349,7 +368,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         await _service.DeleteDesignationAsync(desigId, GetUserId());
         return Ok(new { message = "Designation deleted." });
@@ -361,7 +380,7 @@ public class EventPaymentLinksController : ControllerBase
     [HttpGet("{linkId}/report")]
     public async Task<ActionResult> GetReport(int linkId)
     {
-        if (!IsSuperAdminOrAdmin() || !await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!IsSuperAdminOrAdmin() || !await CanViewLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         var result = await _service.GetPublicReportAsync(linkId);
         if (result == null) return NotFound(new { message = "Payment link not found." });
         return Ok(result);
@@ -370,7 +389,7 @@ public class EventPaymentLinksController : ControllerBase
     [HttpGet("{linkId}/members")]
     public async Task<ActionResult> GetMembers(int linkId, [FromQuery] bool isPaid = false, [FromQuery] string? search = null)
     {
-        if (!IsSuperAdminOrAdmin() || !await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!IsSuperAdminOrAdmin() || !await CanViewLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         var result = (await _service.GetMembersAsync(linkId, isPaid, search)).ToList();
         foreach (var m in result) m.Attachment = PrivateFiles.Sign(m.Attachment);
         return Ok(result);
@@ -382,7 +401,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!ModelState.IsValid)
         {
             var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
@@ -415,7 +434,7 @@ public class EventPaymentLinksController : ControllerBase
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         var result = await _service.GetMemberPaymentAsync(memberPaymentId);
         if (result == null) return NotFound(new { message = "Payment not found." });
-        if (!await CanReadLinkAsync((int)result.LinkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanViewLinkAsync((int)result.LinkId)) return StatusCode(403, new { message = "Access denied." });
         var fields = (IDictionary<string, object?>)result;
         fields["Attachment"] = PrivateFiles.Sign(fields["Attachment"] as string);
         return Ok(result);
@@ -493,7 +512,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         try
         {
@@ -512,7 +531,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         try
         {
@@ -535,7 +554,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         try
         {
@@ -558,7 +577,7 @@ public class EventPaymentLinksController : ControllerBase
         var denied = await _guard.EventPaymentLinkAsync(User, linkId);
         if (denied != null) return denied;
 
-        if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!await CanManageLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
         try
         {
@@ -574,7 +593,7 @@ public class EventPaymentLinksController : ControllerBase
     [HttpGet("{linkId}/settlement-report")]
     public async Task<ActionResult> GetSettlementReport(int linkId)
     {
-        if (!IsSuperAdminOrAdmin() || !await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!IsSuperAdminOrAdmin() || !await CanViewLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         try
         {
             var result = await _service.GetEventSettlementReportAsync(linkId);
@@ -589,7 +608,7 @@ public class EventPaymentLinksController : ControllerBase
     [HttpGet("{linkId}/members/export")]
     public async Task<ActionResult> ExportMembers(int linkId, [FromQuery] bool isPaid = false)
     {
-        if (!IsSuperAdminOrAdmin() || !await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
+        if (!IsSuperAdminOrAdmin() || !await CanViewLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         try
         {
             var bytes = await _service.ExportMembersExcelAsync(linkId, isPaid);

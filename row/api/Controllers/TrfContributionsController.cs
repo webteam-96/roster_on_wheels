@@ -23,7 +23,6 @@ public class TrfContributionsController : ControllerBase
     }
 
     private int GetUserId() => int.Parse(User.FindFirst("memberId")?.Value ?? "0");
-    private string GetRoleName() => User.FindFirst("roleName")?.Value ?? "";
 
     // ── Fund Master ────────────────────────────────────────────────────
 
@@ -41,7 +40,7 @@ public class TrfContributionsController : ControllerBase
         var denied = await _guard.ClubYearlessAsync(User, clubId);
         if (denied != null) return denied;
 
-        if (GetRoleName() != "SuperAdmin")
+        if (!UserPermissionHelper.IsSuperAdmin(User))
             return Forbid();
 
         var result = await _service.CreateFundAsync(dto, GetUserId());
@@ -53,7 +52,7 @@ public class TrfContributionsController : ControllerBase
     {
         var denied = await _guard.ClubYearlessAsync(User, clubId);
         if (denied != null) return denied;
-        if (GetRoleName() != "SuperAdmin")
+        if (!UserPermissionHelper.IsSuperAdmin(User))
             return Forbid();
 
         await _service.UpdateFundAsync(fundId, dto, GetUserId());
@@ -65,7 +64,7 @@ public class TrfContributionsController : ControllerBase
     {
         var denied = await _guard.ClubYearlessAsync(User, clubId);
         if (denied != null) return denied;
-        if (GetRoleName() != "SuperAdmin")
+        if (!UserPermissionHelper.IsSuperAdmin(User))
             return Forbid();
 
         await _service.DeleteFundAsync(fundId, GetUserId());

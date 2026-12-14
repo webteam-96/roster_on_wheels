@@ -62,7 +62,7 @@ class ClubsProvider extends ChangeNotifier {
   Future<void> fetchDistricts() async {
     try {
       final res = await _api.get<Map<String, dynamic>>(
-        '/districts',
+        ApiConstants.districts,
         queryParams: {'page': 1, 'pageSize': 200},
       );
       final data = res.data;
@@ -91,7 +91,7 @@ class ClubsProvider extends ChangeNotifier {
         if (_districtIdFilter != null) 'fkDistrictId': _districtIdFilter,
       };
 
-      final response = await _api.get<Map<String, dynamic>>('/clubs', queryParams: params);
+      final response = await _api.get<Map<String, dynamic>>(ApiConstants.clubs, queryParams: params);
       final data = response.data;
       if (data != null) {
         final items = data['items'] as List<dynamic>? ?? [];

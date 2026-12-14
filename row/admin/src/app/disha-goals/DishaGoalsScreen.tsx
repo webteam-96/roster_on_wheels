@@ -30,7 +30,6 @@ import { Banner, RisaoNote, RID_SHOW_POINTS } from "@/components/goal-flow/commo
 import { RCC_SECTIONS } from "@/lib/rccGoals";
 import { getDishaAwardsDistricts, getDishaAwardsGoals, saveDishaAwardsGoals, refreshDishaAwardsAll, type DishaZone, getDishaGoalState, saveDishaRccGoals, setDishaLocks } from "@/services/dishaApi";
 import { SECTION_TABS } from "@/lib/goalRotaryLayout";
-import { SHOW_GOAL_SETTING_FOR_GOAL_ROLES } from "@/lib/goalMenus";
 import { goalFieldOf, existingGoalOf, orderSection, sectionOfCategory, SECTION_NAMES, DISHA_GOAL_KEYS, type DishaSection } from "@/lib/dishaRccGoals";
 import { useDishaRccCards } from "@/components/goal-flow/useDishaRccCards";
 import { downloadDishaReport } from "@/lib/dishaReport";
@@ -230,9 +229,8 @@ export default function DishaGoalsPage() {
     <ProtectedRoute>
       <GoalOversightShell
         pageTitle="Disha Goals"
-        nav={[...(!SHOW_GOAL_SETTING_FOR_GOAL_ROLES ? [] : [{ label: "Goal Setting", href: `/goal-overviews-rotary${asQ ? `?${asQ}` : ""}` }]),
-          { label: "RCC Goals", href: `/goal-overviews-rotary?view=rcc${asQ ? `&${asQ}` : ""}` },
-          { label: "Disha Goals", href: `/disha-goals${asQ ? `?${asQ}` : ""}`, active: true }]}
+        // ROW has no /goal-overviews-rotary (the page of the removed goal setting roles), so no link to it.
+        nav={[{ label: "Disha Goals", href: `/disha-goals${asQ ? `?${asQ}` : ""}`, active: true }]}
         headerRight={years.length > 0 ? (
           <NativeSelect value={yearId ?? ""} onChange={(e) => { setOpen(null); setYearId(Number(e.target.value)); }} className="h-9 w-auto py-0">
             {years.map((y) => <option key={y.id} value={y.id}>{y.yearLabel}{y.isCurrent ? " (current)" : ""}</option>)}

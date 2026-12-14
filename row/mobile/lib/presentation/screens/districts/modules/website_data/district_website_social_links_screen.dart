@@ -109,21 +109,8 @@ class _DistrictWebsiteSocialLinksScreenState extends State<DistrictWebsiteSocial
   Future<void> _loadInitial() async {
     setState(() { _loading = true; _error = null; });
     try {
-      // Try the year-restricted endpoint first; fall back to the full
-      // /api/rotary-years list on ANY failure (deployed backend may not
-      // expose available-years, returning 404/405).
+      // The ROW API has no district available-years route (the club one exists), so use the year list.
       List<_RotaryYear> years = [];
-      try {
-        final availResp = await _api.get<List<dynamic>>(
-          '/api/districts/${widget.districtId}/website-data/social-links/available-years',
-          fromJson: (j) => j as List<dynamic>,
-        );
-        years = (availResp.data ?? [])
-            .map((e) => _RotaryYear.fromJson(e as Map<String, dynamic>))
-            .toList();
-      } catch (_) {
-        years = [];
-      }
       if (years.isEmpty) {
         final allResp = await _api.get<List<dynamic>>(
           '/api/rotary-years',

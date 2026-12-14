@@ -92,6 +92,7 @@ public class DistrictGovernorController : ControllerBase
     public async Task<ActionResult> Create([FromBody] DistrictGovernorDto dto)
     {
         if (!IsSuperAdmin()) return Forbid();
+        if (dto.DistrictId <= 0 || dto.YearId <= 0) return BadRequest(new { message = "Choose a district and a Rotary year." });
         using var conn = CreateConnection();
         await conn.OpenAsync();
 

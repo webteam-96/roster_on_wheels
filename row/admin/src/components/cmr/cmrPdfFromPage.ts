@@ -18,6 +18,39 @@ export async function reportPdfBase64(el: HTMLElement, footerLeft: string): Prom
   return uri.slice(uri.indexOf(",") + 1);
 }
 
+// html2canvas 1.4 cannot read the oklab / oklch colours Tailwind 4 writes ("unsupported color function"), so the
+// PDF failed (QA 14 Dec, BUG-024). In its copy of the page, every such colour is set inline as the same rgba.
+const MODERN_COLOR = /\b(?:okl(?:ab|ch)|lab|lch|color)\([^()]*\)/g;
+const COLOR_PROPS = ["color", "background-color", "background-image", "border-top-color", "border-right-color",
+  "border-bottom-color", "border-left-color", "outline-color", "text-decoration-color", "box-shadow", "text-shadow", "fill", "stroke",
+  "column-rule-color"];
+
+function toRgbColors(doc: Document) {
+  const ctx = doc.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!ctx) return;
+  const seen = new Map<string, string>();
+  const rgba = (c: string) => {
+    let v = seen.get(c);
+    if (v === undefined) {
+      ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = "#000"; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      v = `rgba(${r}, ${g}, ${b}, ${+(a / 255).toFixed(3)})`;
+      seen.set(c, v);
+    }
+    return v;
+  };
+  const win = doc.defaultView;
+  if (!win) return;
+  doc.querySelectorAll<HTMLElement | SVGElement>("*").forEach((node) => {
+    const cs = win.getComputedStyle(node);
+    for (const prop of COLOR_PROPS) {
+      const val = cs.getPropertyValue(prop);
+      if (val && MODERN_COLOR.test(val)) node.style.setProperty(prop, val.replace(MODERN_COLOR, rgba), "important");
+      MODERN_COLOR.lastIndex = 0;
+    }
+  });
+}
+
 async function buildReportPdf(el: HTMLElement, footerLeft: string): Promise<jsPDF> {
   const scale = 2;
   // html2canvas measures each font's baseline with a hidden 1px <img>; Tailwind makes every img display:block, which
@@ -26,7 +59,7 @@ async function buildReportPdf(el: HTMLElement, footerLeft: string): Promise<jsPD
   fix.textContent = 'body > div > img[src^="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP"] { display: inline !important; }';
   document.head.appendChild(fix);
   let canvas: HTMLCanvasElement;
-  try { canvas = await html2canvas(el, { scale, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: el.scrollWidth }); }
+  try { canvas = await html2canvas(el, { scale, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: el.scrollWidth, onclone: toRgbColors }); }
   finally { fix.remove(); }
 
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
