@@ -14,6 +14,9 @@ public interface IChatService
     Task<ChatResult> SendAsync(int me, int conversationId, SendChatMessageDto dto);
     Task<ChatResult> ReadAsync(int me, int conversationId, long messageId);
     Task<ChatResult> ReportAsync(int me, long messageId, string? reason);
+    Task<IReadOnlyList<ChatBlockDto>> BlocksAsync(int me);
+    Task<ChatResult> BlockAsync(int me, BlockChatMemberDto dto);
+    Task<ChatResult> UnblockAsync(int me, int memberId);
 
     // Moderators of a club (scope "club") or district (scope "district")
     Task<bool> CanModerateAsync(int me, string scope, int ownerId);

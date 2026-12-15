@@ -60,15 +60,9 @@ public class GoalFlowTests
     }
 
     [Fact]
-    public void Disha_goals_sit_behind_a_flagged_switch_and_district_set_goals_do_not()
+    public void District_set_goals_need_no_switch()
     {
-        var disha = FeatureGate.All.Single(f => f.Key == "disha_goals");
-        Assert.Equal(FeatureGate.Kind.Flagged, disha.Kind);   // off until a Super Admin turns it on
-        Assert.Equal("disha_goals", FeatureGate.Match("/api/disha-awards/categories", "GET")?.Key);
-        Assert.Equal("disha_goals", FeatureGate.Match("/api/disha-awards/district/5/answers", "POST")?.Key);
-        Assert.Equal("disha_goals", FeatureGate.Match("/api/goal-flow/disha/5", "GET")?.Key);
         Assert.Null(FeatureGate.Match("/api/goal-flow/district-set-goals/district/5", "GET"));
         Assert.Null(FeatureGate.Match("/api/goal-flow/district-set-goals/district/5/rcc-points", "PUT"));
-        Assert.Contains(disha.Admin, a => System.Text.RegularExpressions.Regex.IsMatch("/district-admin-dashboard/disha-goals", a));
     }
 }

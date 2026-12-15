@@ -7,7 +7,7 @@ using RotaryApi.Services;
 
 namespace RotaryApi.Controllers;
 
-// Self-service club website purchase/renewal via Razorpay. A club admin buys/renews their own
+// Self-service club website purchase/renewal. A club admin buys/renews their own
 // club's public website; on payment the site is auto-provisioned (Plesk vhost + wildcard SSL).
 [ApiController]
 [Route("api/website-billing")]
@@ -100,27 +100,4 @@ public class WebsiteBillingController : ControllerBase
         return Ok(await _billing.GetLatestOrderForClubAsync(clubId));
     }
 
-    // Razorpay server-to-server webhook — no JWT; authenticity via X-Razorpay-Signature over the raw body.
-    [HttpPost("webhook")]
-    [AllowAnonymous]
-    public async Task<ActionResult> Webhook()
-    {
-        using var reader = new StreamReader(Request.Body);
-        var rawBody = await reader.ReadToEndAsync();
-        var signature = Request.Headers["X-Razorpay-Signature"].ToString();
-        try
-        {
-            await _billing.HandleWebhookAsync(rawBody, signature);
-            return Ok(new { received = true });
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return BadRequest(new { message = "Invalid signature" });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Website billing webhook handling failed");
-            return Ok(new { received = true }); // ack so Razorpay doesn't hammer retries; we logged it
-        }
-    }
 }

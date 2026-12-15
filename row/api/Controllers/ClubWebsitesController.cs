@@ -1292,56 +1292,6 @@ public class ClubWebsitesController : ControllerBase
         return raw == "1" || string.Equals(raw, "true", StringComparison.OrdinalIgnoreCase);
     }
 
-    // ── Global "Club Website Route account" (one account for all club-website Route payments) ──
-    [HttpGet("pricing/route-account")]
-    public async Task<ActionResult> GetClubWebsiteRouteAccount()
-    {
-        if (!IsSuperAdmin()) return Forbid();
-        using var conn = CreateConnection();
-        await conn.OpenAsync();
-        var id = await GetGlobalRouteAccountIdAsync(conn);
-        object? account = null;
-        if (id.HasValue)
-            account = await conn.QueryFirstOrDefaultAsync<dynamic>(
-                "SELECT pk_id AS id, Name AS name, AccountId AS accountId, IsActive AS isActive, Status AS status FROM razorpay_route_accounts WHERE pk_id = @Id AND isdeleted = 0",
-                new { Id = id.Value });
-        return Ok(new { routeAccountId = id, account, routeAll = await GetRouteAllAsync(conn) });
-    }
-
-    public class SetRouteAccountRequest { public int? RouteAccountId { get; set; } public bool RouteAll { get; set; } }
-
-    [HttpPut("pricing/route-account")]
-    public async Task<ActionResult> SetClubWebsiteRouteAccount([FromBody] SetRouteAccountRequest req)
-    {
-        if (!IsSuperAdmin()) return Forbid();
-        using var conn = CreateConnection();
-        await conn.OpenAsync();
-        if (req.RouteAccountId.HasValue && req.RouteAccountId.Value > 0)
-        {
-            var ok = await conn.ExecuteScalarAsync<int>(
-                "SELECT COUNT(*) FROM razorpay_route_accounts WHERE pk_id = @Id AND IsActive = 1 AND isdeleted = 0",
-                new { Id = req.RouteAccountId.Value });
-            if (ok == 0) return BadRequest(new { message = "That Route account is inactive or does not exist." });
-        }
-        // "Route all" needs an account to route to.
-        if (req.RouteAll && !(req.RouteAccountId.HasValue && req.RouteAccountId.Value > 0))
-            return BadRequest(new { message = "Select a Route account before routing all payments through it." });
-
-        var val = (req.RouteAccountId.HasValue && req.RouteAccountId.Value > 0) ? req.RouteAccountId.Value.ToString() : "";
-        var userId = GetUserId();
-        await conn.ExecuteAsync(@"
-            INSERT INTO system_settings (SettingKey, SettingValue, modified_by)
-            VALUES ('ClubWebsiteRouteAccountId', @V, @U)
-            ON DUPLICATE KEY UPDATE SettingValue = @V, modified_by = @U, modified_date = NOW()",
-            new { V = val, U = userId });
-        await conn.ExecuteAsync(@"
-            INSERT INTO system_settings (SettingKey, SettingValue, modified_by)
-            VALUES ('ClubWebsiteRouteAll', @V, @U)
-            ON DUPLICATE KEY UPDATE SettingValue = @V, modified_by = @U, modified_date = NOW()",
-            new { V = req.RouteAll ? "1" : "0", U = userId });
-        return Ok(new { success = true });
-    }
-
     // ── System-wide DEFAULT pricing (New / Renewal / GST), OTP-gated edit ──────────
     // These are the fallback prices for every club that has no per-club/district override row.
     // Editing them is a money-setting, so a save requires an OTP sent to the acting SuperAdmin's

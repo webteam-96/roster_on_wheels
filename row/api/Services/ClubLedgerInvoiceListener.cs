@@ -5,7 +5,7 @@ namespace RotaryApi.Services;
 
 /// <summary>
 /// Posts the items-invoice part (meals, products) of a recorded invoice payment to the club ledger as other income.
-/// Dues invoices are skipped: their membership_dues_payments rows reach the ledger through SyncDuesPaymentsAsync.
+/// Dues invoices are skipped: their membership_dues_payments rows reach the ledger through SyncPaymentsAsync.
 /// </summary>
 public sealed class ClubLedgerInvoiceListener(ClubAccountsService accounts) : IInvoicePaymentListener
 {

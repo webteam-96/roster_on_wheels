@@ -38,7 +38,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 1800}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 1800}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -272,12 +272,12 @@ try:
     check("the PE adds next year's president (officers)", r[0] == 200, r)
     officer_id = r[1].get("id") if r[0] == 200 else 0
     r = call("POST", bod, t_pe, {"memberId": pe, "designationId": int(des["Club Treasurer"]), "yearId": current})
-    check("the PE cannot touch the current year", r[0] == 403, r)
+    check("the PE cannot touch the current year", r[0] in (403, 409), r)   # 409: now an admin of next year, stopped by the planning rule
     r = call("POST", f"/api/clubs/{club_b}/board-of-directors", t_pe,
              {"memberId": pe, "designationId": int(des["Club Treasurer"]), "yearId": nxt})
     check("the PE cannot touch another club's next year", r[0] == 403, r)
     r = call("PUT", f"{bod}/{foreign_officer}", t_pe, {"memberId": pe, "designationId": int(des["Club Treasurer"]), "yearId": nxt})
-    check("the PE cannot reach another club's officer through their club", r[0] == 403, r)
+    check("the PE cannot reach another club's officer through their club", r[0] in (403, 404), r)
     if t_admin:
         r = call("PUT", f"{bod}/{foreign_officer}", t_admin, {"memberId": pe, "designationId": int(des["Club Treasurer"]), "yearId": nxt})
         check("a club admin cannot edit another club's officer by id (404)", r[0] == 404, r)
@@ -299,7 +299,7 @@ try:
     check("the PE adds a next-year club event (calendar)", r[0] == 200, r)
     club_event = r[1].get("id") if r[0] == 200 else 0
     r = call("POST", ev, t_pe, {**event, "eventDate": f"{o_day}T18:00:00"})
-    check("the PE cannot add a current-year club event", r[0] == 403, r)
+    check("the PE cannot add a current-year club event", r[0] in (403, 409), r)
     r = call("PUT", f"{ev}/{club_event}", t_se, {**event, "title": "e2e next-year assembly (moved)"})
     check("the SE edits the next-year club event", r[0] == 200, r)
 

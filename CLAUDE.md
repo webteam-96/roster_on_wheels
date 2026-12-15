@@ -11,6 +11,8 @@ details are in `row/.env` (gitignored). Local dev uses a copy of it, `row_prod_c
 PROGRESS = `row/HANDOFF.md` + `row/STATUS.md` + `row/TRACKER.md`; DECISIONS = `row/ROW-CHANGES.md`; PLAN = `docs/plans/` and
 `docs/superpowers/plans/`; backlog = `row/PENDING-WORK.md`. `GLOSSARY.md` and `docs/adr/` are created lazily (`docs/agents/domain.md`).
 Run mode default: SOLO (user: no multi-agent). Baseline checks = `.github/workflows/ci.yml` plus `dotnet test row/api.Tests`.
+**Feature guard:** after every change run `python -I kb/tools/smoke_all.py` (local copy from the `verify-row` skill). A new feature gets a
+check and a line in `kb/tools/feature_checks.json`.
 
 Then read `kb/README.md`: it maps the codebases (ROW api / workers / admin / club-website / mobile, all under
 `row/`, plus the RIZones reference API + Flutter app), the generated ROW-vs-RIZones diffs, the document index and the

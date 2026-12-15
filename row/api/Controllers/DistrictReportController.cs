@@ -703,14 +703,7 @@ public class DistrictReportController : ControllerBase
                        t.pk_type_id AS typeId, COALESCE(t.TypeName, '') AS documentType, t.SortOrder AS typeSort,
                        COALESCE(SUM(d.Amount), 0) AS amount,
                        MAX(d.PaidOn) AS paidOn,
-                       CASE WHEN COUNT(d.pk_document_id) > 0 THEN 1 ELSE 0 END AS isUploaded,
-                       (SELECT CASE WHEN d2.FilePath IS NULL OR d2.FilePath = '' THEN NULL
-                                    WHEN d2.FilePath LIKE '/%' THEN d2.FilePath
-                                    ELSE CONCAT('/Documents/OCV/Group', d2.fk_club_id, '/', d2.FilePath) END
-                          FROM ocv_documents d2
-                          WHERE d2.fk_club_id = c.pk_club_id AND d2.fk_type_id = t.pk_type_id
-                            AND d2.fk_category_id = @DuesCat AND d2.fk_year_id = @YearId AND d2.isdeleted = 0
-                          ORDER BY d2.created_date DESC LIMIT 1) AS filePath
+                       CASE WHEN COUNT(d.pk_document_id) > 0 THEN 1 ELSE 0 END AS isUploaded
                 FROM club_master c
                 JOIN district_master dm ON dm.pk_district_id = c.fk_district_id
                 CROSS JOIN ocv_document_type t
@@ -931,10 +924,7 @@ public class DistrictReportController : ControllerBase
             @"SELECT c.pk_club_id AS clubPk,
                      cat.CategoryName AS moduleName,
                      CASE WHEN d.CustomTypeName IS NOT NULL AND TRIM(d.CustomTypeName) <> '' THEN CONCAT(t.TypeName, ' (', TRIM(d.CustomTypeName), ')') ELSE t.TypeName END AS documentType,
-                     CASE WHEN d.pk_document_id IS NULL THEN 0 ELSE 1 END AS uploaded,
-                     CASE WHEN d.FilePath IS NULL OR d.FilePath = '' THEN NULL
-                          WHEN d.FilePath LIKE '/%' THEN d.FilePath
-                          ELSE CONCAT('/Documents/OCV/Group', d.fk_club_id, '/', d.FilePath) END AS downloadUrl
+                     CASE WHEN d.pk_document_id IS NULL THEN 0 ELSE 1 END AS uploaded
               FROM club_master c
               CROSS JOIN ocv_document_category cat
               JOIN ocv_document_type t ON t.fk_category_id = cat.pk_category_id AND t.isdeleted = 0 AND t.IsActive = 1
@@ -950,7 +940,7 @@ public class DistrictReportController : ControllerBase
                 moduleName = (string)r.moduleName,
                 documentType = (string)r.documentType,
                 uploaded = Convert.ToInt32(r.uploaded) == 1,
-                downloadUrl = (string?)r.downloadUrl,
+                downloadUrl = Convert.ToInt32(r.uploaded) == 1 ? RotaryApi.Services.PrivateFiles.OcvReportPage(_frontendUrl, g.Key, yearId) : null,
             }).ToList());
 
         var clubs = clubMeta.Select(cm => new {

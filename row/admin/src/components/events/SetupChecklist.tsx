@@ -4,14 +4,20 @@
 // ticks the items from the event's data; each open item links to the ROW page that fixes it. MySetupCard (Events
 // 63b51a45 / f865409e) lists the caller's open required items across the events they help set up.
 
+import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AgCard, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
-import { CheckCircle2, ChevronRight, Circle, Clock } from "@/components/icons";
+import { CheckCircle2, ChevronRight, Circle, Clock, MessageSquare } from "@/components/icons";
+import { SetupComments } from "@/components/events/SetupComments";
 import { useEventsData } from "@/components/events/useEventsData";
 import type { EventStatus } from "@/lib/events/events";
-import { SETUP_LANES, getEventSetup, getMySetup, setupHint, setupHref, setupLabel, type SetupItem } from "@/lib/events/setup";
+import { SETUP_LANES, getEventSetup, getMySetup, getSetupCommentCounts, setupHint, setupHref, setupLabel, type SetupItem } from "@/lib/events/setup";
 
-function ItemRow({ item, eventId }: { item: SetupItem; eventId: string }) {
+/** An item's comment button and thread; My setup lists items without them. */
+interface ItemComments { count: number; open: boolean; toggle: () => void; changed: () => void }
+
+function ItemRow({ item, eventId, comments }: { item: SetupItem; eventId: string; comments?: ItemComments }) {
   const done = item.status === "done";
   const waiting = item.status === "waiting";
   const Icon = done ? CheckCircle2 : waiting ? Clock : Circle;
@@ -34,9 +40,27 @@ function ItemRow({ item, eventId }: { item: SetupItem; eventId: string }) {
       {!done && href && <ChevronRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-text-secondary" />}
     </>
   );
-  const cls = "flex items-start gap-2 rounded-md px-2 py-2";
-  if (done || !href) return <li className={cls}>{body}</li>;
-  return <li><Link href={href} className={`${cls} hover:bg-background-secondary-hover`}>{body}</Link></li>;
+  const cls = "flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-2";
+  const row = done || !href ? <div className={cls}>{body}</div> : <Link href={href} className={`${cls} hover:bg-background-secondary-hover`}>{body}</Link>;
+  if (!comments) return <li className="flex">{row}</li>;
+  return (
+    <li>
+      <div className="flex items-start">
+        {row}
+        <button
+          type="button"
+          aria-expanded={comments.open}
+          aria-label={`Comments on ${setupLabel(item.key)} (${comments.count})`}
+          onClick={comments.toggle}
+          className="flex shrink-0 items-center gap-1 rounded-md px-2 py-2 text-caption-1-medium tabular-nums text-text-secondary hover:bg-background-secondary-hover"
+        >
+          <MessageSquare aria-hidden="true" className="size-4" />
+          {comments.count || ""}
+        </button>
+      </div>
+      {comments.open && <SetupComments eventId={eventId} itemKey={item.key} label={setupLabel(item.key)} onChanged={comments.changed} />}
+    </li>
+  );
 }
 
 /** Shown while the event is a draft or a required item is open; hidden once a live event has all it needs. */
@@ -44,8 +68,12 @@ export function EventSetupCard({ eventId, status }: { eventId: string; status: E
   const archived = status === "archived";
   // Reloaded with the status, so publishing refreshes it. A failed read hides the card: it is a helper, not the page.
   const setup = useEventsData(archived ? null : () => getEventSetup(eventId), [eventId, status]);
+  const counts = useEventsData(archived ? null : () => getSetupCommentCounts(eventId), [eventId]);
+  // A comment notice opens its thread (?comments=<item>), also after the event went live.
+  const asked = useSearchParams().get("comments");
+  const [open, setOpen] = useState<string | null>(asked);
   const s = setup.data;
-  if (!s || archived || (s.ready && status !== "draft")) return null;
+  if (!s || archived || (s.ready && status !== "draft" && !asked)) return null;
   const done = s.items.filter((i) => i.status === "done").length;
   return (
     <AgCard ariaLabel="Event setup">
@@ -68,7 +96,19 @@ export function EventSetupCard({ eventId, status }: { eventId: string; status: E
               <p className="m-0 mb-2 text-caption-1-medium text-text-secondary">{SETUP_LANES[lane]?.owner}</p>
               <AgProgress value={items.length ? (laneDone / items.length) * 100 : 100} label={`${title} progress`} />
               <ul className="m-0 mt-2 list-none space-y-0.5 p-0">
-                {items.map((i) => <ItemRow key={i.key} item={i} eventId={eventId} />)}
+                {items.map((i) => (
+                  <ItemRow
+                    key={i.key}
+                    item={i}
+                    eventId={eventId}
+                    comments={{
+                      count: counts.data?.[i.key] ?? 0,
+                      open: open === i.key,
+                      toggle: () => setOpen((o) => (o === i.key ? null : i.key)),
+                      changed: counts.reload,
+                    }}
+                  />
+                ))}
               </ul>
             </section>
           );

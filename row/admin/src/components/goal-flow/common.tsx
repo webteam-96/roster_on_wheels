@@ -133,16 +133,10 @@ export function livePct(answerType: string, goal: number | null | undefined, val
 export const fmtPoints = (n: number) => Math.round(n).toLocaleString("en-IN");
 /** Points on the RI Director's Disha screens (user 2026-11-18): hidden for now, NOT removed - set true to show
  *  them again. The DG's own Disha page and District Set Goals always show points. */
-export const RID_SHOW_POINTS = false;
 /** Disha has NO points system (user 2026-11-20): the DG's Disha page and the DG's Disha report hide points too.
  *  Hidden, not removed - set true to show them again. District Set Goals keeps its points (= District Awards). */
-export const DISHA_DG_SHOW_POINTS = false;
 
 /** Goals reached among the questions that have a goal. */
-export function goalStats(rows: { answerType: string; goalValue: number | null; achievementPct: number | null }[]) {
-  const withGoal = rows.filter((l) => l.answerType === "yesno" || (l.answerType === "number" && (l.goalValue ?? 0) > 0));
-  return { goals: withGoal.length, reached: withGoal.filter((l) => (l.achievementPct ?? 0) >= 100).length };
-}
 
 /** Auto / Manual question section, opened and closed like an accordion (user 2026-11-18). Blue = Auto, amber = Manual. */
 const ACC_TONE = {
@@ -158,69 +152,9 @@ const ACC_TONE = {
   },
 } as const;
 
-export function QuestionAccordion({ kind, open, onToggle, count, points, goals, reached, subtitle, children, hidePoints }: {
-  kind: "auto" | "manual"; open: boolean; onToggle: () => void; count: number; points: number; hidePoints?: boolean;
-  goals: number; reached: number; subtitle: string; children: React.ReactNode;
-}) {
-  const t = ACC_TONE[kind];
-  const Icon = kind === "auto" ? Zap : Edit3;
-  const pctReached = goals > 0 ? Math.round((reached / goals) * 100) : 0;
-  return (
-    <section className={`overflow-hidden rounded-2xl border border-slate-200 border-l-4 ${t.edge} bg-white shadow-sm transition hover:shadow-md`}>
-      <MenuItemButton onClick={onToggle} aria-expanded={open}
-        className={`gap-4 rounded-none bg-linear-to-r ${t.head} px-5 py-4`}>
-        <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl shadow-lg ${t.icon}`}>
-          <Icon size={22} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className={`text-lg font-bold ${t.title}`}>{kind === "auto" ? "Auto Fetch" : "Manual Entry"}</span>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${t.chip}`}>{count}</span>
-          </span>
-          <span className="mt-0.5 block text-xs text-slate-600">{subtitle}</span>
-          {goals > 0 && (
-            <span className="mt-2.5 flex max-w-md items-center gap-3">
-              <span className={`h-2 flex-1 overflow-hidden rounded-full ${t.track}`}>
-                <span className={`block h-full rounded-full ${t.bar} transition-all`} style={{ width: `${pctReached}%` }} />
-              </span>
-              <span className="shrink-0 text-xs font-semibold text-slate-700">{reached} / {goals} goals reached</span>
-            </span>
-          )}
-        </span>
-        {!hidePoints && (
-          <span className={`flex min-w-24 flex-col items-center rounded-xl px-4 py-2 shadow-lg ${t.points}`}>
-            <span className="text-2xl font-extrabold leading-none tabular-nums">{fmtPoints(points)}</span>
-            <span className="mt-1 text-[14px] font-semibold uppercase tracking-wider opacity-90">points</span>
-          </span>
-        )}
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white ring-1 transition-transform ${t.chev} ${open ? "rotate-180" : ""}`}>
-          <ChevronDown size={18} />
-        </span>
-      </MenuItemButton>
-      {open && <div className={`border-t ${t.body}`}>{children}</div>}
-    </section>
-  );
-}
-
 /** A category heading inside an accordion section. */
-export function CategoryStrip({ name }: { name: string }) {
-  return (
-    <div className="flex items-center gap-2 border-y border-slate-100 bg-[#EEF3FB] px-5 py-2 text-[14px] font-bold uppercase tracking-wider text-[#0B2A5E]">
-      <span className="h-2 w-2 rounded-full bg-[#F7A81B]" />{name}
-    </div>
-  );
-}
 
 /** Expand all / Collapse all. */
-export function ExpandCollapse({ onAll }: { onAll: (open: boolean) => void }) {
-  const btn = "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0B2A5E] shadow-sm hover:bg-[#EEF3FB]";
-  return (
-    <div className="flex items-center gap-2">
-      <Button variant="outline" size="sm" type="button" onClick={() => onAll(true)}>Expand all</Button>
-      <Button variant="outline" size="sm" type="button" onClick={() => onAll(false)}>Collapse all</Button>
-    </div>
-  );
-}
 
 export function groupBy<T>(rows: T[], key: (r: T) => string): [string, T[]][] {
   const m = new Map<string, T[]>();
@@ -258,7 +192,6 @@ export function Banner({ title, subtitle, children }: { title: string; subtitle:
 export const isRisaoTitle = (title: string) =>
   /^(RISAO\s*-\s*)?(Annual Fund|PolioPlus Fund|Endowment Fund|Other Funds|Annual Fund per capita|Total Giving|CSR with RFI)\s*$/i.test(title);
 /** Auto list items never offered (user 2026-11-18): Annual Fund (16) / PolioPlus (17) are already RCC goals. */
-export const IN_RCC_ACTIVITY_IDS = [16, 17];
 /** "Oct 2026" -> "31 Oct 2026": the RISAO figures are as on the LAST day of the imported month (District Set Goals,
  *  user 2026-11-26). A label that already has a day is returned unchanged. */
 export function monthEndLabel(asOn: string | null | undefined): string | null {
@@ -307,4 +240,3 @@ export function ReportButton({ load, fileName, label = "Download report", light 
   );
 }
 
-export const primaryBtn = "inline-flex items-center gap-2 text-sm font-bold min-h-10 px-4 rounded-xl bg-[#F7A81B] text-[#0B2A5E] hover:brightness-95 disabled:opacity-60";

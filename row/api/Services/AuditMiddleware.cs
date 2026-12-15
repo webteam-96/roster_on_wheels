@@ -78,7 +78,6 @@ public class AuditMiddleware
         { "event-payment", "Event Payment" },
         { "tshirt-sizes", "T-Shirt Size" },
         { "food-preferences", "Food Preference" },
-        { "cashfree-kyc", "Cashfree KYC" },
         { "rotary-years", "Rotary Year" },
         { "document-types", "Document Type" },
         { "funds", "Fund" },

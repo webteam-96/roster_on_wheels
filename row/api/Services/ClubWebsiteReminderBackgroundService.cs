@@ -49,7 +49,10 @@ public class ClubWebsiteReminderBackgroundService : BackgroundService
         {
             try
             {
-                await RunDailyAsync(stoppingToken);
+                await JobRuns.RunAsync("Club website reminders", TimeSpan.FromHours(6), async () =>
+                {
+                    await RunDailyAsync(stoppingToken);
+                });
             }
             catch (Exception ex)
             {

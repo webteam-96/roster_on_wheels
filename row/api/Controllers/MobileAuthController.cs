@@ -66,13 +66,15 @@ public class MobileAuthController : ControllerBase
     // ── Mobile: Logout (requires auth) ──────────────────────────
     [HttpPost("api/mobile/auth/logout")]
     [Authorize]
-    public async Task<ActionResult> Logout([FromBody] MobileLogoutDto dto)
+    public async Task<ActionResult> Logout([FromBody] MobileLogoutDto dto, [FromServices] IConfiguration config,
+        [FromServices] Microsoft.Extensions.Caching.Memory.IMemoryCache cache)
     {
         var memberId = GetMemberId();
         if (memberId == 0) return Unauthorized();
         try
         {
             await _mobileAuthService.LogoutAsync(memberId, dto?.Imei);
+            await SignedOutSessions.EndAsync(HttpContext, config, cache);
             return Ok(new { message = "Logged out" });
         }
         catch (Exception ex)

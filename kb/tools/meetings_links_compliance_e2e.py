@@ -25,7 +25,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 900}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 900}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -189,6 +189,8 @@ try:
     check("the club website's meetings endpoint does not carry the link", link.encode() not in raw, (s, raw[:200]))
 
     # ── compliance: last month has one meeting with attendance and one without ──
+    real = compliance(last_month)[1].get("held", 0)   # the copied database may hold real meetings of that month
+    need = real + 2
     s1, _ = meeting("e2e held meeting", f"{last_month}-10T19:00:00", mode="in_person", url=None, members=[plain])
     s2, _ = meeting("e2e meeting without attendance", f"{last_month}-17T19:00:00", mode="in_person", url=None)
     check("two meetings recorded last month", s1 == 200 and s2 == 200, (s1, s2))
@@ -196,22 +198,22 @@ try:
     check("a club admin cannot set the district rule", s == 403, (s, b))
     s, b, _ = call("PUT", f"/api/districts/{district}/meeting-compliance/rule", {"meetingsPerMonth": 99}, t_sa)
     check("an out-of-range rule is refused", s == 400, (s, b))
-    s, b, _ = call("PUT", f"/api/districts/{district}/meeting-compliance/rule", {"meetingsPerMonth": 2}, t_sa)
-    check("the district sets 2 meetings a month", s == 204, (s, b))
+    s, b, _ = call("PUT", f"/api/districts/{district}/meeting-compliance/rule", {"meetingsPerMonth": need}, t_sa)
+    check("the district sets two more meetings a month", s == 204, (s, b))
     s, row = compliance(last_month)
     check("only the meeting with attendance counts, club flagged as missed",
-          s == 200 and row.get("required") == 2 and row.get("held") == 1 and row.get("status") == "missed", (s, row))
+          s == 200 and row.get("required") == need and row.get("held") == real + 1 and row.get("status") == "missed", (s, row))
     s, b, _ = call("PUT", f"/api/districts/{district}/meeting-compliance/rule", {"clubId": other, "meetingsPerMonth": 1}, t_sa)
     check("an override for a club of another district is refused", s == 404, (s, b))
-    s, b, _ = call("PUT", f"/api/districts/{district}/meeting-compliance/rule", {"clubId": club, "meetingsPerMonth": 1}, t_sa)
+    s, b, _ = call("PUT", f"/api/districts/{district}/meeting-compliance/rule", {"clubId": club, "meetingsPerMonth": real + 1}, t_sa)
     s, row = compliance(last_month)
-    check("a club override of 1 makes the club compliant",
-          s == 200 and row.get("required") == 1 and row.get("isOverride") is True and row.get("status") == "met", (s, row))
+    check("a club override makes the club compliant",
+          s == 200 and row.get("required") == real + 1 and row.get("isOverride") is True and row.get("status") == "met", (s, row))
     s, row = compliance(this_month)
     check("the current month is 'due' until it is over", s == 200 and row.get("status") in ("due", "met"), (s, row))
     s, b, _ = call("GET", f"/api/clubs/{club}/meeting-compliance?month={last_month}", tok=t_plain)
     mine = (b.get("clubs") or [{}])[0] if s == 200 else b
-    check("a club member reads the club's own status", s == 200 and mine.get("status") == "met" and mine.get("held") == 1, (s, b))
+    check("a club member reads the club's own status", s == 200 and mine.get("status") == "met" and mine.get("held") == real + 1, (s, b))
     s, b, _ = call("GET", f"/api/clubs/{other}/meeting-compliance", tok=t_plain)
     check("a member cannot read another club's status", s == 403, (s, b))
     s, b = compliance(last_month, t_plain)
@@ -220,7 +222,7 @@ try:
     check("a bad month is refused", s == 400, (s, b))
     s, b, _ = call("PUT", f"/api/districts/{district}/meeting-compliance/rule", {"clubId": club, "meetingsPerMonth": None}, t_sa)
     s, row = compliance(last_month)
-    check("clearing the override returns to the district default", row.get("required") == 2 and row.get("isOverride") is False, row)
+    check("clearing the override returns to the district default", row.get("required") == need and row.get("isOverride") is False, row)
 
     check("switch off again", switch(False) == 204)
     check("off: the feed URL is closed again", call("GET", new_url, raw=True)[0] == 404)

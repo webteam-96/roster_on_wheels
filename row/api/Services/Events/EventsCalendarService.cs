@@ -7,13 +7,25 @@ using Microsoft.Extensions.Options;
 namespace RotaryApi.Services.Events;
 
 /// <summary>One Events event on ROW's calendar. Url is ROW's own public page (/e/{slug}), never an Events host.</summary>
-public sealed record EventsCalendarItem(string Title, string? StartsOn, string? EndsOn, string? Venue, string Slug, string Url)
+public sealed record EventsCalendarItem(string Title, string? StartsOn, string? EndsOn, string? Venue, string Slug, string Url, string? Tagline = null)
 {
     public string Source => "events";
+
+    /// <summary>A number for the club and district sites, whose event pages find an event by number. Always the same for
+    /// one event, and far above ROW's own event numbers.</summary>
+    public int SiteId() => 1_500_000_000 + (int)(BitConverter.ToUInt32(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(Slug))) % 600_000_000);
+
+    /// <summary>True when one of ROW's own events already links to this one, so a site does not show it twice.</summary>
+    public bool LinkedFrom(IEnumerable<string?> registrationLinks) =>
+        registrationLinks.Any(l => l != null && System.Text.RegularExpressions.Regex.IsMatch(l,
+            "/e/" + System.Text.RegularExpressions.Regex.Escape(Uri.EscapeDataString(Slug)) + "(?:[/?#]|$)",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase));
 }
 
 /// <summary>
-/// Plan phase 7: Events events of a linked district or club org, for ROW's calendar (MobileCalendarController).
+/// Plan phase 7: Events events of a linked district or club org, for ROW's calendar (MobileCalendarController) and the
+/// public club and district sites.
 /// One anonymous call per org: Events' public list (api/v1/public/events?organizationId=) gives the org's active, public
 /// events with their venue. Cached per org, so every member of the club or district shares it.
 /// Never throws: Events off, down, slow or not linked gives an empty list, so the calendar still shows ROW's items.
@@ -27,13 +39,43 @@ public class EventsCalendarService(HttpClient http, IOptions<EventsOptions> opti
     private readonly string _cs = config.GetConnectionString("DefaultConnection") ?? "";
 
     // Only the fields the calendar uses; Events' DTOs hold more.
-    public sealed record PublicCard(string Slug, string Name, string? StartsOn, string? EndsOn, string? Venue, string? City);
+    public sealed record PublicCard(string Slug, string Name, string? StartsOn, string? EndsOn, string? Venue, string? City, string? Tagline = null);
     private sealed record Envelope<T>(bool Ok, T? Data);
 
-    public async Task<IReadOnlyList<EventsCalendarItem>> ForScopeAsync(int memberId, string scopeType, int scopeId,
+    public Task<IReadOnlyList<EventsCalendarItem>> ForScopeAsync(int memberId, string scopeType, int scopeId,
+        DateTime from, DateTime to, CancellationToken ct) =>
+        memberId <= 0 ? Task.FromResult<IReadOnlyList<EventsCalendarItem>>([]) : PublicAsync(scopeType, scopeId, from, to, ct);
+
+    /// <summary>A district site: the district's own events, then those of its clubs (with the club's name).</summary>
+    public async Task<IReadOnlyList<(string? ClubName, EventsCalendarItem Item)>> ForDistrictSiteAsync(int districtId,
         DateTime from, DateTime to, CancellationToken ct)
     {
-        if (!_opt.Usable || memberId <= 0) return [];
+        if (!_opt.Usable) return [];
+        var found = (await PublicAsync(EventsLinkService.District, districtId, from, to, ct)).Select(i => ((string?)null, i)).ToList();
+        foreach (var group in (await LinkedClubsAsync(districtId)).Chunk(10))
+        {
+            var lists = await Task.WhenAll(group.Select(async c =>
+                (await PublicAsync(EventsLinkService.Club, c.Id, from, to, ct)).Select(i => ((string?)c.Name, i))));
+            found.AddRange(lists.SelectMany(l => l));
+        }
+        return found.DistinctBy(f => f.Item2.Slug).ToList();
+    }
+
+    protected virtual async Task<IReadOnlyList<(int Id, string Name)>> LinkedClubsAsync(int districtId)
+    {
+        await using var conn = RowDb.Connect(_cs);
+        return (await conn.QueryAsync<(int, string)>(@"
+            SELECT c.pk_club_id, c.ClubName FROM events_org_links l
+            JOIN club_master c ON c.pk_club_id = l.row_scope_id AND c.isdeleted = 0 AND c.IsActive = 1
+            WHERE l.row_scope_type = @club AND l.enabled = 1 AND c.fk_district_id = @districtId ORDER BY c.ClubName",
+            new { club = EventsLinkService.Club, districtId })).ToList();
+    }
+
+    /// <summary>The active events an org shows to everybody; private and invite-only ones never leave Events' list.</summary>
+    public async Task<IReadOnlyList<EventsCalendarItem>> PublicAsync(string scopeType, int scopeId,
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        if (!_opt.Usable) return [];
         try
         {
             if (await EnabledOrgIdAsync(scopeType, scopeId) is not { } orgId) return [];
@@ -61,7 +103,7 @@ public class EventsCalendarService(HttpClient http, IOptions<EventsOptions> opti
             {
                 var venue = string.Join(", ", new[] { x.c.Venue, x.c.City }.Where(v => !string.IsNullOrWhiteSpace(v)));
                 return new EventsCalendarItem(x.c.Name, x.c.StartsOn, x.c.EndsOn, venue.Length > 0 ? venue : null, x.c.Slug,
-                    portalOrigin.TrimEnd('/') + "/e/" + Uri.EscapeDataString(x.c.Slug));
+                    portalOrigin.TrimEnd('/') + "/e/" + Uri.EscapeDataString(x.c.Slug), x.c.Tagline);
             })
             .ToList();
 

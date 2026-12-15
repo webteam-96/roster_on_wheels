@@ -73,7 +73,7 @@ def b64(raw):
 def mint(member_id, roles):
     """A token signed with the API's own JwtSettings__Secret (no password needed in the local copy)."""
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 1800}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 1800}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(JWT_SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 

@@ -50,6 +50,8 @@ public class CreditBalanceDto
     public int EmailUsed { get; set; }
     public int EmailRemaining { get; set; }
     public DateTime? EmailExpiry { get; set; }
+    /// <summary>Emails that can go out now: the month's allowance plus credits. Null = no limit.</summary>
+    public int? EmailAvailable { get; set; }
 }
 
 public class CreditNotificationDto

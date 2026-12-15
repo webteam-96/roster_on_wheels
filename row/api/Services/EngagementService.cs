@@ -243,8 +243,11 @@ public class EngagementBackgroundService : BackgroundService
         {
             try
             {
-                using var scope = _scopes.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<EngagementService>().RunAsync(null, ct, fromLocalHour: 8);
+                await JobRuns.RunAsync("Member engagement", TimeSpan.FromHours(1), async () =>
+                {
+                    using var scope = _scopes.CreateScope();
+                    await scope.ServiceProvider.GetRequiredService<EngagementService>().RunAsync(null, ct, fromLocalHour: 8);
+                });
             }
             catch (Exception ex)
             {

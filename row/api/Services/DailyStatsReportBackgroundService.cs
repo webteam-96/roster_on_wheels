@@ -41,9 +41,12 @@ public class DailyStatsReportBackgroundService : BackgroundService
 
             try
             {
-                using var scope = _scopeFactory.CreateScope();
-                var svc = scope.ServiceProvider.GetRequiredService<IDailyStatsReportService>();
-                await svc.SendDailyReportAsync(stoppingToken);
+                await JobRuns.RunAsync("Daily statistics email", TimeSpan.FromHours(24), async () =>
+                {
+                    using var scope = _scopeFactory.CreateScope();
+                    var svc = scope.ServiceProvider.GetRequiredService<IDailyStatsReportService>();
+                    await svc.SendDailyReportAsync(stoppingToken);
+                });
             }
             catch (Exception ex)
             {

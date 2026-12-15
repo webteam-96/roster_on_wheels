@@ -281,7 +281,7 @@ function Cutover({ o, districtId, onDone, onError }: PartProps) {
     setConfirm(false);
     try {
       const r = await runCutover(districtId);
-      onDone(`District ${s.districtNumber} is live. ${r.rolesActivated} roles became current roles and ${r.officersQueued} officers were queued for RI.`);
+      onDone(`District ${s.districtNumber} is live. ${r.rolesActivated} roles became current roles. Please enter the ${r.officersQueued} new officers at My Rotary: ROW does not send them.`);
     } catch (err) {
       onError(errorMessage(err, "Could not run the cut-over."));
     } finally {
@@ -293,7 +293,7 @@ function Cutover({ o, districtId, onDone, onError }: PartProps) {
     <Section title="Cut-over" hint={`Scheduled for ${s.cutoverAt ? fmt.dateTime(asUtc(s.cutoverAt)) : "1 July"}. Run it earlier when the team is ready.`}>
       <p className="text-sm">
         The cut-over makes the district live: {s.readOnlyYearLabel} is archived, the elect roles become current roles, dues
-        collection opens, and next year&apos;s officers are queued for RI.
+        collection opens, and next year&apos;s officers are listed for you to enter at My Rotary.
       </p>
       {confirm ? (
         <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">

@@ -31,8 +31,11 @@ public class ReminderPushBackgroundService : BackgroundService
         {
             try
             {
-                await ProcessAnnouncementRemindersAsync(stoppingToken);
-                await ProcessEventRemindersAsync(stoppingToken);
+                await JobRuns.RunAsync("Reminder notifications", TimeSpan.FromMinutes(1), async () =>
+                {
+                    await ProcessAnnouncementRemindersAsync(stoppingToken);
+                    await ProcessEventRemindersAsync(stoppingToken);
+                });
             }
             catch (Exception ex) { _logger.LogError(ex, "Error in ReminderPushBackgroundService loop"); }
             try { await Task.Delay(TimeSpan.FromSeconds(60), stoppingToken); }
@@ -140,7 +143,7 @@ public class ReminderPushBackgroundService : BackgroundService
         int reminderId, int announcementId, int clubId, int? districtId,
         string headline, string description, CancellationToken ct)
     {
-        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId);
+        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId, PushTokens.Announcements);
         if (tokenToMember.Count == 0) return;
 
         using var pushCulture = MessageCulture.Use(await PushDispatcher.TenantLanguageAsync(conn, clubId, districtId));

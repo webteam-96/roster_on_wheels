@@ -26,7 +26,10 @@ public class ClubLeadershipEmailBackgroundService : BackgroundService
         {
             try
             {
-                await ProcessDueSchedulesAsync(stoppingToken);
+                await JobRuns.RunAsync("Club leadership emails", TimeSpan.FromSeconds(30), async () =>
+                {
+                    await ProcessDueSchedulesAsync(stoppingToken);
+                });
             }
             catch (Exception ex)
             {

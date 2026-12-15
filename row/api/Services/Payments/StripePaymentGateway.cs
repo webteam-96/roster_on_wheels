@@ -256,6 +256,9 @@ public static class StripeAmounts
         if (ThreeDecimal.Contains(currency)) return (long)Math.Round(amount * 100m, 0, MidpointRounding.AwayFromZero) * 10;
         return (long)Math.Round(amount * 100m, 0, MidpointRounding.AwayFromZero);
     }
+
+    public static decimal FromMinor(long minor, string currency) =>
+        ZeroDecimal.Contains(currency) ? minor : ThreeDecimal.Contains(currency) ? minor / 1000m : minor / 100m;
 }
 
 /// <summary>What a payer or admin sees for a Stripe error; never Stripe's raw text for server-side faults.</summary>

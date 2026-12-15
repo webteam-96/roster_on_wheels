@@ -52,7 +52,8 @@ public class ClubCacheRefreshBackgroundService : BackgroundService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var svc = scope.ServiceProvider.GetRequiredService<IClubCacheRefreshService>();
-                var (upserted, deleted, skippedEmpty) = await svc.RefreshAsync(stoppingToken);
+                var (upserted, deleted, skippedEmpty) = (0, 0, false);
+                await JobRuns.RunAsync("Club list from Rotary.org", TimeSpan.FromHours(24), async () => (upserted, deleted, skippedEmpty) = await svc.RefreshAsync(stoppingToken));
                 if (skippedEmpty)
                     _logger.LogWarning("[ClubCacheRefresh] 08:00 run skipped (0 clubs from Rotary.org) — cache preserved.");
                 else

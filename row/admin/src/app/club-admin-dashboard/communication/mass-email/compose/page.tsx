@@ -84,7 +84,7 @@ export default function ClubAdminComposeMassEmailPage() {
   const [replyEmail, setReplyEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
-  const commsOn = useFeatureLoadedOn("communication"); // N5: allowance instead of credits, language versions
+  const commsOn = useFeatureLoadedOn("communication"); // N5: language versions
   const subGroupsOn = useFeatureLoadedOn("sub_groups"); // switched off: no Subgroup recipients, no sub-group calls
   const [templateKey, setTemplateKey] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -154,7 +154,7 @@ export default function ClubAdminComposeMassEmailPage() {
 
   useEffect(() => { if (clubId) getClubCreditBalance(clubId).then(setCreditBalance).catch(() => {}); }, [clubId]);
 
-  const insufficientCredits = !commsOn && creditBalance && recipientCount.membersWithEmail > creditBalance.emailRemaining;
+  const notEnoughEmails = creditBalance?.emailAvailable != null && recipientCount.membersWithEmail > creditBalance.emailAvailable;
   // Quill renders an empty document as "<p><br></p>" — strip tags to detect a
   // genuinely empty body so the "required" check isn't fooled by the markup.
   const bodyIsEmpty = !emailBody || emailBody.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, "").trim() === "";
@@ -310,11 +310,11 @@ export default function ClubAdminComposeMassEmailPage() {
                   </p>
                 </div>
               )}
-              {!commsOn && creditBalance && (
+              {creditBalance?.emailAvailable != null && (
                 <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-separator-border pt-4">
-                  <span className="text-body-medium text-text-secondary">Email credits</span>
+                  <span className="text-body-medium text-text-secondary">Emails left</span>
                   <span className="text-body-semibold tabular-nums text-text-primary">
-                    {fmtInt(creditBalance.emailRemaining ?? 0)} left
+                    {fmtInt(creditBalance.emailAvailable)}
                     <span className="ms-2 text-body-medium text-text-secondary">uses {fmtInt(recipientCount.membersWithEmail)}</span>
                   </span>
                 </div>
@@ -340,9 +340,9 @@ export default function ClubAdminComposeMassEmailPage() {
             {commsOn && <ComposeComms scope="clubs" ownerId={clubId} templateKey={templateKey} onTemplateKey={setTemplateKey} needed={recipientCount.membersWithEmail} />}
             </div>
 
-            {insufficientCredits && (
+            {notEnoughEmails && (
               <div role="alert" className="mt-5 rounded-lg bg-status-orange-background p-3 text-body-medium text-status-orange-text">
-                Insufficient email credits ({creditBalance?.emailRemaining || 0} available / {recipientCount.membersWithEmail} needed). You can save as draft.
+                Not enough emails left ({creditBalance?.emailAvailable ?? 0} left, {recipientCount.membersWithEmail} needed). You can save as draft.
               </div>
             )}
             <div className="mt-6 flex flex-col-reverse gap-3 border-t border-separator-border pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end [&>button]:max-sm:w-full">
@@ -350,7 +350,7 @@ export default function ClubAdminComposeMassEmailPage() {
               <Button variant="secondary" onClick={() => handleSave(true)} disabled={saving} leadingIcon={saving ? Busy : RiSave3Line}>
                 Save as Draft
               </Button>
-              <Button onClick={() => handleSave(false)} disabled={saving || insufficientCredits || recipientCount.membersWithEmail === 0} leadingIcon={saving ? Busy : RiSendPlaneLine}>
+              <Button onClick={() => handleSave(false)} disabled={saving || notEnoughEmails || recipientCount.membersWithEmail === 0} leadingIcon={saving ? Busy : RiSendPlaneLine}>
                 Send to {recipientCount.membersWithEmail} {recipientType === "4" ? "contact" : "member"}{recipientCount.membersWithEmail !== 1 ? "s" : ""}
               </Button>
             </div>

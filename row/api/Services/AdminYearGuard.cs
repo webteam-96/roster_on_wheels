@@ -39,17 +39,6 @@ public class AdminYearGuard
         _http = http;
     }
 
-    /// <summary>A cross-district write grant the scope guard accepted for THIS request (allow-listed path, live
-    /// grant, this member, this district) covers the years that overlap its window. Nothing else reaches here.</summary>
-    private async Task<bool> WriteGrantCoversAsync(MySqlConnection conn, int memberId, int districtId, int yearId)
-    {
-        if (_http?.HttpContext?.Items[CrossDistrictAccess.WriteItemKey] is not DistrictAccessGrant g
-            || g.MemberId != memberId || g.DistrictId != districtId || !g.CanWrite) return false;
-        var y = await conn.QueryFirstOrDefaultAsync<(DateTime Start, DateTime End)>(
-            "SELECT StartDate, EndDate FROM rotary_year_master WHERE pk_year_id = @Id", new { Id = yearId });
-        return y.Start != default && CrossDistrictAccess.CoversYear(g, y.Start, y.End);
-    }
-
     private static int MemberId(ClaimsPrincipal user) =>
         int.TryParse(user.FindFirst("memberId")?.Value, out var id) ? id : 0;
 
@@ -197,7 +186,6 @@ public class AdminYearGuard
         await using var conn = await OpenAsync();
         var rights = await _years.GetDistrictRightsAsync(conn, memberId, districtId);
         if (yearId > 0 && rights.Any && await UnknownYearAsync(conn, yearId) is { } unknown) return unknown;
-        if (yearId > 0 && !rights.Covers(yearId) && await WriteGrantCoversAsync(conn, memberId, districtId, yearId)) return null;
         if (!rights.Any) return Denied("You are not an admin of this district.");
         if (yearId <= 0) return Denied("No Rotary year specified.");
         if (rights.Covers(yearId)) return null;
@@ -620,10 +608,12 @@ public class AdminYearGuard
         return await DistrictYearForDateAsync(user, districtId, newDate);
     }
 
-    /// <summary>The scope guard allowed this request through an elect role for exactly this scope, after checking
-    /// that every year it touches is the year being planned (PlanningAccess.ElectMayWriteAsync).</summary>
-    private bool ElectWriteFor(bool isClub, int scopeId) =>
-        _http?.HttpContext?.Items[PlanningAccess.ElectWriteItemKey] is (bool c, int s) && c == isClub && s == scopeId;
+    /// <summary>This request is an elect officer's write to only the year being planned. Asked here and not only in the
+    /// scope guard: once entered as next year's officer, an elect is an admin of that year and passes the scope guard
+    /// without its elect check, and a calendar event then wanted current-year rights they never hold.</summary>
+    private async Task<bool> ElectWriteAsync(ClaimsPrincipal user, bool isClub, int scopeId) =>
+        _http?.HttpContext is { } ctx
+        && await PlanningAccess.ElectMayWriteAsync(ctx, _config.GetConnectionString("DefaultConnection")!, MemberId(user), isClub, scopeId);
 
     /// <summary>
     /// Data the year rule deliberately does NOT apply to (OCV Static Documents and
@@ -663,7 +653,7 @@ public class AdminYearGuard
 
     public async Task<ObjectResult?> ClubYearlessAsync(ClaimsPrincipal user, int clubId)
     {
-        if (ElectWriteFor(true, clubId)) return null;
+        if (await ElectWriteAsync(user, true, clubId)) return null;
         await using var conn = await OpenAsync();
         var current = await AdminYearService.GetCurrentYearIdAsync(conn);
         // A missing current year is a server misconfiguration. Refuse rather than
@@ -675,7 +665,7 @@ public class AdminYearGuard
 
     public async Task<ObjectResult?> DistrictYearlessAsync(ClaimsPrincipal user, int districtId)
     {
-        if (ElectWriteFor(false, districtId)) return null;
+        if (await ElectWriteAsync(user, false, districtId)) return null;
         await using var conn = await OpenAsync();
         var current = await AdminYearService.GetCurrentYearIdAsync(conn);
         if (current is not int y)

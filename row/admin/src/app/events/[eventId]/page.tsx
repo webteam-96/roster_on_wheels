@@ -9,7 +9,9 @@ import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { EventHero } from "@/components/events/EventHero";
+import { GoLiveCard } from "@/components/events/GoLiveCard";
 import { EventSetupCard } from "@/components/events/SetupChecklist";
+import { useAuth } from "@/contexts/AuthContext";
 import ErrorAlert from "@/components/ErrorAlert";
 import CopyLink from "@/components/events/CopyLink";
 import { useEvent } from "@/components/events/EventContext";
@@ -31,7 +33,7 @@ const ACTION_LABEL: Partial<Record<EventStatus, string>> = {
 
 // One line under "Status:" per status (2 Dec live test: the draft text stayed after publishing).
 const STATUS_HINT: Record<string, string> = {
-  draft: "Drafts are visible only to the event team. Publish to open registration.",
+  draft: "Drafts are visible only to the event team. Registration opens once the event is published.",
   active: "The event page is public. Registration follows the switches below.",
   paused: "Registration is paused. The event page stays public.",
   closed: "Registration is closed. The event page stays public.",
@@ -41,6 +43,9 @@ const STATUS_HINT: Record<string, string> = {
 
 export default function EventOverviewPage() {
   const { event, setEvent } = useEvent();
+  const { isSuperAdmin } = useAuth();
+  // Only a super admin publishes a draft; an event manager asks on the Go live card.
+  const nextStatuses = event.nextStatuses.filter((s) => isSuperAdmin || event.status !== "draft" || s !== "active");
   const router = useRouter();
   const fmt = useFormat();
   const stats = useEventsData(() => getEventStats(event.id), [event.id, event.status]);
@@ -102,6 +107,7 @@ export default function EventOverviewPage() {
         tiles={tiles}
       />
 
+      {event.status === "draft" && <GoLiveCard eventId={event.id} name={event.name} isSuperAdmin={isSuperAdmin} />}
       <EventSetupCard eventId={event.id} status={event.status} />
 
       <DataState loading={false} error={stats.error || summary.error} onRetry={() => { stats.reload(); summary.reload(); }}>
@@ -148,7 +154,7 @@ export default function EventOverviewPage() {
             ) : (
               <Button size="small" variant="secondary" disabled={busy} onClick={archive}>Archive</Button>
             )}
-            {event.nextStatuses.map((s) => (
+            {nextStatuses.map((s) => (
               <Button key={s} size="small" variant={s === "active" ? "primary" : "secondary"} disabled={busy} onClick={() => status(s)}>
                 {ACTION_LABEL[s] ?? STATUS_LABEL[s] ?? s}
               </Button>

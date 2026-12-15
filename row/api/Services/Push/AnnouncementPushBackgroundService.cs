@@ -34,7 +34,7 @@ public class AnnouncementPushBackgroundService : BackgroundService
         _logger.LogInformation("AnnouncementPushBackgroundService started.");
         while (!stoppingToken.IsCancellationRequested)
         {
-            try { await ProcessDueAnnouncementsAsync(stoppingToken); }
+            try { await JobRuns.RunAsync("Announcement notifications", TimeSpan.FromMinutes(1), async () => { await ProcessDueAnnouncementsAsync(stoppingToken); }); }
             catch (Exception ex) { _logger.LogError(ex, "Error in AnnouncementPushBackgroundService loop"); }
             try { await Task.Delay(TimeSpan.FromSeconds(60), stoppingToken); }
             catch (TaskCanceledException) { break; }
@@ -96,7 +96,7 @@ public class AnnouncementPushBackgroundService : BackgroundService
         MySqlConnection conn, IFirebasePushService push,
         int announcementId, int clubId, int? districtId, string headline, string description, CancellationToken ct)
     {
-        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId);
+        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId, PushTokens.Announcements);
         if (tokenToMember.Count == 0)
         {
             _logger.LogInformation("Announcement {Id}: no FCM tokens to send to", announcementId);

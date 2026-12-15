@@ -21,19 +21,17 @@ public class ClubDuesService : IClubDuesService
     private readonly IConfiguration _config;
     private readonly IEmailService _emailService;
     private readonly IGoogleSheetsService _googleSheetsService;
-    private readonly HttpClient _httpClient;
     private readonly ILogger<ClubDuesService> _logger;
 
     private readonly PaymentCheckoutService _checkout;
 
-    public ClubDuesService(IConfiguration config, PaymentCheckoutService checkout, IEmailService emailService, IGoogleSheetsService googleSheetsService, IHttpClientFactory httpClientFactory, ILogger<ClubDuesService> logger)
+    public ClubDuesService(IConfiguration config, PaymentCheckoutService checkout, IEmailService emailService, IGoogleSheetsService googleSheetsService, ILogger<ClubDuesService> logger)
     {
         _checkout = checkout;
         _connStr = config.GetConnectionString("DefaultConnection")!;
         _config = config;
         _emailService = emailService;
         _googleSheetsService = googleSheetsService;
-        _httpClient = httpClientFactory.CreateClient();
         _logger = logger;
     }
 
@@ -1738,7 +1736,7 @@ own separate approval request.</p>
 
     public async Task<ClubDuesPaymentSessionResponseDto> CreatePaymentOrderAsync(int duesId, PublicClubDuesPaymentSubmitDto dto)
     {
-        if (!_checkout.Enabled) throw new InvalidOperationException(LegacyGateways.NoGatewayMessage);
+        if (!_checkout.Enabled) throw new InvalidOperationException(PaymentCheckoutService.NoGatewayMessage);
         await PlanningAccess.EnsureDuesCollectableAsync(_connStr, true, duesId);
         using var conn = GetConnection();
         await SyncClubsAndMembersInternalAsync(conn, duesId, 0, null);
@@ -1765,97 +1763,22 @@ own separate approval request.</p>
             SELECT LAST_INSERT_ID();",
             new { DuesId = duesId, ClubId = dto.FkClubId, Amount = onlineOwed, Count = rates.Unpaid, PaidBy = dto.PaidByMemberId });
 
-        if (_checkout.Enabled)
-        {
-            var merchantOrderId = $"{receipt}_{paymentId}";
-            var frontend = (_config["FrontendUrl"] ?? "http://localhost:3000").TrimEnd('/');
-            var clubName = (string?)club?.ClubName ?? "";
-            var currency = DuesCurrency.Normalize(await conn.ExecuteScalarAsync<string?>(
-                "SELECT Currency FROM club_dues WHERE pk_club_dues_id=@Id", new { Id = duesId }));
-            var session = await _checkout.CreateAsync(new CheckoutRequest(PaymentSettlementService.FlowClubDues, paymentId, merchantOrderId,
-                onlineOwed, currency, $"District dues: {clubName}",
-                $"{frontend}/pay/club-dues/{duesId}/thank-you?paid=1&amount={onlineOwed.ToString(System.Globalization.CultureInfo.InvariantCulture)}&currency={currency}&club={Uri.EscapeDataString(clubName)}",
-                null));
-            await conn.ExecuteAsync("UPDATE club_dues_payments SET RazorpayOrderId=@Rid WHERE pk_club_dues_payment_id=@Id",
-                new { Rid = merchantOrderId, Id = paymentId });
-            return new ClubDuesPaymentSessionResponseDto
-            {
-                RazorpayOrderId = merchantOrderId, AmountPaise = amountPaise, Receipt = receipt, PaymentId = paymentId,
-                CustomerName = (string?)officer?.MemberName ?? clubName, CustomerEmail = (string?)officer?.EmailId,
-                CustomerPhone = (string?)officer?.PrimaryMobileNumber, Checkout = session
-            };
-        }
-
-        // Razorpay Route: build transfers to the linked account(s). Prefer this CLUB's own split
-        // override (club_dues_club_vendors) if it has one; otherwise fall back to the campaign default
-        // (club_dues_vendors). Percentages of the live total; last account absorbs paise rounding.
-        var vendors = await GetEffectiveVendorRowsAsync(conn, duesId, dto.FkClubId, isOnline: true);
-        // Split the order amount across the linked accounts by percentage (amount-mode splits are
-        // converted to a % of the total on save, so both modes land here as percentages). When the
-        // accounts cover the whole amount (~100%) the LAST one absorbs any paise rounding so the
-        // transfers sum EXACTLY to the order amount (Razorpay rejects transfers exceeding it); a
-        // partial split (< 100%) leaves the remainder in the main account.
-        var transfers = new List<object>();
-        decimal totalPct = vendors.Sum(v => (decimal)v.SplitPercentage);
-        bool fullSplit = totalPct >= 99.5m;
-        long allocated = 0;
-        for (int i = 0; i < vendors.Count; i++)
-        {
-            var v = vendors[i];
-            long tp;
-            if (i == vendors.Count - 1 && fullSplit)
-                tp = amountPaise - allocated;
-            else
-            {
-                tp = (long)Math.Round(amountPaise * (decimal)v.SplitPercentage / 100m, MidpointRounding.AwayFromZero);
-                if (tp > amountPaise - allocated) tp = amountPaise - allocated;
-            }
-            if (tp > 0) { transfers.Add(new { account = (string)v.AccountId, amount = tp, currency = "INR", on_hold = 0 }); allocated += tp; }
-        }
-
-        var baseUrl = (_config["Razorpay:BaseUrl"] ?? "https://api.razorpay.com/v1").TrimEnd('/');
-        var keyId = _config["Razorpay:KeyId"];
-        var keySecret = _config["Razorpay:KeySecret"];
-        if (string.IsNullOrWhiteSpace(keyId) || string.IsNullOrWhiteSpace(keySecret) || keySecret!.Contains("PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Razorpay is not configured.");
-
-        var notes = new { clubDuesId = duesId.ToString(), clubId = dto.FkClubId.ToString(), paymentId = paymentId.ToString(), clubName = (string?)club?.ClubName ?? "", description = $"Club dues — {(string?)club?.ClubName}" };
-        object orderPayload = transfers.Count > 0
-            ? new { amount = amountPaise, currency = "INR", receipt, notes, transfers = transfers.ToArray() }
-            : new { amount = amountPaise, currency = "INR", receipt, notes };
-
-        var json = JsonSerializer.Serialize(orderPayload);
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/orders")
-        {
-            Content = new StringContent(json, Encoding.UTF8, "application/json")
-        };
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{keyId}:{keySecret}")));
-
-        var response = await _httpClient.SendAsync(request);
-        var responseBody = await response.Content.ReadAsStringAsync();
-        if (!response.IsSuccessStatusCode)
-        {
-            _logger.LogError("Razorpay create order (district dues) failed: {Status} {Body}", response.StatusCode, responseBody);
-            throw new Exception("Payment gateway error creating order.");
-        }
-        using var respDoc = JsonDocument.Parse(responseBody);
-        var razorpayOrderId = respDoc.RootElement.GetProperty("id").GetString()!;
-
-        await conn.ExecuteAsync(
-            "UPDATE club_dues_payments SET RazorpayOrderId=@Rid, OrderSplitsJson=@Splits WHERE pk_club_dues_payment_id=@Id",
-            new { Rid = razorpayOrderId, Splits = JsonSerializer.Serialize(transfers), Id = paymentId });
-
+        var merchantOrderId = $"{receipt}_{paymentId}";
+        var frontend = (_config["FrontendUrl"] ?? "http://localhost:3000").TrimEnd('/');
+        var clubName = (string?)club?.ClubName ?? "";
+        var currency = DuesCurrency.Normalize(await conn.ExecuteScalarAsync<string?>(
+            "SELECT Currency FROM club_dues WHERE pk_club_dues_id=@Id", new { Id = duesId }));
+        var session = await _checkout.CreateAsync(new CheckoutRequest(PaymentSettlementService.FlowClubDues, paymentId, merchantOrderId,
+            onlineOwed, currency, $"District dues: {clubName}",
+            $"{frontend}/pay/club-dues/{duesId}/thank-you?paid=1&amount={onlineOwed.ToString(System.Globalization.CultureInfo.InvariantCulture)}&currency={currency}&club={Uri.EscapeDataString(clubName)}",
+            null));
+        await conn.ExecuteAsync("UPDATE club_dues_payments SET RazorpayOrderId=@Rid WHERE pk_club_dues_payment_id=@Id",
+            new { Rid = merchantOrderId, Id = paymentId });
         return new ClubDuesPaymentSessionResponseDto
         {
-            KeyId = keyId!,
-            RazorpayOrderId = razorpayOrderId,
-            AmountPaise = amountPaise,
-            Receipt = receipt,
-            PaymentId = paymentId,
-            CustomerName = (string?)officer?.MemberName ?? (string?)club?.ClubName,
-            CustomerEmail = (string?)officer?.EmailId,
-            CustomerPhone = (string?)officer?.PrimaryMobileNumber
+            RazorpayOrderId = merchantOrderId, AmountPaise = amountPaise, Receipt = receipt, PaymentId = paymentId,
+            CustomerName = (string?)officer?.MemberName ?? clubName, CustomerEmail = (string?)officer?.EmailId,
+            CustomerPhone = (string?)officer?.PrimaryMobileNumber, Checkout = session
         };
     }
 
@@ -1874,21 +1797,7 @@ own separate approval request.</p>
         if (Convert.ToInt32(payment.IsPaid) == 0)
         {
             // A hosted gateway settles on the server; verify only reports the result.
-            if (_checkout.Enabled || !LegacyGateways.Enabled)
-                return new VerifyPaymentResponseDto { IsSuccess = false, OrderStatus = "PENDING" };
-            if (!RazorpayGatewayProxy.VerifyPaymentSignature(_config, dto.RazorpayOrderId, dto.RazorpayPaymentId, dto.RazorpaySignature))
-                return new VerifyPaymentResponseDto { IsSuccess = false, OrderStatus = "SIGNATURE_FAILED" };
-            await conn.ExecuteAsync(@"
-                UPDATE club_dues_payments SET IsPaid=1, IsOnline=1, PaymentStatus='PAID', PaidSource='Page',
-                    RazorpayPaymentId=@Pid, RazorpaySignature=@Sig, PaymentDate=NOW()
-                WHERE pk_club_dues_payment_id=@Id AND IsPaid=0",
-                new { Pid = dto.RazorpayPaymentId, Sig = dto.RazorpaySignature, Id = dto.PaymentId });
-            // Online payments settle every configured online account at once — Razorpay Route
-            // splits one payment into transfers to all of them atomically.
-            var settledAccountIds = await ResolveSettledAccountIdsAsync(conn, duesId, (int)payment.fk_club_id, isOnline: true, null);
-            await CoverUnpaidMembersAsync(conn, duesId, (int)payment.fk_club_id, dto.PaymentId, (int)payment.MemberCountCovered, settledAccountIds);
-            await SyncGoogleSheetIfEnabledAsync(duesId);
-            BackgroundWork.Run("SendReceiptEmailAsync", () => SendReceiptEmailAsync(dto.PaymentId));
+            return new VerifyPaymentResponseDto { IsSuccess = false, OrderStatus = "PENDING" };
         }
         var info = await conn.QueryFirstOrDefaultAsync<dynamic>(@"
             SELECT c.ClubName, p.Amount FROM club_dues_payments p LEFT JOIN club_master c ON c.pk_club_id=p.fk_club_id
@@ -1905,71 +1814,60 @@ own separate approval request.</p>
     public async Task SettleOnlineAsync(int paymentId, string gatewayPaymentId)
     {
         using var conn = GetConnection();
+        await conn.OpenAsync();
         var payment = await conn.QueryFirstOrDefaultAsync<dynamic>(
             "SELECT fk_club_dues_id, fk_club_id, MemberCountCovered FROM club_dues_payments WHERE pk_club_dues_payment_id=@Id AND isdeleted=0",
             new { Id = paymentId });
         if (payment == null) throw new KeyNotFoundException("Club dues payment not found.");
-        var claimed = await conn.ExecuteAsync(@"
-            UPDATE club_dues_payments SET IsPaid=1, IsOnline=1, PaymentStatus='PAID', PaidSource='Page',
-                RazorpayPaymentId=@Pid, PaymentDate=NOW()
-            WHERE pk_club_dues_payment_id=@Id AND IsPaid=0",
-            new { Pid = gatewayPaymentId, Id = paymentId });
-        if (claimed == 0) return;
-        int duesId = (int)payment.fk_club_dues_id;
-        var settledAccountIds = await ResolveSettledAccountIdsAsync(conn, duesId, (int)payment.fk_club_id, isOnline: true, null);
-        await CoverUnpaidMembersAsync(conn, duesId, (int)payment.fk_club_id, paymentId, (int)payment.MemberCountCovered, settledAccountIds);
+        int duesId = (int)payment.fk_club_dues_id, clubId = (int)payment.fk_club_id, count = (int)payment.MemberCountCovered;
+        // Marking the order paid and covering its members are one transaction: if covering fails, the order stays unpaid
+        // and the gateway's next confirmation delivers it.
+        var settled = await RowDb.AtomicallyAsync(conn, async () =>
+        {
+            // Two orders of one club settling at the same moment would pick the same unpaid members: one at a time.
+            await conn.QueryAsync<int>("SELECT fk_club_id FROM club_dues_clubs WHERE fk_club_dues_id=@DuesId AND fk_club_id=@ClubId FOR UPDATE",
+                new { DuesId = duesId, ClubId = clubId });
+            var claimed = await conn.ExecuteAsync(@"
+                UPDATE club_dues_payments SET IsPaid=1, IsOnline=1, PaymentStatus='PAID', PaidSource='Page',
+                    RazorpayPaymentId=@Pid, PaymentDate=NOW()
+                WHERE pk_club_dues_payment_id=@Id AND IsPaid=0",
+                new { Pid = gatewayPaymentId, Id = paymentId });
+            if (claimed == 0) return false;
+            var settledAccountIds = await ResolveSettledAccountIdsAsync(conn, duesId, clubId, isOnline: true, null);
+            await CoverUnpaidMembersAsync(conn, duesId, clubId, paymentId, count, settledAccountIds);
+            return true;
+        });
+        if (!settled) return;
         await SyncGoogleSheetIfEnabledAsync(duesId);
         BackgroundWork.Run("SendReceiptEmailAsync", () => SendReceiptEmailAsync(paymentId));
     }
 
-    // Razorpay webhook (X-Razorpay-Signature) — idempotent backstop for order.paid / payment.captured.
-    public async Task HandleWebhookAsync(string rawBody, string signatureHeader)
+    // The gateway gave the money back: the members this payment covered owe again. False when it was not paid online.
+    public async Task<bool> RefundOnlineAsync(int paymentId)
     {
-        if (!RazorpayGatewayProxy.VerifyWebhookSignature(_config, rawBody, signatureHeader))
-            throw new UnauthorizedAccessException("Invalid webhook signature.");
-        try
+        using var conn = GetConnection();
+        await conn.OpenAsync();
+        var payment = await conn.QueryFirstOrDefaultAsync<dynamic>(
+            "SELECT fk_club_dues_id, fk_club_id FROM club_dues_payments WHERE pk_club_dues_payment_id=@Id AND isdeleted=0", new { Id = paymentId });
+        if (payment == null) return false;
+        int duesId = (int)payment.fk_club_dues_id, clubId = (int)payment.fk_club_id;
+        var undone = await RowDb.AtomicallyAsync(conn, async () =>
         {
-            using var doc = JsonDocument.Parse(rawBody);
-            var root = doc.RootElement;
-            var evt = root.TryGetProperty("event", out var e) ? e.GetString() : null;
-            if (evt != "payment.captured" && evt != "order.paid") return;
-
-            string? razorpayOrderId = null, razorpayPaymentId = null;
-            if (root.TryGetProperty("payload", out var payload))
-            {
-                if (payload.TryGetProperty("payment", out var pay) && pay.TryGetProperty("entity", out var payEnt))
-                {
-                    if (payEnt.TryGetProperty("order_id", out var oid)) razorpayOrderId = oid.GetString();
-                    if (payEnt.TryGetProperty("id", out var pid)) razorpayPaymentId = pid.GetString();
-                }
-                if (razorpayOrderId == null && payload.TryGetProperty("order", out var ord)
-                    && ord.TryGetProperty("entity", out var ordEnt) && ordEnt.TryGetProperty("id", out var orderIdEl))
-                    razorpayOrderId = orderIdEl.GetString();
-            }
-            if (string.IsNullOrWhiteSpace(razorpayOrderId)) return;
-
-            using var conn = GetConnection();
-            var payment = await conn.QueryFirstOrDefaultAsync<dynamic>(
-                "SELECT pk_club_dues_payment_id, fk_club_dues_id, fk_club_id, MemberCountCovered, IsPaid FROM club_dues_payments WHERE RazorpayOrderId=@Oid",
-                new { Oid = razorpayOrderId });
-            if (payment == null || Convert.ToInt32(payment.IsPaid) == 1) return;
-
-            int pId = (int)payment.pk_club_dues_payment_id;
-            int dId = (int)payment.fk_club_dues_id;
-            int clubId = (int)payment.fk_club_id;
-            int count = (int)payment.MemberCountCovered;
-            await conn.ExecuteAsync(@"
-                UPDATE club_dues_payments SET IsPaid=1, IsOnline=1, PaymentStatus='PAID', PaidSource='Webhook',
-                    RazorpayPaymentId=COALESCE(NULLIF(@Pid,''),RazorpayPaymentId), PaymentDate=NOW(),
-                    IsWebhookReceived=1, WebhookReceivedDate=NOW()
-                WHERE RazorpayOrderId=@Oid AND IsPaid=0", new { Pid = razorpayPaymentId ?? "", Oid = razorpayOrderId });
-            var settledAccountIds = await ResolveSettledAccountIdsAsync(conn, dId, clubId, isOnline: true, null);
-            await CoverUnpaidMembersAsync(conn, dId, clubId, pId, count, settledAccountIds);
-            await SyncGoogleSheetIfEnabledAsync(dId);
-            try { await SendReceiptEmailAsync(pId); } catch { }
-        }
-        catch (UnauthorizedAccessException) { throw; }
-        catch (Exception ex) { _logger.LogError(ex, "Club dues Razorpay webhook processing failed"); }
+            await conn.QueryAsync<int>("SELECT fk_club_id FROM club_dues_clubs WHERE fk_club_dues_id=@DuesId AND fk_club_id=@ClubId FOR UPDATE",
+                new { DuesId = duesId, ClubId = clubId });
+            if (await conn.ExecuteAsync(@"UPDATE club_dues_payments SET IsPaid=0, PaymentStatus='REFUNDED', modified_date=NOW()
+                    WHERE pk_club_dues_payment_id=@Id AND IsPaid=1 AND IsOnline=1", new { Id = paymentId }) == 0) return false;
+            var memberIds = (await conn.QueryAsync<int>(
+                "SELECT DISTINCT fk_club_dues_member_id FROM club_dues_member_account_payments WHERE fk_payment_id=@Id AND IsPaid=1", new { Id = paymentId })).ToList();
+            if (memberIds.Count == 0) return true;
+            await conn.ExecuteAsync("UPDATE club_dues_member_account_payments SET IsPaid=0, PaidDate=NULL, modified_date=NOW() WHERE fk_payment_id=@Id", new { Id = paymentId });
+            await conn.ExecuteAsync("UPDATE club_dues_members SET IsPaid=0, modified_date=NOW() WHERE pk_club_dues_member_id IN @Ids", new { Ids = memberIds });
+            // Someone also covered by another payment stays paid.
+            await RecomputeOverallPaidAsync(conn, duesId, clubId, memberIds);
+            return true;
+        });
+        if (undone) await SyncGoogleSheetIfEnabledAsync(duesId);
+        return undone;
     }
 
     public ClubDuesPayLinkDto GeneratePayLink(int duesId, int clubId, string frontendUrl)

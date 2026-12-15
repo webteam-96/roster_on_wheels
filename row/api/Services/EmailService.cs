@@ -608,7 +608,7 @@ public class EmailService : IEmailService
                 <a href='{payLink}' style='background-color: #17458F; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size:16px;'>{(renewal ? "Renew Now" : "Pay & Get Website")}</a>
             </div>
             <p style='font-size:13px;color:#64748B;'>Or copy this link into your browser:<br/><a href='{payLink}' style='color:#17458F;word-break:break-all;'>{payLink}</a></p>
-            <p>Payment is secure and processed via Razorpay. This link is unique to your club.</p>
+            <p>The payment is secure. This link is unique to your club.</p>
             <p>Warm regards,<br/>ROW Admin Team</p>
             <div style='margin-top:20px; padding:16px; background:#F7F9FC; border:1px solid #D5DEE8; border-radius:8px;'>
                 <p style='margin:0 0 8px; font-weight:bold; color:#17458F;'>Need help?</p>

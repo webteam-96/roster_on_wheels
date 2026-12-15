@@ -24,6 +24,8 @@ public static class CmrMediaLoader
         if (string.IsNullOrWhiteSpace(webPath)) return null;
         try
         {
+            if (PrivateFiles.IsPrivate(webPath))
+                return PrivateFiles.Resolve(webPath) is { } own ? await File.ReadAllBytesAsync(own) : null;
             var rel = webPath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
             var root = env.WebRootPath;
             if (!string.IsNullOrEmpty(root))

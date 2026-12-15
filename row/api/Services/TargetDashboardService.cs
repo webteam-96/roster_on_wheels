@@ -6,9 +6,10 @@ namespace RotaryApi.Services;
 
 /// <summary>
 /// Live target dashboard (spec B.3 #30, feature target_dashboard): target against actual per club and in total for
-/// one Rotary year. Actuals are counted from ROW data on every call. Targets are only read here: goal setting entries
-/// (club and district), the district's project targets and the N3 growth targets. Entering targets and the agree /
-/// lock flow (#29) are not part of it. One round trip of set-based queries covers every club the viewer may see.
+/// one Rotary year. Actuals are counted from ROW data on every call. Targets are only read here. A club's target is the
+/// one it accepted from its district (TargetProposals), else its own goal setting entry or growth target. The
+/// district's total is its goal setting entry, else the goal saved on the district's membership and Foundation pages,
+/// else the clubs added up. One round trip of set-based queries covers every club the viewer may see.
 /// </summary>
 public class TargetDashboardService
 {
@@ -102,8 +103,9 @@ public class TargetDashboardService
 
         // In order: clubs; members now, joined and left this year (the GrowthService rule, honorary members left out);
         // N3 growth targets; club goal setting targets; District Dues roster and members paid (the performance report
-        // rule); attendance register; Foundation giving; projects; AG per club; the district's own goals and project
-        // targets, read only when the viewer sees the whole district (@W).
+        // rule); attendance register; Foundation giving; projects; AG per club; targets the clubs accepted; the
+        // district's own goals (goal setting, then its membership and Foundation pages) and project targets, read only
+        // when the viewer sees the whole district (@W).
         using var multi = await conn.QueryMultipleAsync($@"
             SELECT pk_club_id, ClubName FROM club_master WHERE pk_club_id IN @C ORDER BY ClubName;
             SELECT fk_club_id,
@@ -128,9 +130,16 @@ public class TargetDashboardService
             SELECT da.fk_club_id, da.fk_member_id, m.MemberName FROM district_ag da
             JOIN member_master_profile m ON m.pk_member_master_profile_id = da.fk_member_id
             WHERE da.fk_club_id IN @C AND da.fk_year_id = @Y AND da.is_active = 1 AND da.isdeleted = 0;
+            SELECT fk_club_id, metric, proposed_value FROM district_target_proposals
+            WHERE fk_district_id = @D AND fk_year_id = @Y AND fk_club_id IN @C AND status = 'accepted';
             SELECT f.FieldKey, e.NumericValue FROM goal_entries e JOIN goal_fields f ON f.pk_field_id = e.fk_field_id
             WHERE @W AND e.EntityType = 'District' AND e.fk_district_id = @D AND e.fk_year_id = @Y AND e.isdeleted = 0
               AND e.NumericValue IS NOT NULL AND f.FieldKey IN ('new_members', 'total_contributions_target');
+            SELECT target_total, target_new_members FROM district_membership_goal
+            WHERE @W AND fk_district_id = @D AND fk_year_id = @Y AND isdeleted = 0 AND IsActive = 1;
+            SELECT COALESCE(target_annual_fund_usd, 0) + COALESCE(target_polio_fund_usd, 0)
+                   + COALESCE(target_endowment_fund_usd, 0) + COALESCE(target_other_fund_usd, 0) FROM district_foundation_goal
+            WHERE @W AND fk_district_id = @D AND fk_year_id = @Y AND isdeleted = 0 AND IsActive = 1;
             SELECT SUM(target_count) FROM district_project_target
             WHERE @W AND fk_district_id = @D AND fk_year_id = @Y AND isdeleted = 0 AND IsActive = 1;",
             new { C = clubIds, D = districtId, Y = y.Id, YL = y.Label, S = y.Start, E = y.End, K = ClubGoalKeys, W = whole });
@@ -144,7 +153,10 @@ public class TargetDashboardService
         var trf = (await multi.ReadAsync<(int Club, decimal Usd)>()).ToDictionary(r => r.Club, r => r.Usd);
         var projects = (await multi.ReadAsync<(int Club, int Count)>()).ToDictionary(r => r.Club, r => r.Count);
         var ags = (await multi.ReadAsync<(int Club, int Member, string? Name)>()).GroupBy(r => r.Club).ToDictionary(g => g.Key, g => g.First());
+        var agreed = (await multi.ReadAsync<(int Club, string Metric, decimal Value)>()).ToDictionary(r => (r.Club, r.Metric), r => r.Value);
         var districtGoals = (await multi.ReadAsync<(string Key, decimal Value)>()).Where(r => r.Value > 0).ToDictionary(r => r.Key, r => r.Value);
+        var (districtMembers, districtNewMembers) = await multi.ReadFirstOrDefaultAsync<(int? Total, int? New)>();
+        var districtFoundation = await multi.ReadFirstOrDefaultAsync<decimal?>();
         var districtProjects = await multi.ReadSingleAsync<decimal?>();
         // New members and attendance: one calculation with the AG Goals page (ClubYearFigures, AG web test bug 13).
         var joined = await ClubYearFigures.NewMembersAsync(conn, clubIds, y.Start, y.End);
@@ -157,7 +169,9 @@ public class TargetDashboardService
             attendance.TryGetValue(id, out var a);
             var goal = goals[id].ToDictionary(g => g.Key, g => g.Value);
             var fund = ClubFundTargets.Where(goal.ContainsKey).Select(k => goal[k]).ToList();
-            // Attendance, meetings and projects carry no club target: per-club target entry is #29, not built.
+            decimal? Agreed(string metric) => agreed.TryGetValue((id, metric), out var v) ? v : null;
+            // The dues target is agreed as a percentage of the roster; without one the whole roster is the target.
+            var duesTarget = d.Roster > 0 ? Math.Ceiling(d.Roster * (Agreed("dues_collection") ?? 100) / 100) : (decimal?)null;
             // shortcut: dues means the District Dues roster (club_dues), not a club's own member dues (membership_dues);
             // add those if districts want club collection tracked too.
             var hasAg = ags.TryGetValue(id, out var ag);
@@ -169,13 +183,13 @@ public class TargetDashboardService
                 Metrics = new()
                 {
                     ["members"] = Metric(p.Members, null, elapsed),
-                    ["growth"] = Metric(joined.GetValueOrDefault(id) - p.Left, growth.TryGetValue(id, out var gt) ? gt : null, elapsed),
+                    ["growth"] = Metric(joined.GetValueOrDefault(id) - p.Left, Agreed("membership_growth") ?? (growth.TryGetValue(id, out var gt) ? gt : null), elapsed),
                     ["newMembers"] = Metric(joined.GetValueOrDefault(id), goal.TryGetValue("new_members", out var nm) ? nm : null, elapsed),
-                    ["dues"] = Metric(d.Paid, d.Roster > 0 ? d.Roster : null, elapsed),
+                    ["dues"] = Metric(d.Paid, duesTarget, elapsed),
                     ["attendance"] = Metric(standings.TryGetValue(id, out var st) ? st.ClubPercent ?? 0 : 0, null, elapsed),
-                    ["meetings"] = Metric(a.Meetings, null, elapsed),
-                    ["projects"] = Metric(projects.GetValueOrDefault(id), null, elapsed),
-                    ["foundation"] = Metric(trf.GetValueOrDefault(id), fund.Count > 0 ? fund.Sum() : null, elapsed),
+                    ["meetings"] = Metric(a.Meetings, Agreed("meetings"), elapsed),
+                    ["projects"] = Metric(projects.GetValueOrDefault(id), Agreed("service_projects"), elapsed),
+                    ["foundation"] = Metric(trf.GetValueOrDefault(id), Agreed("foundation_giving") ?? (fund.Count > 0 ? fund.Sum() : null), elapsed),
                 },
             };
             row.Status = Worst(row.Metrics.Values);
@@ -184,17 +198,17 @@ public class TargetDashboardService
 
         decimal Sum(string k) => dto.Clubs.Sum(r => r.Metrics[k].Actual);
         decimal? Targets(string k) => dto.Clubs.Any(r => r.Metrics[k].Target != null) ? dto.Clubs.Sum(r => r.Metrics[k].Target ?? 0) : null;
-        decimal? DistrictGoal(string k) => districtGoals.TryGetValue(k, out var v) ? v : null;
+        decimal? DistrictGoal(string k, decimal? page) => districtGoals.TryGetValue(k, out var v) ? v : page > 0 ? page : null;
         dto.Totals = new()
         {
-            ["members"] = Metric(Sum("members"), null, elapsed),
+            ["members"] = Metric(Sum("members"), districtMembers > 0 ? districtMembers : null, elapsed),
             ["growth"] = Metric(Sum("growth"), Targets("growth"), elapsed),
-            ["newMembers"] = Metric(Sum("newMembers"), DistrictGoal("new_members") ?? Targets("newMembers"), elapsed),
+            ["newMembers"] = Metric(Sum("newMembers"), DistrictGoal("new_members", districtNewMembers) ?? Targets("newMembers"), elapsed),
             ["dues"] = Metric(Sum("dues"), Targets("dues"), elapsed),
             ["attendance"] = Metric(ClubYearFigures.TotalPercent(standings.Values.Select(v => (v.Counted, v.Credited))), null, elapsed),
             ["meetings"] = Metric(Sum("meetings"), null, elapsed),
             ["projects"] = Metric(Sum("projects"), districtProjects > 0 ? districtProjects : null, elapsed),
-            ["foundation"] = Metric(Sum("foundation"), DistrictGoal("total_contributions_target") ?? Targets("foundation"), elapsed),
+            ["foundation"] = Metric(Sum("foundation"), DistrictGoal("total_contributions_target", districtFoundation) ?? Targets("foundation"), elapsed),
         };
         dto.AgGroups = ags.Values.GroupBy(a => a.Member)
             .Select(g => new TargetAgGroupDto { MemberId = g.Key, Name = g.First().Name ?? "", Clubs = g.Count() })

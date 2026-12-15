@@ -23,6 +23,7 @@ import { AlertCircle, CheckCircle2, Loader2, Upload, Clock, XCircle } from "@/co
 import DOMPurify from "dompurify";
 import { withBase, BASE_PATH } from "@/lib/basePath";
 import { sessionFrom, startCheckout } from "@/lib/checkout";
+import { OfflineOnlyNotice, useOfflineOnly } from "@/components/payments/OfflineOnly";
 import { SkeletonRows } from "@/components/row/AppKit";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -109,6 +110,7 @@ export default function MembershipDuesPaymentPage() {
   const params = useParams();
   const router = useRouter();
   const duesId = Number(params.duesId);
+  const offlineOnly = useOfflineOnly("membership_dues", duesId);
 
   // Mobile deep-link params — when the Flutter app surfaces the pay link, it
   // appends ?memberId=&token=&from=mobile. We verify the signed token with
@@ -430,7 +432,7 @@ export default function MembershipDuesPaymentPage() {
   }
 
   const availableFees = (duesStatus?.availableFees || []).filter(f => f.isAvailable && !f.isPaid && !f.isPending && !f.isRejected);
-  const showOnline = duesInfo.modeOfPayment === 1 || duesInfo.modeOfPayment === 3;
+  const showOnline = offlineOnly === null && (duesInfo.modeOfPayment === 1 || duesInfo.modeOfPayment === 3);
   const showOffline = duesInfo.modeOfPayment === 2 || duesInfo.modeOfPayment === 3;
 
   return (
@@ -733,6 +735,8 @@ export default function MembershipDuesPaymentPage() {
                   )}
 
                   {submitError && <p className="text-sm text-destructive">{submitError}</p>}
+
+                  {offlineOnly && offlineOnly !== "loading" && <OfflineOnlyNotice message={offlineOnly} />}
 
                   {selectedFee && (
                     <div className="space-y-3">

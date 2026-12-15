@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { localInput, toUtc } from "@/lib/surveys";
+import { EventImageField } from "@/components/events/EventImageField";
 import { EventsApiError } from "@/lib/events/http";
 import { KIND_LABEL, type EventDetail, type EventGroup, type EventKind, type SaveEvent } from "@/lib/events/events";
 
@@ -41,6 +42,8 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
     contactEmail: event?.contactEmail ?? "",
     contactPhone: event?.contactPhone ?? "",
     website: event?.website ?? "",
+    logoUrl: event?.logoUrl ?? "",
+    bannerUrl: event?.bannerUrl ?? "",
     inviteOnly: event?.registrationVisibility === "invited_only",
     inApp: event?.mobileAppEnabled ?? true,
     registrationEnabled: event?.registrationEnabled ?? true,
@@ -49,6 +52,8 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
     maxRegistrations: event?.maxRegistrations ? String(event.maxRegistrations) : "",
     registrationClosedMessage: event?.registrationClosedMessage ?? "",
   }));
+  const [uploads, setUploads] = useState(0);
+  const onUpload = (busy: boolean) => setUploads((n) => n + (busy ? 1 : -1));
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
   const fields = error instanceof EventsApiError ? error.fields ?? {} : {};
   const fieldError = (k: string) => fields[k]?.[0] ?? fields[k.charAt(0).toUpperCase() + k.slice(1)]?.[0];
@@ -68,6 +73,8 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
       contactEmail: f.contactEmail.trim(),
       contactPhone: f.contactPhone.trim(),
       website: f.website.trim(),
+      logoUrl: f.logoUrl,
+      bannerUrl: f.bannerUrl,
       registrationVisibility: f.inviteOnly ? "invited_only" : "public",
       registrationEnabled: f.registrationEnabled,
       registrationOpensAt: toUtc(f.opensAt),
@@ -125,6 +132,10 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
           {text("contactEmail", "Contact email", { type: "email", maxLength: 254 })}
           {text("contactPhone", "Contact phone", { maxLength: 32 })}
           {text("website", "Website", { type: "url", maxLength: 255 })}
+          <EventImageField id="logoUrl" label="Logo" hint="JPG, PNG, GIF or WEBP. The event needs a logo or a banner before it can go live."
+            value={f.logoUrl} error={fieldError("logoUrl")} onChange={(v) => set("logoUrl", v)} onBusy={onUpload} />
+          <EventImageField id="bannerUrl" label="Banner" hint="A wide picture shown at the top of the event page."
+            value={f.bannerUrl} error={fieldError("bannerUrl")} onChange={(v) => set("bannerUrl", v)} onBusy={onUpload} />
         </div>
       </AgCard>
 
@@ -155,7 +166,7 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
       </AgCard>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={saving || !f.name.trim()}>{saving ? "Saving..." : submitLabel}</Button>
+        <Button type="submit" disabled={saving || uploads > 0 || !f.name.trim()}>{saving ? "Saving..." : submitLabel}</Button>
       </div>
     </form>
   );

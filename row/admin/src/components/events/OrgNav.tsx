@@ -1,5 +1,5 @@
 import {
-  RiCalendarEventLine,
+  RiCalendarEventLine, RiCheckboxCircleLine,
   RiDeleteBin6Line,
   RiFolderLine,
   RiMoneyDollarCircleLine,
@@ -18,11 +18,13 @@ function orgIdOf(pathname: string): string | null {
 export function eventsMenu(pathname: string, isSuperAdmin: boolean): NavItem[] {
   const all: NavItem = { to: "/events/manage", label: "All districts and clubs" };
   const orgId = orgIdOf(pathname);
-  if (!orgId) return [all];
+  const approvals: NavItem[] = isSuperAdmin ? [{ to: "/events/approvals", label: "Approvals" }] : [];
+  if (!orgId) return [all, ...approvals];
   const base = `/events/org/${orgId}`;
   const group = "This district or club";
   return [
     all,
+    ...approvals,
     { to: base, label: "Events", group },
     { to: `${base}/groups`, label: "Event groups", group },
     // Events lists deleted events only on a platform route the bridge opens to ROW SuperAdmins alone.
@@ -35,6 +37,7 @@ export function eventsMenuIcons(pathname: string): Record<string, IconComponent>
   const base = `/events/org/${orgIdOf(pathname) ?? ""}`;
   return {
     "/events/manage": RiOrganizationChart,
+    "/events/approvals": RiCheckboxCircleLine,
     [base]: RiCalendarEventLine,
     [`${base}/groups`]: RiFolderLine,
     [`${base}/recycle-bin`]: RiDeleteBin6Line,

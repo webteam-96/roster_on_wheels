@@ -134,6 +134,8 @@ public partial class EventsBridgeTests
     [Theory]
     [InlineData("platform/deleted-events", true, 200)]   // the recycle bin does not need the payments flag
     [InlineData("platform/deleted-events", false, 403)]
+    [InlineData("approvals", true, 200)]
+    [InlineData("approvals", false, 403)]
     [InlineData("platform/fee-rules", true, 403)]        // money stays shut with the flag off
     public async Task Super_admin_reaches_the_recycle_bin_with_payments_off(string path, bool superAdmin, int expected)
     {
@@ -280,6 +282,21 @@ public partial class EventsBridgeTests
     [InlineData("DELETE", true, false, false)] // read only
     public void Recycle_bin_list_is_super_admin_read_only(string method, bool superAdmin, bool isPublic, bool allowed) =>
         Assert.Equal(allowed, EventsRoutes.Check("platform/deleted-events", method, isPublic, superAdmin: superAdmin).Allowed);
+
+    [Theory]
+    [InlineData("GET", "approvals", false, true)]
+    [InlineData("POST", "approvals/go_live/" + Org + "/approve", false, true)]
+    [InlineData("POST", "approvals/go_live/" + Org + "/reject", false, true)]
+    [InlineData("POST", "approvals/refund/" + Org + "/approve", false, false)]
+    [InlineData("POST", "approvals/refund/" + Org + "/approve", true, true)]
+    [InlineData("POST", "approvals/fund_transfer/" + Org + "/approve", true, false)]
+    [InlineData("POST", "approvals/bank_account/" + Org + "/approve", true, false)]
+    public void Approvals_are_for_super_admins_and_the_kinds_row_uses(string method, string path, bool payments, bool allowed)
+    {
+        Assert.Equal(allowed, EventsRoutes.Check(path, method, isPublic: false, paymentsEnabled: payments, superAdmin: true).Allowed);
+        Assert.False(EventsRoutes.Check(path, method, isPublic: false, paymentsEnabled: payments).Allowed);
+        Assert.False(EventsRoutes.Check(path, method, isPublic: true, paymentsEnabled: payments, signedIn: true, superAdmin: true).Allowed);
+    }
 
     [Theory]
     [InlineData("GET", "platform/payments/review")]
@@ -719,6 +736,29 @@ public partial class EventsBridgeTests
             [new("expo", "Expo", "2026-11-28", "2026-12-02", null, null)], Dec1, Dec31, "https://row.example");
         Assert.Equal("https://row.example/e/expo", Assert.Single(items).Url);
         Assert.Null(items[0].Venue);
+    }
+
+    [Fact]
+    public async Task A_site_visitor_sees_the_public_events_without_signing_in()
+    {
+        var stub = new Stub((_, _, _) => Task.FromResult(Json(HttpStatusCode.OK,
+            "{\"ok\":true,\"data\":[{\"slug\":\"gala\",\"name\":\"Gala\",\"startsOn\":\"2026-12-20\",\"tagline\":\"Dinner\"}]}")));
+        var cal = MakeCalendar(stub);
+        var e = Assert.Single(await cal.PublicAsync("club", 5, Dec1, Dec31, CancellationToken.None));
+        Assert.Equal("Dinner", e.Tagline);
+        Assert.Empty(await cal.ForScopeAsync(0, "club", 5, Dec1, Dec31, CancellationToken.None)); // the app calendar still needs a member
+    }
+
+    [Fact]
+    public void A_site_shows_an_event_once_and_gives_it_a_steady_number()
+    {
+        var items = EventsCalendarService.Merge([new("gala", "Gala", "2026-12-20", null, null, null), new("gala-2", "Gala 2", "2026-12-21", null, null, null)],
+            Dec1, Dec31, "https://row.example");
+        Assert.True(items[0].LinkedFrom([null, "https://row.example/e/gala?ref=site"]));
+        Assert.False(items[0].LinkedFrom(["https://row.example/e/gala-2", "https://other.example/gala"]));
+        Assert.Equal(items[0].SiteId(), (items[0] with { Title = "Renamed" }).SiteId());
+        Assert.NotEqual(items[0].SiteId(), items[1].SiteId());
+        Assert.InRange(items[0].SiteId(), 1_500_000_000, 2_099_999_999);
     }
 
     [Fact]

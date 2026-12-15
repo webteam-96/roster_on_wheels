@@ -100,13 +100,18 @@ public static class EventsRoutes
         "POST platform/payments/{id}/refunds",
         "POST platform/payments/{id}/review/resolve",
         "GET platform/fee-rules",
+        "POST approvals/refund/{id}/approve",
+        "POST approvals/refund/{id}/reject",
     };
 
-    /// <summary>Non-money platform routes a ROW SuperAdmin may read whatever the payments flag says: the recycle bin
-    /// (Events lists deleted events only here; the admin filters them to the org). Read-only.</summary>
+    /// <summary>Non-money routes for a ROW SuperAdmin whatever the payments flag says: the recycle bin (Events lists deleted
+    /// events only here; the admin filters them to the org) and the go-live requests waiting for a decision.</summary>
     public static readonly string[] AdminPlatformRoutes =
     {
         "GET platform/deleted-events",
+        "GET approvals",
+        "POST approvals/go_live/{id}/approve",
+        "POST approvals/go_live/{id}/reject",
     };
 
     private static (string Method, string[] Parts)[] Shapes(IEnumerable<string> routes) =>
@@ -125,9 +130,12 @@ public static class EventsRoutes
 
     private static readonly Result No = new(false, null);
 
+    /// <summary>Routes only a ROW SuperAdmin may reach: the bridge looks the role up for exactly these paths.</summary>
+    public static bool IsSuperAdminArea(string path) => path.Split('/')[0].ToLowerInvariant() is "platform" or "approvals";
+
     /// <summary><paramref name="path"/> is relative to Events' api/v1 (e.g. "events/{id}/form" or "public/events/x").</summary>
     /// <param name="signedIn">a public route called with a valid ROW sign-in</param>
-    /// <param name="superAdmin">the signed-in caller is a ROW SuperAdmin (only for <see cref="PlatformRoutes"/>)</param>
+    /// <param name="superAdmin">the signed-in caller is a ROW SuperAdmin (only for <see cref="IsSuperAdminArea"/>)</param>
     public static Result Check(string? path, string method, bool isPublic, bool paymentsEnabled = false, bool signedIn = false,
         bool superAdmin = false)
     {
@@ -135,7 +143,7 @@ public static class EventsRoutes
         // Plain segments only: no empty, dot, encoded or backslash parts that could reach another route upstream.
         if (segs.Any(s => s.Length == 0 || s is "." or ".." || s.IndexOfAny(['%', '\\', ':', '?', '#']) >= 0)) return No;
         if (segs.Any(s => s.Contains("whatsapp", StringComparison.OrdinalIgnoreCase))) return No;
-        if (segs[0].Equals("platform", StringComparison.OrdinalIgnoreCase))
+        if (IsSuperAdminArea(path!))
             return superAdmin && !isPublic
                 && (Matches(AdminPlatformShapes, segs, method) || paymentsEnabled && Matches(PlatformShapes, segs, method))
                 ? new(true, null) : No;
@@ -222,7 +230,7 @@ public class EventsBridge(HttpClient http, IOptions<EventsOptions> options, Even
         var method = ctx.Request.Method;
         // SuperAdmin is looked up only for platform/** (the one place it matters), so other routes cost no query.
         var superAdmin = !isPublic && rowUserId is int sa
-            && path.StartsWith("platform/", StringComparison.OrdinalIgnoreCase) && await links.IsSuperAdminAsync(sa);
+            && EventsRoutes.IsSuperAdminArea(path) && await links.IsSuperAdminAsync(sa);
         var route = EventsRoutes.Check(path, method, isPublic, _opt.PaymentsEnabled, signedIn: rowUserId != null, superAdmin);
         if (!route.Allowed) return await FailAsync(ctx, 403, "EVENTS_ROUTE_BLOCKED", "This Events feature is not available in ROW.");
         if (!isPublic && !await links.CanUseEventsAsync(rowUserId!.Value))

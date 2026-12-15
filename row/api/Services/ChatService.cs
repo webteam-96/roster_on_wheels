@@ -11,6 +11,8 @@ namespace RotaryApi.Services;
 /// Everyone in a chat must stay an active member of that club or district: the same rule decides who reads, posts and
 /// gets the real-time copy, so a member who leaves the club loses the chat at once. Text is stored as typed and escaped
 /// by whoever renders it. Moderators (the club's or the district's managers) see reported messages only.
+/// Blocking is one member's own choice: they stop seeing everything the blocked member writes (groups too), and their
+/// direct chat takes no new messages from either side until they unblock.
 /// </summary>
 public class ChatService : IChatService
 {
@@ -32,6 +34,33 @@ public class ChatService : IChatService
         WHERE cm.fk_member_master_profile_id = {member} AND cm.IsActive = 1 AND IFNULL(cm.isdeleted, 0) = 0
           AND (({scope} = 'club' AND cm.fk_club_id = {owner}) OR ({scope} = 'district' AND cl.fk_district_id = {owner})))";
 
+    // True when @me has not blocked the sender. Same rule as Active: the argument is SQL written in this file.
+    private static string NotBlocked(string sender)
+        => $"NOT EXISTS (SELECT 1 FROM chat_blocks b WHERE b.blocker_id = @me AND b.blocked_id = {sender})";
+
+    private static volatile bool _blocksReady;
+
+    // The live server starts with Database:SkipInit, so the table is made here on first use.
+    // Migration with undo: database/maintenance/2026-12-15-chat-blocks.sql.
+    private async Task<MySqlConnection> OpenAsync()
+    {
+        var conn = RowDb.Connect(_cs);
+        await conn.OpenAsync();
+        if (_blocksReady) return conn;
+        await conn.ExecuteAsync(CreateBlocksSql);
+        _blocksReady = true;
+        return conn;
+    }
+
+    public const string CreateBlocksSql = @"
+        CREATE TABLE IF NOT EXISTS chat_blocks (
+            blocker_id INT NOT NULL,
+            blocked_id INT NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (blocker_id, blocked_id),
+            KEY ix_chat_blocked (blocked_id)
+        )";
+
     // shortcut: the newest 200 conversations and reports, no paging; add paging when a member or a queue passes that.
     private static readonly string ListSql = $@"
         SELECT c.pk_conversation_id AS Id, c.scope AS Scope, c.owner_id AS OwnerId, c.kind AS Kind,
@@ -39,7 +68,7 @@ public class ChatService : IChatService
                (SELECT COUNT(*) FROM chat_members n WHERE n.conversation_id = c.pk_conversation_id) AS MemberCount,
                p.is_owner AS IsOwner, p.muted_at IS NOT NULL AS Muted,
                (SELECT COUNT(*) FROM chat_messages u WHERE u.conversation_id = c.pk_conversation_id
-                  AND u.pk_message_id > p.last_read_message_id AND u.sender_id <> @me AND u.hidden_at IS NULL) AS Unread,
+                  AND u.pk_message_id > p.last_read_message_id AND u.sender_id <> @me AND u.hidden_at IS NULL AND {NotBlocked("u.sender_id")}) AS Unread,
                lm.pk_message_id AS LastMessageId, lm.sender_id AS LastSenderId,
                IF(lm.hidden_at IS NULL, lm.body, NULL) AS LastBody, lm.hidden_at IS NOT NULL AS LastHidden,
                COALESCE(lm.created_at, c.created_at) AS LastActivityAt
@@ -48,8 +77,9 @@ public class ChatService : IChatService
         LEFT JOIN chat_members o ON c.kind = 'direct' AND o.conversation_id = c.pk_conversation_id AND o.member_id <> @me
         LEFT JOIN member_master_profile om ON om.pk_member_master_profile_id = o.member_id
         LEFT JOIN chat_messages lm ON lm.pk_message_id =
-            (SELECT MAX(x.pk_message_id) FROM chat_messages x WHERE x.conversation_id = c.pk_conversation_id)
+            (SELECT MAX(x.pk_message_id) FROM chat_messages x WHERE x.conversation_id = c.pk_conversation_id AND {NotBlocked("x.sender_id")})
         WHERE {Active("@me", "c.scope", "c.owner_id")} AND (@id IS NULL OR c.pk_conversation_id = @id)
+          AND (o.member_id IS NULL OR {NotBlocked("o.member_id")})
         ORDER BY LastActivityAt DESC, c.pk_conversation_id DESC
         LIMIT {MaxList}";
 
@@ -84,12 +114,14 @@ public class ChatService : IChatService
         => (await conn.QueryAsync<ChatConversationDto>(ListSql, new { me, id })).ToList();
 
     // Real-time copy for everyone who may read the chat (the REST rule), the sender's other devices included.
-    private async Task PushAsync(MySqlConnection conn, int conversationId, string evt, object payload)
+    // senderId: the author of the message pushed; members who blocked them get no copy.
+    private async Task PushAsync(MySqlConnection conn, int conversationId, string evt, object payload, int? senderId = null)
     {
         var users = (await conn.QueryAsync<int>($@"
             SELECT p.member_id FROM chat_members p JOIN chat_conversations c ON c.pk_conversation_id = p.conversation_id
-            WHERE p.conversation_id = @conversationId AND {Active("p.member_id", "c.scope", "c.owner_id")}", new { conversationId }))
-            .Select(id => id.ToString()).ToList();
+            WHERE p.conversation_id = @conversationId AND {Active("p.member_id", "c.scope", "c.owner_id")}
+              AND NOT EXISTS (SELECT 1 FROM chat_blocks b WHERE b.blocker_id = p.member_id AND b.blocked_id = @senderId)",
+            new { conversationId, senderId })).Select(id => id.ToString()).ToList();
         // A stalled connection is dropped after 5 seconds instead of holding up the sender; the app reconnects and
         // catches up with GET messages?after=.
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -98,7 +130,7 @@ public class ChatService : IChatService
 
     public async Task<IReadOnlyList<ChatConversationDto>> ListAsync(int me)
     {
-        await using var conn = RowDb.Connect(_cs);
+        await using var conn = await OpenAsync();
         return await ListQueryAsync(conn, me, null);
     }
 
@@ -116,14 +148,14 @@ public class ChatService : IChatService
         if (group && (others.Count == 0 || others.Count >= MaxGroup))
             return ChatResult.Fail(400, $"A group has 2 to {MaxGroup} members.");
 
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         if (!await AllActiveAsync(conn, new[] { me }, dto.Scope, dto.OwnerId))
             return ChatResult.Fail(403, "You are not a member of this club or district.");
         if (group && dto.Scope == "district" && !await ScopeWriteGuardMiddleware.AllowedAsync(_cs, me, false, dto.OwnerId))
             return ChatResult.Fail(403, "Only the district's admins start district groups.");
         if (!await AllActiveAsync(conn, others, dto.Scope, dto.OwnerId))
             return ChatResult.Fail(400, "Everyone in the chat must be an active member of this club or district.");
+        if (!group && await BlockedBetweenAsync(conn, me, others[0]) is { } refusal) return refusal;
         if (group && await conn.ExecuteScalarAsync<int>(
                 "SELECT COUNT(*) FROM chat_conversations WHERE created_by = @me AND kind = 'group' AND created_at > NOW() - INTERVAL 1 HOUR",
                 new { me }) >= GroupsPerHour)
@@ -154,8 +186,7 @@ public class ChatService : IChatService
 
     public async Task<ChatResult> MembersAsync(int me, int conversationId)
     {
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         if (await ConvAsync(conn, conversationId, me) == null) return NotFound;
         return ChatResult.Ok((await conn.QueryAsync<ChatMemberDto>($@"
             SELECT p.member_id AS MemberId, m.MemberName AS Name, m.ProfilePhotoPath AS Photo, p.is_owner AS IsOwner,
@@ -169,8 +200,7 @@ public class ChatService : IChatService
 
     public async Task<ChatResult> AddMembersAsync(int me, int conversationId, List<int>? memberIds)
     {
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         var conv = await ConvAsync(conn, conversationId, me);
         if (conv == null) return NotFound;
         if (conv.Kind != "group") return ChatResult.Fail(400, "Members are added to groups only.");
@@ -188,8 +218,7 @@ public class ChatService : IChatService
 
     public async Task<ChatResult> RemoveMemberAsync(int me, int conversationId, int memberId)
     {
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         var conv = await ConvAsync(conn, conversationId, me);
         if (conv == null) return NotFound;
         if (conv.Kind != "group") return ChatResult.Fail(400, "A direct chat has no members to remove.");
@@ -206,16 +235,15 @@ public class ChatService : IChatService
 
     public async Task<ChatResult> MessagesAsync(int me, int conversationId, long? before, long? after, int limit)
     {
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         if (await ConvAsync(conn, conversationId, me) == null) return NotFound;
         limit = Math.Clamp(limit, 1, 100);
         // Oldest first either way: ?after= catches up after a reconnect, ?before= pages back through the history.
         var sql = after != null
-            ? $"{MessageSql} WHERE x.conversation_id = @conversationId AND x.pk_message_id > @after ORDER BY x.pk_message_id LIMIT @limit"
-            : $@"SELECT * FROM ({MessageSql} WHERE x.conversation_id = @conversationId AND (@before IS NULL OR x.pk_message_id < @before)
+            ? $"{MessageSql} WHERE x.conversation_id = @conversationId AND x.pk_message_id > @after AND {NotBlocked("x.sender_id")} ORDER BY x.pk_message_id LIMIT @limit"
+            : $@"SELECT * FROM ({MessageSql} WHERE x.conversation_id = @conversationId AND (@before IS NULL OR x.pk_message_id < @before) AND {NotBlocked("x.sender_id")}
                  ORDER BY x.pk_message_id DESC LIMIT @limit) t ORDER BY t.Id";
-        return ChatResult.Ok((await conn.QueryAsync<ChatMessageDto>(sql, new { conversationId, before, after, limit })).ToList());
+        return ChatResult.Ok((await conn.QueryAsync<ChatMessageDto>(sql, new { conversationId, me, before, after, limit })).ToList());
     }
 
     public async Task<ChatResult> SendAsync(int me, int conversationId, SendChatMessageDto dto)
@@ -225,8 +253,7 @@ public class ChatService : IChatService
         if (string.IsNullOrEmpty(body) || body.Length > MaxBody) return ChatResult.Fail(400, $"Write a message of 1 to {MaxBody} characters.");
         if (key is { Length: > 64 }) return ChatResult.Fail(400, "clientKey has up to 64 characters.");
 
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         var conv = await ConvAsync(conn, conversationId, me);
         if (conv == null) return NotFound;
         if (key != null)
@@ -234,6 +261,12 @@ public class ChatService : IChatService
             // The app sent this message before and is retrying after a timeout: answer with the stored one.
             var earlier = await conn.QueryFirstOrDefaultAsync<ChatMessageDto>($"{MessageSql} WHERE x.sender_id = @me AND x.client_key = @key", new { me, key });
             if (earlier != null) return ChatResult.Ok(earlier);
+        }
+        if (conv.Kind == "direct")
+        {
+            var other = await conn.ExecuteScalarAsync<int>(
+                "SELECT member_id FROM chat_members WHERE conversation_id = @conversationId AND member_id <> @me LIMIT 1", new { conversationId, me });
+            if (await BlockedBetweenAsync(conn, me, other) is { } refusal) return refusal;
         }
         if (conv.Muted) return ChatResult.Fail(403, "A moderator has muted you in this chat.");
         // Counted in the database, so the limit holds across API instances.
@@ -247,14 +280,13 @@ public class ChatService : IChatService
         await conn.ExecuteAsync("UPDATE chat_members SET last_read_message_id = @id WHERE conversation_id = @conversationId AND member_id = @me",
             new { id, conversationId, me });
         var message = await conn.QueryFirstAsync<ChatMessageDto>($"{MessageSql} WHERE x.pk_message_id = @id", new { id });
-        await PushAsync(conn, conversationId, "message", message);
+        await PushAsync(conn, conversationId, "message", message, me);
         return ChatResult.Ok(message);
     }
 
     public async Task<ChatResult> ReadAsync(int me, int conversationId, long messageId)
     {
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         if (await ConvAsync(conn, conversationId, me) == null) return NotFound;
         // Forward only, and never past the chat's last message.
         await conn.ExecuteAsync(@"
@@ -271,8 +303,7 @@ public class ChatService : IChatService
     {
         reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         if (reason is { Length: > 500 }) return ChatResult.Fail(400, "Keep the reason to 500 characters.");
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         var (conversationId, senderId) = await conn.QueryFirstOrDefaultAsync<(int, int)>(
             "SELECT conversation_id, sender_id FROM chat_messages WHERE pk_message_id = @messageId", new { messageId });
         if (conversationId == 0 || await ConvAsync(conn, conversationId, me) == null) return ChatResult.Fail(404, "Message not found.");
@@ -286,12 +317,56 @@ public class ChatService : IChatService
         return ChatResult.Ok();
     }
 
+    // The refusal when either member blocked the other, else null. The blocked side is not told who decided it.
+    private static async Task<ChatResult?> BlockedBetweenAsync(MySqlConnection conn, int me, int other)
+    {
+        var blockers = (await conn.QueryAsync<int>(@"
+            SELECT blocker_id FROM chat_blocks
+            WHERE (blocker_id = @me AND blocked_id = @other) OR (blocker_id = @other AND blocked_id = @me)", new { me, other })).ToList();
+        if (blockers.Contains(me)) return ChatResult.Fail(403, "You blocked this member. Unblock them to chat.");
+        return blockers.Count > 0 ? ChatResult.Fail(403, "You cannot send messages to this member.") : null;
+    }
+
+    public async Task<IReadOnlyList<ChatBlockDto>> BlocksAsync(int me)
+    {
+        await using var conn = await OpenAsync();
+        return (await conn.QueryAsync<ChatBlockDto>($@"
+            SELECT b.blocked_id AS MemberId, m.MemberName AS Name, b.created_at AS BlockedAt
+            FROM chat_blocks b JOIN member_master_profile m ON m.pk_member_master_profile_id = b.blocked_id
+            WHERE b.blocker_id = @me ORDER BY m.MemberName LIMIT {MaxList}", new { me })).ToList();
+    }
+
+    public async Task<ChatResult> BlockAsync(int me, BlockChatMemberDto dto)
+    {
+        if (dto.MemberId == me) return ChatResult.Fail(400, "You cannot block yourself.");
+        await using var conn = await OpenAsync();
+        // Only someone in one of my chats: the call must not tell which member ids exist.
+        if (await conn.ExecuteScalarAsync<int>(@"
+                SELECT COUNT(*) FROM chat_members a JOIN chat_members o ON o.conversation_id = a.conversation_id
+                WHERE a.member_id = @me AND o.member_id = @MemberId", new { me, dto.MemberId }) == 0)
+            return ChatResult.Fail(404, "This member is not in your chats.");
+        // Blocked from a message: the moderators get that message too (App Review guideline 1.2). The block stands even
+        // when the report is refused, for example past the hourly limit.
+        if (dto.MessageId is { } messageId && await conn.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM chat_messages WHERE pk_message_id = @messageId AND sender_id = @MemberId", new { messageId, dto.MemberId }) > 0)
+            await ReportAsync(me, messageId, "Member blocked by the reader");
+        await conn.ExecuteAsync("INSERT IGNORE INTO chat_blocks (blocker_id, blocked_id) VALUES (@me, @MemberId)", new { me, dto.MemberId });
+        return ChatResult.Ok();
+    }
+
+    public async Task<ChatResult> UnblockAsync(int me, int memberId)
+    {
+        await using var conn = await OpenAsync();
+        await conn.ExecuteAsync("DELETE FROM chat_blocks WHERE blocker_id = @me AND blocked_id = @memberId", new { me, memberId });
+        return ChatResult.Ok();
+    }
+
     public Task<bool> CanModerateAsync(int me, string scope, int ownerId)
         => ScopeWriteGuardMiddleware.AllowedAsync(_cs, me, scope == "club", ownerId);
 
     public async Task<IReadOnlyList<ChatReportDto>> ReportsAsync(string scope, int ownerId, bool resolved)
     {
-        await using var conn = RowDb.Connect(_cs);
+        await using var conn = await OpenAsync();
         return (await conn.QueryAsync<ChatReportDto>($@"
             SELECT r.pk_report_id AS Id, r.reason AS Reason, r.created_at AS ReportedAt, r.reporter_id AS ReporterId, rm.MemberName AS ReporterName,
                    x.pk_message_id AS MessageId, x.body AS MessageBody, x.created_at AS MessageAt, x.hidden_at IS NOT NULL AS Hidden,
@@ -312,8 +387,7 @@ public class ChatService : IChatService
 
     public async Task<ChatResult> HideAsync(int me, string scope, int ownerId, long messageId, bool hidden)
     {
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         var conversationId = await conn.ExecuteScalarAsync<int?>(@"
             SELECT c.pk_conversation_id FROM chat_messages x JOIN chat_conversations c ON c.pk_conversation_id = x.conversation_id
             WHERE x.pk_message_id = @messageId AND c.scope = @scope AND c.owner_id = @ownerId", new { messageId, scope, ownerId });
@@ -322,15 +396,14 @@ public class ChatService : IChatService
             UPDATE chat_messages SET hidden_at = IF(@hidden, COALESCE(hidden_at, NOW()), NULL), hidden_by = IF(@hidden, COALESCE(hidden_by, @me), NULL)
             WHERE pk_message_id = @messageId", new { hidden, me, messageId });
         // The apps swap the text for a "removed by a moderator" line (or back) by message id.
-        await PushAsync(conn, conversationId.Value, "messageUpdated",
-            await conn.QueryFirstAsync<ChatMessageDto>($"{MessageSql} WHERE x.pk_message_id = @messageId", new { messageId }));
+        var message = await conn.QueryFirstAsync<ChatMessageDto>($"{MessageSql} WHERE x.pk_message_id = @messageId", new { messageId });
+        await PushAsync(conn, conversationId.Value, "messageUpdated", message, message.SenderId);
         return ChatResult.Ok();
     }
 
     public async Task<ChatResult> MuteAsync(int me, string scope, int ownerId, int conversationId, int memberId, bool muted)
     {
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         if (await conn.ExecuteScalarAsync<int>(@"
                 SELECT COUNT(*) FROM chat_members p JOIN chat_conversations c ON c.pk_conversation_id = p.conversation_id
                 WHERE p.conversation_id = @conversationId AND p.member_id = @memberId AND c.scope = @scope AND c.owner_id = @ownerId",
@@ -346,8 +419,7 @@ public class ChatService : IChatService
     {
         note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         if (note is { Length: > 500 }) return ChatResult.Fail(400, "Keep the note to 500 characters.");
-        await using var conn = RowDb.Connect(_cs);
-        await conn.OpenAsync();
+        await using var conn = await OpenAsync();
         var messageId = await conn.ExecuteScalarAsync<long?>(@"
             SELECT r.message_id FROM chat_reports r
             JOIN chat_messages x ON x.pk_message_id = r.message_id

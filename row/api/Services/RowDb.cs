@@ -16,6 +16,34 @@ public static class RowDb
     public static MySqlConnection Connect(string? connectionString) =>
         Sources.GetOrAdd(connectionString ?? "", Build).CreateConnection();
 
+    /// <summary>
+    /// Runs <paramref name="work"/> on this open connection so that everything it writes is saved together or not at all.
+    /// Plain SQL instead of a MySqlTransaction object: the helpers <paramref name="work"/> calls take only the connection.
+    /// A lost connection or a dead process rolls back on the server.
+    /// </summary>
+    public static async Task<T> AtomicallyAsync<T>(MySqlConnection conn, Func<Task<T>> work)
+    {
+        await RunAsync(conn, "START TRANSACTION");
+        try
+        {
+            var result = await work();
+            await RunAsync(conn, "COMMIT");
+            return result;
+        }
+        catch
+        {
+            // Without this the pool would still reset the connection, which rolls back too.
+            try { await RunAsync(conn, "ROLLBACK"); } catch (Exception e) when (e is MySqlException or InvalidOperationException) { }
+            throw;
+        }
+    }
+
+    private static async Task RunAsync(MySqlConnection conn, string sql)
+    {
+        await using var cmd = new MySqlCommand(sql, conn);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
     private static MySqlDataSource Build(string connectionString) =>
         new MySqlDataSourceBuilder(connectionString)
             // A pooled connection is reset on reuse, which clears session variables, so set the zone on every open.

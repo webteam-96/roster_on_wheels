@@ -521,7 +521,7 @@ public class MemberService : IMemberService
         return member;
     }
 
-    public async Task<int> CreateAsync(CreateMemberDto dto)
+    public async Task<int> CreateAsync(CreateMemberDto dto, bool welcomeEmail = true)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
@@ -661,7 +661,14 @@ public class MemberService : IMemberService
                             new { Id = existingCm.pk_id, JoinedDate = joinedDate }, reactivateTx);
                     }
                     // else: already active in this club — no-op
+
+                    // As for a new member below: these three were lost when a removed member was added again.
+                    await connection.ExecuteAsync(@"
+                        UPDATE club_members SET IsHonoraryMember = @IsHon, modified_date = NOW()
+                        WHERE fk_club_id = @ClubId AND fk_member_master_profile_id = @MemberId AND COALESCE(isdeleted, 0) = 0",
+                        new { ClubId = dto.ClubId.Value, MemberId = softDeletedId.Value, IsHon = dto.IsHonoraryMember ? 1 : 0 }, reactivateTx);
                 }
+                await UpdateMemberDesignationAcrossClubsAsync(connection, softDeletedId.Value, dto.Designation, dto.ClassificationProfession, reactivateTx);
 
                 await reactivateTx.CommitAsync();
                 _logger.LogInformation("Re-activated soft-deleted member profile {MemberId} on create", softDeletedId.Value);
@@ -671,7 +678,7 @@ public class MemberService : IMemberService
                     _citationRecalc.TriggerForClub(dto.ClubId.Value);
 
                 // Send welcome email (fire-and-forget) for re-activated members too — they're rejoining a club
-                if (!string.IsNullOrWhiteSpace(dto.EmailId) && dto.ClubId.HasValue && dto.ClubId.Value > 0)
+                if (welcomeEmail && !string.IsNullOrWhiteSpace(dto.EmailId) && dto.ClubId.HasValue && dto.ClubId.Value > 0)
                 {
                     var clubId = dto.ClubId.Value;
                     var memberId = softDeletedId.Value;
@@ -821,7 +828,7 @@ public class MemberService : IMemberService
             await transaction.CommitAsync();
 
             // Send welcome email (fire-and-forget) if member has email and was added to a club
-            if (!string.IsNullOrWhiteSpace(dto.EmailId) && dto.ClubId.HasValue && dto.ClubId.Value > 0)
+            if (welcomeEmail && !string.IsNullOrWhiteSpace(dto.EmailId) && dto.ClubId.HasValue && dto.ClubId.Value > 0)
             {
                 var clubId = dto.ClubId.Value;
                 _ = Task.Run(async () =>

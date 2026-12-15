@@ -34,13 +34,12 @@ public class MemberMapController : ControllerBase
 
     /// <summary>Owner rule 10 Dec: the district-wide map and directory are for whoever manages the district. A member,
     /// AG or club admin of the district gets the same routes narrowed to the clubs they belong to or manage; a caller
-    /// outside the district is refused (a live cross-district grant reads the whole district, as before).
+    /// outside the district is refused.
     /// OnlyClubs null = no narrowing.</summary>
     internal static (bool Allowed, List<int>? OnlyClubs) DistrictReadScope(bool manages, bool reads, ViewerScope viewer, int districtId) =>
         manages ? (true, null)
-        : !reads ? (false, null)
-        : viewer.SeesDistrict(districtId) ? (true, viewer.ClubList())
-        : (true, null);
+        : reads && viewer.SeesDistrict(districtId) ? (true, viewer.ClubList())
+        : (false, null);
 
     private async Task<(bool Allowed, List<int>? OnlyClubs)> DistrictReadScopeAsync(int districtId)
     {

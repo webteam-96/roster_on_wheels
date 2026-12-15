@@ -45,9 +45,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
   }
 
-  Future<void> _open(int id, String title) async {
+  Future<void> _open(int id, String title, {required bool direct}) async {
     await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ChatScreen(conversationId: id, title: title, me: context.read<AuthProvider>().memberId, api: _api)));
+        builder: (_) => ChatScreen(
+            conversationId: id, title: title, me: context.read<AuthProvider>().memberId, direct: direct, api: _api)));
     _load();
   }
 
@@ -75,7 +76,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
       final id = group
           ? await _api.createGroup(picked.clubId, picked.title, picked.members.keys.toList())
           : await _api.openDirect(picked.clubId, picked.members.keys.first);
-      if (id != null && mounted) _open(id, group ? picked.title : picked.members.values.first);
+      if (id != null && mounted) {
+        _open(id, group ? picked.title : picked.members.values.first, direct: !group);
+      }
     } on ApiException catch (e) {
       if (mounted) SnackbarUtils.showError(context, e.message);
     }
@@ -85,7 +88,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget build(BuildContext context) {
     final chats = _chats;
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Chat'),
+      appBar: CustomAppBar(title: 'Chat', actions: [
+        IconButton(
+          onPressed: () async {
+            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => BlockedMembersScreen(api: _api)));
+            _load(); // an unblocked member's chat comes back
+          },
+          tooltip: 'Blocked members',
+          icon: const Icon(Icons.block),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton(
         onPressed: _newChat,
         tooltip: 'New chat',
@@ -114,7 +126,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         subtitle: Text(c['lastHidden'] == true ? 'Message hidden' : (c['lastBody'] as String? ?? ''),
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                         trailing: unread > 0 ? Badge(label: Text('$unread')) : null,
-                        onTap: () => _open(c['id'] as int, title),
+                        onTap: () => _open(c['id'] as int, title, direct: c['kind'] == 'direct'),
                       );
                     },
                   ),
@@ -126,11 +138,13 @@ class _ChatListScreenState extends State<ChatListScreen> {
 /// One conversation. While open it asks for newer messages every 5 seconds.
 class ChatScreen extends StatefulWidget {
   const ChatScreen(
-      {super.key, required this.conversationId, required this.title, required this.me, this.api, this.pollEvery});
+      {super.key, required this.conversationId, required this.title, required this.me, this.direct = false, this.api, this.pollEvery});
   final int conversationId;
   final String title;
   /// The signed-in member, whose messages sit on the right.
   final int me;
+  /// Between two members: blocking the other one closes the chat.
+  final bool direct;
   final ChatApi? api;
   final Duration? pollEvery;
 
@@ -193,6 +207,56 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _messageActions(Map<String, dynamic> m) async {
+    final name = m['senderName'] as String? ?? '';
+    final block = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: const Text('Report message'),
+              onTap: () => Navigator.pop(ctx, false)),
+          ListTile(
+              leading: const Icon(Icons.block),
+              title: const Text('Block this member'),
+              subtitle: name.isEmpty ? null : Text(name),
+              onTap: () => Navigator.pop(ctx, true)),
+        ]),
+      ),
+    );
+    if (block == null || !mounted) return;
+    await (block ? _block(m) : _report(m));
+  }
+
+  Future<void> _block(Map<String, dynamic> m) async {
+    final ok = await showRowDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Block this member?'),
+        content: const Text(
+            'You will no longer see what they write in any chat, and you cannot message each other. This message also goes to the club admins. You can unblock them under Blocked members.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Block')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await _api.block(m['senderId'] as int, messageId: m['id'] as int);
+      if (!mounted) return;
+      SnackbarUtils.showSuccess(context, 'Member blocked');
+      if (widget.direct) {
+        Navigator.of(context).pop();
+        return;
+      }
+      setState(() => _messages.removeWhere((x) => x['senderId'] == m['senderId']));
+    } on ApiException catch (e) {
+      if (mounted) SnackbarUtils.showError(context, e.message);
+    }
+  }
+
   Future<void> _report(Map<String, dynamic> m) async {
     final reason = TextEditingController();
     final ok = await showRowDialog<bool>(
@@ -246,7 +310,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       return Align(
                         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                         child: GestureDetector(
-                          onLongPress: mine || hidden ? null : () => _report(m),
+                          onLongPress: mine || hidden ? null : () => _messageActions(m),
                           child: Container(
                             margin: const EdgeInsets.symmetric(vertical: 4),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -304,6 +368,77 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
       ),
+    );
+  }
+}
+
+/// The members this member blocked, each with Unblock.
+class BlockedMembersScreen extends StatefulWidget {
+  const BlockedMembersScreen({super.key, this.api});
+  final ChatApi? api;
+
+  @override
+  State<BlockedMembersScreen> createState() => _BlockedMembersScreenState();
+}
+
+class _BlockedMembersScreenState extends State<BlockedMembersScreen> {
+  late final ChatApi _api = widget.api ?? ChatApi();
+  List<Map<String, dynamic>>? _blocked;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final blocked = await _api.blocks();
+      if (mounted) setState(() { _blocked = blocked; _failed = false; });
+    } catch (_) {
+      // Not shown as "nobody blocked": that would be wrong.
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _unblock(Map<String, dynamic> m) async {
+    try {
+      await _api.unblock(m['memberId'] as int);
+      if (!mounted) return;
+      SnackbarUtils.showSuccess(context, 'Member unblocked');
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) SnackbarUtils.showError(context, e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final blocked = _blocked;
+    return Scaffold(
+      appBar: const CustomAppBar(title: 'Blocked members'),
+      body: _failed
+          ? Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('Could not load your blocked members.'),
+              TextButton(onPressed: _load, child: const Text('Try again')),
+            ]))
+          : blocked == null
+              ? const LoadingWidget()
+              : blocked.isEmpty
+                  ? const EmptyStateWidget(
+                      icon: Icons.block,
+                      title: 'Nobody is blocked',
+                      subtitle: 'To block someone, press and hold a message they wrote.')
+                  : ListView(children: [
+                      for (final m in blocked)
+                        ListTile(
+                          leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                          title: Text(m['name'] as String? ?? ''),
+                          trailing: TextButton(onPressed: () => _unblock(m), child: const Text('Unblock')),
+                        ),
+                    ]),
     );
   }
 }

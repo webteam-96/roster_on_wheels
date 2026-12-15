@@ -157,10 +157,7 @@ class SettingsScreen extends StatelessWidget {
               subtitle: 'Require biometrics or passcode on launch',
               onTap: () => context.push(RouteNames.securitySettings),
             ),
-            // Contact-visibility settings. Live once backend read-gating shipped
-            // (kPrivacySettingsEnabled). The Notifications half stays hidden until
-            // push-suppression lands (kNotificationPrefsEnabled) — the label and
-            // subtitle widen to include notifications automatically when it does.
+            // Contact visibility and notification switches.
             if (Brand.current.feature('privacy.enabled'))
               _PreferenceTile(
                 icon: Icons.folder_shared_outlined,

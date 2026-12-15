@@ -25,13 +25,9 @@ const bool kOfflinePaymentsEnabled = true;
 /// overriding it). Enabled 2026-07-31 once that read-gating shipped.
 const bool kPrivacySettingsEnabled = true;
 
-/// The **Notifications** half of the member settings screen (4 `Notify*` module
-/// toggles). Kept hidden: the backend PERSISTS these flags but no push
-/// dispatcher honors them yet (push-suppression is still Phase 2), so exposing
-/// them would ship toggles that don't stop any notification. Flip to `true` once
-/// the backend filters recipients by these flags in the FCM dispatch, and the
-/// settings screen's Notifications section + entry label light up together.
-const bool kNotificationPrefsEnabled = false;
+/// The **Notifications** half of the member settings screen (4 `Notify*` switches). Shown since 2026-12-15: the server
+/// leaves out members who switched a kind off (row/api/Services/Push/PushTokens.cs). Needs that server version.
+const bool kNotificationPrefsEnabled = true;
 
 /// "Near Me" club search in **Find a Club** (`club_finder_search_screen.dart`).
 /// The GPS / nearby-clubs endpoint isn't working yet, so the Near Me tab shows

@@ -70,6 +70,8 @@ export interface EventDetail {
   description: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
+  logoUrl: string | null;
+  bannerUrl: string | null;
   website: string | null;
   organizerName: string | null;
   registrationEnabled: boolean;
@@ -100,6 +102,8 @@ export interface SaveEvent {
   description?: string;
   contactEmail?: string;
   contactPhone?: string;
+  logoUrl?: string;
+  bannerUrl?: string;
   website?: string;
   organizerName?: string;
   registrationEnabled?: boolean;

@@ -51,7 +51,7 @@ class _DistrictDashboardScreenState extends State<DistrictDashboardScreen> {
   List<DashboardModuleGroup> _groups = [];
   bool _loading = true;
   String? _error;
-  int? _emailRemaining;
+  int? _emailsLeft;
   _DashboardVariant _variant = _DashboardVariant.featured;
   ComingSoonRegistry _comingSoon = ComingSoonRegistry.empty();
 
@@ -100,7 +100,7 @@ class _DistrictDashboardScreenState extends State<DistrictDashboardScreen> {
       final data = res.data;
       if (data != null && mounted) {
         setState(() {
-          _emailRemaining = data['emailRemaining'] as int?;
+          _emailsLeft = data['emailAvailable'] as int?;
         });
       }
     } catch (_) {
@@ -463,9 +463,9 @@ class _DistrictDashboardScreenState extends State<DistrictDashboardScreen> {
     }
     switch (_normKey(moduleKey)) {
       case 'email':
-        return _emailRemaining == null
+        return _emailsLeft == null
             ? null
-            : ModuleBadge.credits(_emailRemaining!);
+            : ModuleBadge.credits(_emailsLeft!);
     }
     return null;
   }

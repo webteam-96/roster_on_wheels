@@ -76,6 +76,24 @@ public class ClubMonthlyReportController : ControllerBase
         return Ok(meetings);
     }
 
+    // Meetings recorded under Attendance that this report does not list yet, for whoever may edit the report.
+    [HttpGet("recorded-meetings/{yearId:int}/{month:int}")]
+    public async Task<IActionResult> GetRecordedMeetings(int clubId, int yearId, int month, [FromServices] RecordedMeetings recorded) =>
+        await _guard.ClubYearAsync(User, clubId, yearId) is { } denied ? denied : Ok(await recorded.OffersAsync(clubId, yearId, month));
+
+    [HttpPost("recorded-meetings/{yearId:int}/{month:int}/{attendanceId:int}")]
+    public async Task<IActionResult> AddRecordedMeeting(int clubId, int yearId, int month, int attendanceId, [FromServices] RecordedMeetings recorded)
+    {
+        if (await _guard.ClubYearAsync(User, clubId, yearId) is { } denied) return denied;
+        try
+        {
+            return await recorded.AddAsync(clubId, yearId, month, attendanceId, GetUserId()) is { } projectId
+                ? Ok(new { projectId })
+                : NotFound(new { message = "This meeting is already in the report, or it is not in this month." });
+        }
+        catch (RecordedMeetings.ReportSubmittedException ex) { return Conflict(new { message = ex.Message }); }
+    }
+
     [HttpGet("projects/{yearId:int}/{month:int}")]
     public async Task<IActionResult> GetProjects(int clubId, int yearId, int month)
     {

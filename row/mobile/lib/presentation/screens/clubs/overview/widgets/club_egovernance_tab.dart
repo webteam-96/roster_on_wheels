@@ -195,6 +195,7 @@ class _EgovManagementGrid extends StatelessWidget {
     (label: 'Duplicate Contacts', icon: Icons.merge_type_outlined, color: 0xFF4F46E5, route: 'contact-duplicates'),
     (label: 'Transfer In from RI', icon: Icons.move_to_inbox_outlined, color: 0xFF1C5BAE, route: 'ri-transfer-in'),
     (label: 'Goal Reports', icon: Icons.flag_outlined, color: 0xFF0F766E, route: 'goal-reports'),
+    (label: 'Rotary.org Sync', icon: Icons.sync_outlined, color: 0xFF1C5BAE, route: 'rotary-sync'),
     (label: 'Youth Programs', icon: Icons.school_outlined, color: 0xFFB45309, route: 'youth-admin'),
     (label: 'Points Rules', icon: Icons.rule_outlined, color: 0xFF475569, route: 'participation-rules'),
     (label: 'Points Awards', icon: Icons.emoji_events_outlined, color: 0xFFB45309, route: 'participation-awards'),
@@ -214,7 +215,7 @@ class _EgovManagementGrid extends StatelessWidget {
     'volunteer-sheets': 'volunteers', 'meeting-duties': 'volunteers', 'contacts': 'contacts_growth',
     'contact-groups': 'contacts_growth', 'committees-admin': 'committees',
     'service-hours-report': 'service_hours', 'service-contributions': 'service_hours',
-    'contact-duplicates': 'contacts_growth', 'goal-reports': 'goal_setting_rotary', 'youth-admin': 'youth_programs',
+    'contact-duplicates': 'contacts_growth', 'goal-reports': 'goal_setting_rotary', 'rotary-sync': 'goal_setting_rotary', 'youth-admin': 'youth_programs',
     'participation-rules': 'participation_points', 'participation-awards': 'participation_points',
     'email-settings': 'communication', 'email-delivery': 'communication'};
 
@@ -249,7 +250,7 @@ class _EgovManagementGrid extends StatelessWidget {
             children: [
               // ROW module switches (FeatureController): skipped or switched-off modules lose their tile
               for (final t in _tiles.where((t) =>
-                  !context.watch<FeatureController>().isPathOff('/clubs/$clubId/${t.route}') &&
+                  context.watch<FeatureController>().isTileOn('/clubs/$clubId/${t.route}') &&
                   context.watch<FeatureController>().isOn(_tileFeature[t.route] ?? '')))
                 _EgovTile(
                   label: t.label,

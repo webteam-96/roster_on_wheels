@@ -32,7 +32,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 1200}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 1200}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -70,7 +70,7 @@ active_member = "cm.IsActive=1 AND cm.isdeleted=0 AND cm.IsHonoraryMember=0"
 # The district with the most clubs that have a club admin, with no District Dues or district goals for this year yet.
 district = one(f"""SELECT c.fk_district_id FROM club_master c JOIN member_roles r ON r.fk_club_id=c.pk_club_id
     AND r.fk_role_id=2 AND r.IsActive=1 AND r.isdeleted=0 WHERE c.isdeleted=0 AND c.IsActive=1
-    AND NOT EXISTS (SELECT 1 FROM club_dues d WHERE d.fk_district_id=c.fk_district_id AND d.RotaryYear='{label}')
+    AND NOT EXISTS (SELECT 1 FROM club_dues d WHERE d.fk_district_id=c.fk_district_id AND d.RotaryYear='{label}' AND d.isdeleted=0)
     AND NOT EXISTS (SELECT 1 FROM goal_entries e WHERE e.EntityType='District' AND e.fk_district_id=c.fk_district_id
                     AND e.fk_year_id={year})
     GROUP BY c.fk_district_id ORDER BY COUNT(DISTINCT c.pk_club_id) DESC LIMIT 1""")
@@ -133,6 +133,9 @@ def cleanup():
         f"DELETE FROM goal_entries WHERE created_by={M}",
         f"DELETE FROM district_project_target WHERE created_by={M}",
         f"DELETE FROM club_growth_targets WHERE modified_by={M}",
+        f"DELETE FROM district_target_proposals WHERE fk_club_id={club} AND fk_year_id={year} AND proposed_by={dg}",
+        f"DELETE FROM district_membership_goal WHERE created_by={M}",
+        f"DELETE FROM district_foundation_goal WHERE created_by={M}",
         f"DELETE m FROM club_dues_members m JOIN club_dues d ON d.pk_club_dues_id=m.fk_club_dues_id WHERE d.created_by={M}",
         f"DELETE FROM club_dues WHERE created_by={M}",
         f"DELETE FROM district_ag WHERE created_by={M}",
@@ -227,7 +230,10 @@ try:
     district_clubs = one(f"SELECT COUNT(*) FROM club_master WHERE fk_district_id={district} AND isdeleted=0 AND IsActive=1")
     growth_sum = one(f"SELECT COALESCE(SUM(t.target_net_growth),0) FROM club_growth_targets t JOIN club_master c ON "
                      f"c.pk_club_id=t.fk_club_id WHERE c.fk_district_id={district} AND c.isdeleted=0 AND c.IsActive=1 AND t.fk_year_id={year}")
-    attendance_pct = min(100.0, round(100 * 3 / (2 * members), 1))
+    # only people who had joined by the meeting's day count for it (ClubYearFigures)
+    counted = one(f"SELECT COUNT(DISTINCT cm.fk_member_master_profile_id) FROM club_members cm WHERE cm.fk_club_id={club} AND {active_member} "
+                  f"AND (cm.JoinedDate IS NULL OR cm.JoinedDate <= '{day}')")
+    attendance_pct = min(100.0, round(100 * 3 / (2 * counted), 1))
     expect = {
         "members": (members, None), "growth": (joined - left, 5), "newMembers": (joined, 4), "dues": (2, 3),
         "attendance": (attendance_pct, None), "meetings": (2, None), "projects": (2 if has_projects else 0, None),
@@ -264,6 +270,42 @@ try:
     check("totals: dues roster of the district (2 of 4)", tot.get("dues", {}).get("actual") == 2 and tot.get("dues", {}).get("target") == 4, tot.get("dues"))
     check("totals: growth target is the sum of club targets", tot.get("growth", {}).get("target") == growth_sum, (tot.get("growth"), growth_sum))
     check("totals: members add up", tot.get("members", {}).get("actual") == sum(r["metrics"]["members"]["actual"] for r in b["clubs"]), tot.get("members"))
+
+    # ── Targets the club accepted, and the district's own goal pages ──────────────────────────────────────
+    club_metrics = lambda: call("GET", C, t["admin"])[1]["clubs"][0]["metrics"]
+    proposals = {}
+    for metric, value in [("meetings", 24), ("membership_growth", 9), ("dues_collection", 50), ("service_projects", 6), ("foundation_giving", 2500)]:
+        s, b = call("PUT", f"{D}/proposals", t["dg"], {"clubId": club, "metric": metric, "value": value})
+        proposals[metric] = (b or {}).get("id")
+        check(f"the district proposes {metric} {value}", s == 200, (s, b))
+    m = club_metrics()
+    check("a proposal the club has not answered changes no target", m["meetings"]["target"] is None and m["growth"]["target"] == 5, m)
+    s, b = call("POST", f"{C}/proposals/{proposals['service_projects']}/counter", t["admin"], {"value": 3})
+    check("the club counters the project target", s == 200, (s, b))
+    for metric in ("meetings", "membership_growth", "dues_collection", "foundation_giving"):
+        s, b = call("POST", f"{C}/proposals/{proposals[metric]}/accept", t["admin"])
+        check(f"the club accepts {metric}", s == 200, (s, b))
+    m = club_metrics()
+    check("the accepted target of 24 meetings shows as 24", m["meetings"]["target"] == 24, m["meetings"])
+    check("an accepted growth target comes before the club's own", m["growth"]["target"] == 9, m["growth"])
+    check("an accepted 50% of 3 on the dues roster is 2 members", m["dues"]["target"] == 2, m["dues"])
+    check("an accepted Foundation target comes before goal setting", m["foundation"]["target"] == 2500, m["foundation"])
+    check("a countered target is not agreed", m["projects"]["target"] is None, m["projects"])
+    if sql(f"SELECT (SELECT COUNT(*) FROM district_membership_goal WHERE fk_district_id={district} AND fk_year_id={year}) + "
+           f"(SELECT COUNT(*) FROM district_foundation_goal WHERE fk_district_id={district} AND fk_year_id={year})") == "0":
+        sql(f"INSERT INTO district_membership_goal (fk_district_id, fk_year_id, target_total, target_new_members, created_by) VALUES ({district},{year},900,70,{M}); "
+            f"INSERT INTO district_foundation_goal (fk_district_id, fk_year_id, target_annual_fund_usd, target_polio_fund_usd, created_by) VALUES ({district},{year},30000,5000,{M})")
+        tot = call("GET", D, t["dg"])[1]["totals"]
+        check("the district's membership goal shows on its total", tot["members"]["target"] == 900, tot["members"])
+        check("goal setting comes before the district goal pages", tot["newMembers"]["target"] == 50 and tot["foundation"]["target"] == 20000, tot)
+        sql(f"UPDATE goal_entries SET isdeleted=1 WHERE created_by={M} AND EntityType='District'")
+        tot = call("GET", D, t["dg"])[1]["totals"]
+        check("without goal setting the district goal pages show", tot["newMembers"]["target"] == 70 and tot["foundation"]["target"] == 35000, tot)
+        sql(f"UPDATE goal_entries SET isdeleted=0 WHERE created_by={M} AND EntityType='District'")
+        check("a club admin does not get the district's goals", call("GET", C, t["admin"])[1]["totals"]["members"]["target"] is None)
+    else:
+        print("SKIP district goal pages: this district already has goals for the year")
+    sql(f"DELETE FROM district_target_proposals WHERE fk_club_id={club} AND fk_year_id={year} AND proposed_by={dg}")
 
     s, b = call("GET", f"{D}?yearId={prev_year}", t["sa"]) if prev_year else (200, {"clubs": []})
     pm = {r["clubId"]: r for r in b.get("clubs", [])}.get(club, {"metrics": {}})["metrics"]

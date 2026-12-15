@@ -25,7 +25,10 @@ public class RotaryYearRolloverBackgroundService : BackgroundService
         {
             try
             {
-                await ReconcileAsync();
+                await JobRuns.RunAsync("Rotary year change", TimeSpan.FromHours(6), async () =>
+                {
+                    await ReconcileAsync();
+                });
             }
             catch (Exception ex)
             {

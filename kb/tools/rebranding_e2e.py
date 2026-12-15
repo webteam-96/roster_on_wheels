@@ -32,7 +32,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 600}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 600}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -107,7 +107,7 @@ def png_pixels(data):
 
 
 sa = int(sql("SELECT fk_member_master_profile_id FROM member_roles WHERE fk_role_id=3 AND IsActive=1 LIMIT 1"))
-plain = int(sql("SELECT pk_member_master_profile_id FROM member_master_profile WHERE pk_member_master_profile_id NOT IN "
+plain = int(sql("SELECT pk_member_master_profile_id FROM member_master_profile WHERE isdeleted=0 AND pk_member_master_profile_id NOT IN "
                 "(SELECT fk_member_master_profile_id FROM member_roles WHERE fk_role_id<>1 AND IsActive=1) LIMIT 1"))
 district = int(sql("SELECT pk_district_id FROM district_master ORDER BY pk_district_id LIMIT 1"))
 year_id, year_label = sql("SELECT pk_year_id, YearLabel FROM rotary_year_master WHERE IsCurrent=1 LIMIT 1").split("\t")

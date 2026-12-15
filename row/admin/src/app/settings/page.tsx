@@ -37,8 +37,8 @@ const settingsCards: SettingsCard[] = [
   },
   {
     title: "Districts",
-    // Owner 8 Dec: District Governor, District Websites and Cross-district access are tabs of this one item.
-    description: "Districts, governors, websites, themes, cross-district access, performance report, subscription and email credits",
+    // Owner 8 Dec: District Governor and District Websites are tabs of this one item.
+    description: "Districts, governors, websites, themes, performance report, subscription and email credits",
     icon: MapPin,
     href: "/districts",
   },
@@ -119,12 +119,6 @@ const settingsCards: SettingsCard[] = [
     icon: Wallet,
     href: "/settings/wallet",
   },
-  {
-    title: "Razorpay Route Accounts",
-    description: "Manage Razorpay Route linked accounts used for club-website payments",
-    icon: CreditCard,
-    href: "/settings/razorpay-route-accounts",
-  },
 
   // ─── Tier 4: Master data (rarely edited) ─────────────────────────────────────
   {
@@ -162,10 +156,6 @@ const settingsCards: SettingsCard[] = [
   },
 ];
 
-// Hidden cards (page still exists, just not listed).
-// Never on ROW: Razorpay Route is an India-only payout provider.
-const HIDDEN_HREFS = new Set<string>(["/settings/razorpay-route-accounts"]);
-
 export default function SettingsPage() {
   const { isSuperAdmin } = useAuth();
   const router = useRouter();
@@ -175,7 +165,6 @@ export default function SettingsPage() {
   const isPathOff = useIsPathOff();
   // Modules switched off for this instance are hidden as well.
   const hidden = new Set<string>([
-    ...HIDDEN_HREFS,
     // Email Credits (offline grants) also lives inside Wallet; list it on its own only while Wallet is off.
     ...(walletOn ? ["/settings/email-credits"] : ["/settings/wallet"]),
     ...settingsCards.map((c) => c.href).filter(isPathOff),

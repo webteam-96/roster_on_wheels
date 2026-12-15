@@ -6,6 +6,7 @@ import type { CheckoutStatus } from "@/types/payments";
 
 const TEXT: Record<CheckoutStatus, string> = {
   paid: "Payment received. Thank you.",
+  refunded: "This payment was refunded.",
   pending: "Your payment is still being confirmed. This page will update once it is.",
   failed: "The payment did not go through. You can try again.",
   cancelled: "The payment was cancelled. Nothing was charged.",

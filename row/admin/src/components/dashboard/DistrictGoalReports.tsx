@@ -16,7 +16,6 @@ import { useDownloadProgress, DownloadProgressContext } from "@/lib/downloadProg
 import { downloadDistrictGoalExcel, downloadClubGoalExcel, downloadAllClubsGoalExcel, getDistrictClubs } from "@/services/api";
 import { downloadRotaryClubReport, downloadRotaryAllClubsReport } from "@/services/goalFlowApi";
 import { downloadDistrictSetGoalsAllClubsReport, downloadClubSetGoalsReport } from "@/services/dishaApi";
-import { downloadDishaReport } from "@/lib/dishaReport";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { useFeatureOn } from "@/components/FeatureGate";
 
@@ -33,11 +32,9 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both",
   // Reports of the new goal flow (user 2026-11-19, live for everyone who opens this tab):
   //   Club section     RCC Goals (the club admin's RCC report) + District Set Goals - one club = tabular,
   //                    All clubs = clubs down the left, questions across. Sheets: YTD (Till Date) · Quarter · Month wise.
-  //   District section Disha Goals (the DG's Disha report). The old Goal Setting reports are hidden.
   const [rClubId, setRClubId] = useState<number | null>(null);   // RCC Goals: null = All clubs
   const [sClubId, setSClubId] = useState<number | null>(null);   // District Set Goals: null = All clubs
-  // ROW: Disha Goals (disha_goals) and RCC Goals (goal_setting_rotary) are flagged modules - no card while off.
-  const dishaOn = useFeatureOn("disha_goals");
+  // ROW: RCC Goals (goal_setting_rotary) is a flagged module - no card while off.
   const rccOn = useFeatureOn("goal_setting_rotary");
 
   useEffect(() => {
@@ -62,11 +59,6 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both",
     saveAs(blob, `Club_Goal_Setting_${name.replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
   }
 
-  // Disha Goals = the DG's Disha report (one district, with points).
-  async function dlDisha() {
-    if (!districtId || !yearId) return;
-    await downloadDishaReport({ yearId, yearLabel: null, districtId, dg: true });
-  }
   // RCC Goals = the club admin's RCC report; All = every club down the left, the RCC goals across.
   async function dlRcc() {
     if (!districtId) return;
@@ -125,20 +117,6 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both",
               </div>
             </div>
             {dlBtn("district", dlDistrict)}
-          </CardContent>
-        </Card>
-      )}
-      {mode !== "club" && districtId && dishaOn && (
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              {iconBox}
-              <div className="min-w-0">
-                <p className="font-medium">Disha Goals</p>
-                <p className="text-xs text-muted-foreground">Your district · YTD (Till Date) · Quarter · Month wise</p>
-              </div>
-            </div>
-            {dlBtn("disha", dlDisha)}
           </CardContent>
         </Card>
       )}

@@ -122,7 +122,7 @@ public class OcvGovService : IOcvGovService
             new { ClubId = clubId, YearId = yearId, CategoryId = categoryId });
     }
 
-    public async Task<OcvDocumentListItemDto> UploadDocumentAsync(int clubId, UploadOcvDocumentDto dto, IFormFile file, int uploadedBy, IWebHostEnvironment env)
+    public async Task<OcvDocumentListItemDto> UploadDocumentAsync(int clubId, UploadOcvDocumentDto dto, IFormFile file, int uploadedBy)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
@@ -149,7 +149,7 @@ public class OcvGovService : IOcvGovService
         }
 
         // Save file
-        var (filePath, fileName, originalFileName, fileSize) = await SaveFileAsync(clubId, file, env);
+        var (filePath, fileName, originalFileName, fileSize) = await SaveFileAsync(clubId, file);
 
         // Insert record
         var id = await connection.ExecuteScalarAsync<int>(
@@ -197,7 +197,7 @@ public class OcvGovService : IOcvGovService
         };
     }
 
-    public async Task<OcvDocumentListItemDto> UpdateDocumentAsync(int clubId, int documentId, UpdateOcvDocumentDto dto, IFormFile? file, int modifiedBy, IWebHostEnvironment env)
+    public async Task<OcvDocumentListItemDto> UpdateDocumentAsync(int clubId, int documentId, UpdateOcvDocumentDto dto, IFormFile? file, int modifiedBy)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
@@ -227,10 +227,10 @@ public class OcvGovService : IOcvGovService
         if (file != null)
         {
             // Delete old file from disk using reconstructed full URL
-            DeleteFileFromDisk((string)existing.FilePathFull, env);
+            DeleteFileFromDisk((string)existing.FilePathFull);
 
             // Save new file (returns filename only)
-            (filePath, fileName, originalFileName, fileSize) = await SaveFileAsync(clubId, file, env);
+            (filePath, fileName, originalFileName, fileSize) = await SaveFileAsync(clubId, file);
         }
 
         await connection.ExecuteAsync(
@@ -797,12 +797,8 @@ public class OcvGovService : IOcvGovService
 
     // ── File Helpers ────────────────────────────────────────────────────
 
-    private static async Task<(string filePath, string fileName, string originalFileName, long fileSize)> SaveFileAsync(int clubId, IFormFile file, IWebHostEnvironment env)
+    private static async Task<(string filePath, string fileName, string originalFileName, long fileSize)> SaveFileAsync(int clubId, IFormFile file)
     {
-        var groupFolder = $"Group{clubId}";
-        var uploadsPath = Path.Combine(env.WebRootPath, "Documents", "OCV", groupFolder);
-        Directory.CreateDirectory(uploadsPath);
-
         var originalName = file.FileName;
         // IIS/URL-safe filename: replace spaces/'+'/special chars with '_' (IIS 404s on '+' etc. in the path).
         var originalBaseName = System.Text.RegularExpressions.Regex.Replace(Path.GetFileNameWithoutExtension(file.FileName), @"[^A-Za-z0-9\-]+", "_").Trim('_');
@@ -811,20 +807,14 @@ public class OcvGovService : IOcvGovService
         var now = DateTime.UtcNow;
         var timestamp = now.ToString("ddMMyyyyhhmmsstt");
         var fileName = $"{originalBaseName}_{Guid.NewGuid().ToString("N")[..8]}{timestamp}{extension}";
-        var fullPath = Path.Combine(uploadsPath, fileName);
-
-        using var stream = new FileStream(fullPath, FileMode.Create);
-        await file.CopyToAsync(stream);
-
-        // Store filename only — full URL reconstructed via SQL CONCAT on read
-        return (fileName, fileName, originalName, file.Length);
+        // Private: served only through a signed link (older rows hold a bare file name under /Documents/OCV/Group{club}).
+        var storedPath = await PrivateFiles.SaveAsync(file, $"ocv/Group{clubId}", fileName);
+        return (storedPath, fileName, originalName, file.Length);
     }
 
-    private static void DeleteFileFromDisk(string relativePath, IWebHostEnvironment env)
+    private static void DeleteFileFromDisk(string relativePath)
     {
-        if (string.IsNullOrEmpty(relativePath)) return;
-        var fullPath = Path.Combine(env.WebRootPath, relativePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-        if (File.Exists(fullPath))
+        if (!string.IsNullOrEmpty(relativePath) && PrivateFiles.Resolve(relativePath) is { } fullPath)
             File.Delete(fullPath);
     }
 }

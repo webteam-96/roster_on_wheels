@@ -217,7 +217,7 @@ export default function PricingRemindersTab() {
           getClubWebsitePricingYears(),
           getDistricts(1, 9999, undefined, 1),
           getRazorpayRouteAccounts(true),
-          // Off on ROW (FeatureGate legacy_gateways).
+          // Off on ROW .
           Promise.resolve({ routeAccountId: null, routeAll: false }),
         ]);
         setYears(yr || []);

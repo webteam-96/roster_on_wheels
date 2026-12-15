@@ -8,7 +8,8 @@ production: it changes that member's password for a moment and puts the old hash
 import json, os, subprocess, sys, urllib.error, urllib.request
 
 API, PORT, DB = sys.argv[1].rstrip('/'), sys.argv[2], sys.argv[3]
-EMAIL, PASSWORD = os.environ['ROW_E2E_EMAIL'], os.environ['ROW_E2E_PASSWORD']
+# The web sign-in is for admins only, so the admin's address is used when the runner gives one.
+EMAIL, PASSWORD = os.environ.get('ROW_E2E_ADMIN_EMAIL') or os.environ['ROW_E2E_EMAIL'], os.environ['ROW_E2E_PASSWORD']
 MYSQL = r"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe"
 NEW = 'Row-E2e-New-77!'
 fails = 0

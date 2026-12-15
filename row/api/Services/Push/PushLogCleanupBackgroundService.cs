@@ -34,7 +34,7 @@ public class PushLogCleanupBackgroundService : BackgroundService
             try { await Task.Delay(delay, stoppingToken); }
             catch (TaskCanceledException) { return; }
 
-            await RunOnceAsync(stoppingToken);
+            await JobRuns.RunAsync("Old notification logs removed", TimeSpan.FromHours(24), () => RunOnceAsync(stoppingToken));
         }
     }
 

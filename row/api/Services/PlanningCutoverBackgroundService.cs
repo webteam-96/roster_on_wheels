@@ -26,23 +26,26 @@ public class PlanningCutoverBackgroundService : BackgroundService
         {
             try
             {
-                if (await FeatureGate.IsOnAsync(PlanningAccess.FeatureKey, _connectionString))
+                await JobRuns.RunAsync("Next year cut-over", TimeSpan.FromMinutes(15), async () =>
                 {
-                    using var scope = _scopes.CreateScope();
-                    var planning = scope.ServiceProvider.GetRequiredService<PlanningService>();
-                    foreach (var districtId in await planning.DueCutoversAsync())
+                    if (await FeatureGate.IsOnAsync(PlanningAccess.FeatureKey, _connectionString))
                     {
-                        try
+                        using var scope = _scopes.CreateScope();
+                        var planning = scope.ServiceProvider.GetRequiredService<PlanningService>();
+                        foreach (var districtId in await planning.DueCutoversAsync())
                         {
-                            await planning.CutOverAsync(districtId, 0, null);
-                            _logger.LogInformation("Scheduled cut-over done for district {DistrictId}", districtId);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError(ex, "Scheduled cut-over failed for district {DistrictId}", districtId);
+                            try
+                            {
+                                await planning.CutOverAsync(districtId, 0, null);
+                                _logger.LogInformation("Scheduled cut-over done for district {DistrictId}", districtId);
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogError(ex, "Scheduled cut-over failed for district {DistrictId}", districtId);
+                            }
                         }
                     }
-                }
+                });
             }
             catch (Exception ex)
             {

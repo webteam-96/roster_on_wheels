@@ -5,7 +5,7 @@ JWT secret from ROW_E2E_JWT_SECRET (the API must be started with the same JwtSet
 picked by query. Local copies only, never production. Creates one attendance record on the first club, deletes it
 through the API and then removes the soft-deleted row.
 """
-import base64, hashlib, hmac, json, os, subprocess, sys, time, urllib.error, urllib.request
+import base64, datetime, hashlib, hmac, json, os, subprocess, sys, time, urllib.error, urllib.request, zoneinfo
 
 API, PORT, DB = sys.argv[1].rstrip('/'), sys.argv[2], sys.argv[3]
 SECRET = os.environ['ROW_E2E_JWT_SECRET']
@@ -24,7 +24,7 @@ def b64(b):
 
 def sign(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 600}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 600}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -60,9 +60,11 @@ try:
     check("hybrid meeting with an https link is saved", s == 200 and mid, (s, b))
     s, d = call("GET", f"{base}/{mid}", token=token)
     check("mode and link are read back", d.get("meetingMode") == "hybrid" and d.get("meetingLink") == meeting["meetingLink"], d)
-    # wall-clock storage (a non-UTC server or time.emitOffset off): the typed time is kept as is
+    # the typed time is the club's own clock; it is stored in UTC and read back as that moment
+    zone = sql(f"SELECT d.Timezone FROM club_master c JOIN district_master d ON d.pk_district_id=c.fk_district_id WHERE c.pk_club_id={club}")
+    moment = datetime.datetime.fromisoformat(meeting["eventDateTime"]).replace(tzinfo=zoneinfo.ZoneInfo(zone)).astimezone(datetime.timezone.utc)
     stored = sql(f"SELECT DATE_FORMAT(EventDateTime, '%Y-%m-%dT%H:%i:%s') FROM club_attendance WHERE pk_attendance_id={int(mid)}")
-    check("a time without an offset is stored as the club's wall-clock", stored == meeting["eventDateTime"], stored)
+    check("a time without an offset is the club's wall-clock, stored in UTC", stored == moment.strftime("%Y-%m-%dT%H:%M:%S"), (stored, zone))
     s, lst = call("GET", f"{base}?yearId=0", token=token)
     row = next((i for i in lst.get("items", []) if i.get("id") == mid), {})
     check("the list carries the mode", row.get("meetingMode") == "hybrid", row)

@@ -26,6 +26,7 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Goals & Awards", to: `${B}/goal-setting-rotary`, label: "Rotary.org Goals", defaultOff: true },
   { section: "Goals & Awards", to: `${B}/district-set-goals`, label: "District Set Goals", moduleKey: "goal_setting", defaultOff: true },
   { section: "Goals & Awards", to: `${B}/escalation`, label: "Escalation Alerts", defaultOff: true },
+  { section: "Goals & Awards", to: `${B}/meeting-compliance`, label: "Meeting Compliance", defaultOff: true },
 
   { section: "Club Reporting", to: `${B}/egovernance`, label: "E-Governance", moduleKey: "reports" },
   // Report Builder also opens from a button on E-Governance > Reports.
@@ -115,7 +116,6 @@ export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/district-admin-dashboard/privacy":       "Privacy Requests",
   "/district-admin-dashboard/rcc": "RCC Goals",
   "/district-admin-dashboard/district-set-goals": "District Set Goals",
-  "/district-admin-dashboard/disha-goals": "Disha Goals", // page kept, link hidden (no Disha goals in ROW)
   "/district-admin-dashboard/goal-setting-rotary": "Rotary.org Goals",
   "/district-admin-dashboard/rcc/clubs": "RCC Goals · All Clubs",
   "/district-admin-dashboard/rcc/clubs/goals": "RCC Club Goals",

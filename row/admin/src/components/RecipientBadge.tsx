@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { getClubRecipientInfo, getDistrictRecipientInfo } from "@/services/api";
 
-// Recipient / credit estimate next to the email checkbox: how many email credits a send will use and how many
+// Recipient / credit estimate next to the email checkbox: how many emails a send will use and how many
 // are available. Email is the only outbound channel.
 type Props =
   | { scope: "club"; clubId: number; visible?: boolean; reminderCount?: number }
@@ -23,11 +23,11 @@ export default function RecipientBadge(props: Props) {
             : await getDistrictRecipientInfo(props.districtId);
           if (!cancelled) {
             setCount(info.emailRecipientCount);
-            setAvailable(info.emailRemaining);
+            setAvailable(info.emailAvailable);
           }
         }
       } catch {
-        // the estimate is advisory; the send itself checks credits
+        // the estimate is advisory; the send itself checks the balance
       }
     })();
     return () => { cancelled = true; };
@@ -44,15 +44,15 @@ export default function RecipientBadge(props: Props) {
 
   return (
     <span className="ml-2 text-xs text-gray-600">
-      (Will use <strong>{totalNeeded}</strong> email credit{totalNeeded === 1 ? "" : "s"}
+      (Will use <strong>{totalNeeded}</strong> email{totalNeeded === 1 ? "" : "s"}
       {", "}{count} member{count === 1 ? "" : "s"} × {sends} send{sends === 1 ? "" : "s"}
       {available != null && (
         <>
           {" · "}
-          <span className={insufficient ? "text-red-600 font-semibold" : ""}>{available} available</span>
+          <span className={insufficient ? "text-red-600 font-semibold" : ""}>{available} left</span>
         </>
       )}
-      {insufficient && <span className="text-red-600 font-semibold">: insufficient!</span>})
+      {insufficient && <span className="text-red-600 font-semibold">: not enough</span>})
     </span>
   );
 }

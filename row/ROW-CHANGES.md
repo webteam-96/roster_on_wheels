@@ -655,7 +655,7 @@ Rules: `website/design.md` 8.7. Presentation only: no API, data or permission ch
     edit a termination).
   - Admin site home: the RIZones "Sri Lanka Rotary Institute 2026" card is removed (its images 404'd on every older
     page).
-- **Open, owner decides:** with the Communication module on, a mass email is limited by the monthly allowance
+- **Closed 2026-12-15 (one email balance, see the last section).** Was: with the Communication module on, a mass email is limited by the monthly allowance
   (edition per-member allowance) and email credits are not used (`ClubMassEmailService`, N5); credits added in
   Settings show in the header but do not raise the allowance.
 
@@ -2000,3 +2000,62 @@ Full log: docs/plans/2026-12-14-rizones-zero-errors.md; coverage: docs/rizones-c
   Read-only DB user script ported: database/maintenance/assistant_readonly_user.sql (run before ever switching it on).
 - App: Clubs / Districts lists called the API without /api (RIZones' base URL includes it) and never loaded; fixed.
   Rotary Years screen is a list + "Add next year" as in the admin; club monthly report project paths carry the year.
+
+## 2026-12-15: Block in chat; Super Admin > Menus also controls the app
+
+- Chat: a member can block another member of one of their chats (press and hold a message > Block this member; Chat >
+  Blocked members to unblock). Their messages disappear at once everywhere, neither can write in their direct chat,
+  groups go on for everyone else, and the message goes to the club / district admins as a report. Table `chat_blocks`
+  (the API makes it on first use; `database/maintenance/2026-12-15-chat-blocks.sql` + `-down.sql`). Reason: App Review 1.2.
+- Owner 15 Dec: the features hidden on 9 Dec stay hidden; Super Admin > Menus turns them on. Until now that switch
+  reached only the web menus. The app now follows the same switches: club tiles, district quick links and the member's
+  own drawer items (`mobile/lib/core/features/menu_switches.dart`; a test compares it with the admin's nav files).
+  RIZones' own app screens and Chat itself are not affected.
+- District > Meeting Compliance had a page but no menu entry, so nothing could turn it on: it is now a hidden entry like
+  the others (47 in all).
+- The Menus page says when an entry is switched on but still held back by Features, Modules or the site.
+
+### 2026-12-15, later: email balance, phones, Events
+- **One email balance.** Every email sender uses the monthly allowance first, then bought credits
+  (`Services/EmailMeter.cs`). Emails the provider refused are given back. Before, refusals were swallowed for
+  announcements, events, newsletters and projects, so they were charged and counted as sent.
+- **Unsubscribed and bounced addresses** are skipped, and not charged, for announcements, events, newsletters and
+  projects, as mass email already did. The count shown before sending follows the same rule.
+- **Phone notifications** go to every signed-in phone of a member, follow their switches, and stop after sign-out
+  (`Services/Push/PushTokens.cs`; `database/maintenance/2026-12-15-phone-tokens.sql` + `-down.sql`, not run yet).
+- **Events** caught up to 81b24581, with go-live approval: `docs/plans/2026-12-15-events-catchup.md`.
+
+### 2026-12-15, evening: build items 5 to 15
+
+- **Governor-visit files** open only for signed-in people who may see that visit (`Services/PrivateFiles.cs`). The app and
+  web send the sign-in with the download.
+- **Signing out** ends that sign-in on the server, not only on the device (`Services/SignedOutSessions.cs`, table
+  `signed_out_sessions`). Also fixed: the app's daily sign-in renewal.
+- **Events** made in the Events system show on the club and district websites next to ROW's own events.
+- **Targets** count from the district's goals and the targets the club accepted, so the Targets page and Goals agree.
+- **Member import** (Super Admin): upload a list, see every row as new, duplicate or not valid, then import.
+- **Monthly report:** a meeting recorded in Attendance is offered on the report of its month and added with one click. It is
+  not added by itself: the officer decides what the district sees (this closes the open question of 11 Dec).
+- **Collecting offline:** the public pay and donation pages say so and show no Pay button (`GET api/public/collects-online`).
+- **Club accounts:** donations and event payments paid online post to the club's accounts as dues do, from 15 Dec 2026 on.
+  Older ones are not posted: clubs may have entered them by hand.
+- **Compare with Rotary.org** (club members page): each member's name, email, mobile, birthday, gender and joining date on
+  both sides; an admin takes over one field at a time, in the audit log. The joining date is shown only. A club can fetch
+  a new list once a day.
+- **Background jobs** (Settings > System): every job's last run, result and last failure. Jobs go through `JobRuns.RunAsync`;
+  an error a job only logs counts as a failed run. A new job must use it too.
+- **Removed:** Cashfree and Razorpay code, Disha Goals and the component preview page. Kept on purpose: the database
+  tables and column names (live rows use them, also for Stripe payments), `DishaRccGoals.cs` and `DishaGoalLinks.cs` (RCC and
+  District Set Goals use them), and the hidden split step inside the dues and event payment forms.
+- Website orders are now recorded as paid "Online"; the payment email no longer names Razorpay.
+- Monthly report: a member with no joining date counts as already a member. They were missing from the count.
+- Next-year planning dates are checked against the year the district is planning. The cut-over text says the officers must be entered at
+  My Rotary: ROW does not send them.
+- Each of the three new tables / columns has a script with an undo in `database/maintenance/2026-12-15-*.sql`. None has run on live.
+
+### 2026-12-15: the feature guard
+
+`python -I kb/tools/smoke_all.py` runs one check per feature against a throwaway local copy. `kb/tools/feature_checks.json` lists
+every feature (the 54 from ClubRunner and DACdb and ROW's own modules from RIZones) and the checks that cover it.
+**Run it after every change; a new feature needs a line there.** Reason: the owner asked how the features are kept from
+breaking; a list nobody runs does not do that.

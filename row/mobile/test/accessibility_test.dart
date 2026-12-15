@@ -49,6 +49,12 @@ class _Chat implements ChatApi {
   @override
   Future<void> report(int messageId, String reason) async {}
   @override
+  Future<List<Map<String, dynamic>>> blocks() async => const [];
+  @override
+  Future<void> block(int memberId, {int? messageId}) async {}
+  @override
+  Future<void> unblock(int memberId) async {}
+  @override
   Future<int?> openDirect(int clubId, int memberId) async => null;
   @override
   Future<int?> createGroup(int clubId, String title, List<int> memberIds) async => null;

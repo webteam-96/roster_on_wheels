@@ -10,7 +10,7 @@ import base64, hashlib, hmac, json, os, subprocess, sys, time, urllib.error, url
 API, PORT, DB = sys.argv[1].rstrip('/'), sys.argv[2], sys.argv[3]
 SECRET = os.environ['ROW_E2E_JWT_SECRET']
 MYSQL = r"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe"
-WWWROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "row", "api", "wwwroot")
+WWWROOT = os.environ.get('ROW_E2E_WWWROOT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "row", "api", "wwwroot")
 fails = 0
 
 
@@ -32,7 +32,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 900}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 900}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 

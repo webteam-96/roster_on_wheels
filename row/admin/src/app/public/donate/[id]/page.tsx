@@ -10,6 +10,7 @@ import { moneyText } from "@/lib/money";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
+import { OfflineOnlyNotice, useOfflineOnly } from "@/components/payments/OfflineOnly";
 import { Download, Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,6 +31,7 @@ export default function PublicDonatePage() {
 
 function DonatePage() {
   const id = Number(useParams().id);
+  const offlineOnly = useOfflineOnly("donation", id);
   const search = useSearchParams();
   const orderId = search.get("order");
   const checkout = search.get("checkout");
@@ -132,6 +134,8 @@ function DonatePage() {
 
           {!c.isOpen ? (
             <Card><CardContent className="p-6 text-sm">This campaign is not taking donations now.</CardContent></Card>
+          ) : offlineOnly && offlineOnly !== "loading" ? (
+            <OfflineOnlyNotice message={offlineOnly} />
           ) : (
             <Card>
               <CardContent className="p-6">
@@ -179,7 +183,7 @@ function DonatePage() {
                     <input id="dn-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
                   </div>
                   {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-                  <Button type="submit" disabled={busy || !chosen} className="gap-1.5">
+                  <Button type="submit" disabled={busy || !chosen || offlineOnly === "loading"} className="gap-1.5">
                     {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                     {chosen ? `Donate ${fmt.money(chosen, c.currency)}` : "Donate"}
                   </Button>

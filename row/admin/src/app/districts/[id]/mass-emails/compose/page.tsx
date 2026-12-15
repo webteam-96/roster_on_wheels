@@ -45,7 +45,7 @@ function DistrictComposeContent() {
   const [replyEmail, setReplyEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
-  const commsOn = useFeatureLoadedOn("communication"); // N5: allowance instead of credits, language versions
+  const commsOn = useFeatureLoadedOn("communication"); // N5: language versions
   const subGroupsOn = useFeatureLoadedOn("sub_groups"); // switched off: no Subgroup recipients, no sub-group calls
   const [templateKey, setTemplateKey] = useState("");
 

@@ -331,13 +331,13 @@ public class TargetAlertsBackgroundService : BackgroundService
                 // Each pass on its own: a failing one retries next hour and never stops the other.
                 try
                 {
-                    if (escalated != today) await scope.ServiceProvider.GetRequiredService<EscalationService>().RunAsync(null, ct);
+                    if (escalated != today) await JobRuns.RunAsync("Missed target alerts", TimeSpan.FromHours(24), () => scope.ServiceProvider.GetRequiredService<EscalationService>().RunAsync(null, ct));
                     escalated = today;
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested) { _log.LogError(ex, "Escalation pass failed; retrying next hour"); }
                 try
                 {
-                    if (celebrated != today) await scope.ServiceProvider.GetRequiredService<CelebrationService>().RunAsync(null, ct);
+                    if (celebrated != today) await JobRuns.RunAsync("Birthday and anniversary greetings", TimeSpan.FromHours(24), () => scope.ServiceProvider.GetRequiredService<CelebrationService>().RunAsync(null, ct));
                     celebrated = today;
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested) { _log.LogError(ex, "Celebration pass failed; retrying next hour"); }

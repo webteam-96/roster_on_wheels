@@ -11,8 +11,6 @@ class RouteNames {
   // Member's own items (N3, N4): the paths match the admin's so the volunteers switch hides them
   static const String volunteers = '/volunteers';
   static const String myDuties = '/volunteers/duties';
-  // Time-limited access to other districts (cross-district grants)
-  static const String myDistrictAccess = '/my-district-access';
   static const String youth = '/youth';
   // Matches the admin's path so the service_hours switch hides it
   static const String serviceHours = '/service-hours';
@@ -163,7 +161,6 @@ class RouteNames {
   static const String areaOfFocus = '/settings/area-of-focus';
   static const String themes = '/settings/themes';
   static const String eventMasters = '/settings/event-masters';
-  static const String cashfreeKyc = '/settings/cashfree-kyc';
   static const String creditManagement = '/settings/credit-management';
   static const String websiteDataModules = '/settings/website-data-modules';
 

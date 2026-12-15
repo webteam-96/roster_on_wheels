@@ -190,8 +190,11 @@ public class PrivacyRetentionBackgroundService : BackgroundService
             {
                 try
                 {
-                    var done = await _svc.ApplyRetentionAsync();
-                    _log.LogInformation(done.Count > 0 ? "retention applied: {Done}" : "retention: nothing to remove{Done}", string.Join("; ", done));
+                    await JobRuns.RunAsync("Old personal data removed", TimeSpan.FromHours(24), async () =>
+                    {
+                        var done = await _svc.ApplyRetentionAsync();
+                        _log.LogInformation(done.Count > 0 ? "retention applied: {Done}" : "retention: nothing to remove{Done}", string.Join("; ", done));
+                    });
                 }
                 catch (Exception ex) { _log.LogError(ex, "retention failed"); }
             }

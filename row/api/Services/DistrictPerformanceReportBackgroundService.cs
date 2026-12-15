@@ -40,8 +40,11 @@ public class DistrictPerformanceReportBackgroundService : BackgroundService
         {
             try
             {
-                using var scope = _scopeFactory.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<IDistrictPerformanceReportService>().RunScheduledAsync(DateTime.UtcNow, afterStart, stoppingToken);
+                await JobRuns.RunAsync("District performance reports", TimeSpan.FromHours(1), async () =>
+                {
+                    using var scope = _scopeFactory.CreateScope();
+                    await scope.ServiceProvider.GetRequiredService<IDistrictPerformanceReportService>().RunScheduledAsync(DateTime.UtcNow, afterStart, stoppingToken);
+                });
             }
             catch (Exception ex) { _logger.LogError(ex, "District performance report run failed."); }
             afterStart = false;

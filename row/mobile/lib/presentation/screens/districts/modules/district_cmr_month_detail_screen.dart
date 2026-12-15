@@ -86,11 +86,12 @@ class _MonthDetail {
 }
 
 class _CreditBalance {
-  final int emailRemaining;
-  const _CreditBalance({required this.emailRemaining});
+  /// This month's allowance plus bought credits; null = no limit.
+  final int? emailsLeft;
+  const _CreditBalance({required this.emailsLeft});
 
   factory _CreditBalance.fromJson(Map<String, dynamic> j) => _CreditBalance(
-        emailRemaining: j['emailRemaining'] as int? ?? 0,
+        emailsLeft: j['emailAvailable'] as int?,
       );
 }
 
@@ -249,9 +250,9 @@ class _DistrictCmrMonthDetailScreenState
     if (detail == null || detail.notSubmitted.isEmpty) return;
 
     final emailCount = _countEmails(detail.notSubmitted);
-    final emailBalance = _balance?.emailRemaining ?? 0;
+    final emailsLeft = _balance == null ? 0 : _balance!.emailsLeft;
 
-    bool sendEmail = emailBalance > 0;
+    bool sendEmail = emailsLeft != 0;
     bool sending = false;
 
     await showRowDialog<void>(
@@ -260,7 +261,7 @@ class _DistrictCmrMonthDetailScreenState
       builder: (dialogCtx) {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
-            final insufficient = emailBalance < emailCount;
+            final insufficient = emailsLeft != null && emailsLeft < emailCount;
             final canSend = sendEmail && !sending;
             return AlertDialog(
               title: Text('Send Reminder', style: AppTextStyles.h4),
@@ -279,18 +280,20 @@ class _DistrictCmrMonthDetailScreenState
                       dense: true,
                       controlAffinity: ListTileControlAffinity.leading,
                       value: sendEmail,
-                      onChanged: emailBalance <= 0
+                      onChanged: emailsLeft == 0
                           ? null
                           : (v) => setLocal(() => sendEmail = v ?? false),
                       title: Text(
-                        'Email ($emailCount): $emailBalance credits remaining',
+                        emailsLeft == null
+                            ? 'Email ($emailCount)'
+                            : 'Email ($emailCount): $emailsLeft left',
                         style: AppTextStyles.body,
                       ),
                     ),
                     if (insufficient) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Insufficient credits for some messages',
+                        'Not enough emails left for every message',
                         style: AppTextStyles.caption.copyWith(
                           color: _orange,
                           fontWeight: FontWeight.w600,
@@ -319,6 +322,7 @@ class _DistrictCmrMonthDetailScreenState
                               '/api/districts/${widget.districtId}/club-monthly-report/send-reminder/${widget.yearId}/${widget.month}',
                               body: {
                                 'sendEmail': sendEmail,
+                                'clubIds': [for (final c in detail.notSubmitted) c.clubId],
                               },
                               fromJson: (j) => j as Map<String, dynamic>,
                             );

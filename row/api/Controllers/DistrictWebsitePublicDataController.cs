@@ -378,13 +378,15 @@ public class DistrictWebsitePublicDataController : ControllerBase
         public string? Venue { get; set; }
         public string Source { get; set; } = "";
         public string? ClubName { get; set; }
+        public string? RegistrationLink { get; set; }
     }
 
     // Calendar month: district events plus upcoming events published by the district's clubs (one query each,
     // not one per club).
     [HttpGet("{districtId:int}/events")]
     public async Task<ActionResult> GetEvents(int districtId, [FromQuery] int year, [FromQuery] int month,
-        [FromServices] RotaryApi.Services.IYearTableResolver yearTables)
+        [FromServices] RotaryApi.Services.IYearTableResolver yearTables,
+        [FromServices] RotaryApi.Services.Events.EventsCalendarService registered)
     {
         if (month < 1 || month > 12 || year < 2000 || year > 2100) return BadRequest(new { message = "Invalid month." });
         using var conn = CreateConn();
@@ -403,13 +405,25 @@ public class DistrictWebsitePublicDataController : ControllerBase
                 new { D = districtId, From = from, To = to }));
         events.AddRange(await conn.QueryAsync<CalendarEventDto>(@"
             SELECT e.pk_upcoming_event_id AS Id, e.Title AS Title, e.EventDate AS Date, e.EventVenue AS Venue,
-                   'club' AS Source, c.ClubName AS ClubName
+                   'club' AS Source, c.ClubName AS ClubName, e.RegistrationLink AS RegistrationLink
             FROM upcoming_events e
             JOIN club_master c ON c.pk_club_id = e.fk_club_id
             WHERE c.fk_district_id = @D AND c.isdeleted = 0 AND c.IsActive = 1
               AND e.isdeleted = 0 AND e.IsActive = 1 AND e.PublishDate <= NOW()
               AND e.EventDate >= @From AND e.EventDate < @To",
             new { D = districtId, From = from, To = to }));
+        // Public events from Events and QR of the district and its clubs. None when it is off, not linked or down.
+        var links = events.Select(e => e.RegistrationLink).ToList();
+        foreach (var (clubName, i) in await registered.ForDistrictSiteAsync(districtId, from, to.AddDays(-1), HttpContext.RequestAborted))
+        {
+            var day = DateTime.Parse((i.StartsOn ?? i.EndsOn)!, System.Globalization.CultureInfo.InvariantCulture);
+            if (i.LinkedFrom(links) || day < from) continue;   // an event over two months is listed in the month it starts
+            events.Add(new CalendarEventDto
+            {
+                Id = i.SiteId(), Title = i.Title, Date = day, Venue = i.Venue,
+                Source = clubName == null ? "district" : "club", ClubName = clubName, RegistrationLink = i.Url,
+            });
+        }
         return Ok(events.OrderBy(e => e.Date));
     }
 

@@ -26,6 +26,16 @@ class ChatApi {
   Future<void> report(int messageId, String reason) =>
       _api.post<dynamic>('/api/chat/messages/$messageId/report', body: {'reason': reason});
 
+  /// The members this member blocked: {memberId, name, blockedAt}.
+  Future<List<Map<String, dynamic>>> blocks() async =>
+      _list(await _api.get<List<dynamic>>('/api/chat/blocks', fromJson: (j) => j as List<dynamic>));
+
+  /// Hides everything this member writes. [messageId] is the message that led to it; the club admins get it too.
+  Future<void> block(int memberId, {int? messageId}) =>
+      _api.post<dynamic>('/api/chat/blocks', body: {'memberId': memberId, if (messageId != null) 'messageId': messageId});
+
+  Future<void> unblock(int memberId) => _api.delete<dynamic>('/api/chat/blocks/$memberId');
+
   /// Opens (or reopens) the direct chat with one member of a club; returns the conversation id.
   Future<int?> openDirect(int clubId, int memberId) async {
     final res = await _api.post<Map<String, dynamic>>('/api/chat/conversations',

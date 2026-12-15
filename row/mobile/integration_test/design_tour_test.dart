@@ -33,7 +33,7 @@ final _routes = <String>[
   '/admin/login-logs', '/club-website-manage', '/unified/$_district',
   // Modules added 2026-11-19/20 (competitor gaps).
   '/anniversaries', '/app-lock', '/business-directory', '/donations', '/friends-of-the-club', '/help', '/job-board',
-  '/me/committees', '/member-map', '/my-district-access', '/my-dues', '/prospect-tasks', '/service-hours',
+  '/me/committees', '/member-map', '/my-dues', '/prospect-tasks', '/service-hours',
   '/share-website', '/surveys', '/volunteers/mine', '/youth',
   for (final m in [
     'dashboard', 'overview', 'edit', 'goal-setting', 'announcements', 'attendance', 'board-of-directors',

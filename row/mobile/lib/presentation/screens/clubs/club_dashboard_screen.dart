@@ -54,7 +54,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
   List<DashboardModuleGroup> _groups = [];
   bool _loading = true;
   String? _error;
-  int? _emailRemaining;
+  int? _emailsLeft;
   // Payments-tile status badges (admin only): Website Active/Expired/Not-set-up
   // and Membership Dues Active/Not-set-up. email use the credit counts
   // above. Null until fetched (or non-admin → never shown).
@@ -146,9 +146,9 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
     if (!context.read<AuthProvider>().isClubAdminOf(widget.clubId)) return null;
     switch (_normKey(moduleKey)) {
       case 'email':
-        return _emailRemaining == null
+        return _emailsLeft == null
             ? null
-            : ModuleBadge.credits(_emailRemaining!);
+            : ModuleBadge.credits(_emailsLeft!);
       case 'website':
         return _websiteBadge;
       case 'membershipdues':
@@ -186,7 +186,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
       final data = res.data;
       if (data != null && mounted) {
         setState(() {
-          _emailRemaining = data['emailRemaining'] as int?;
+          _emailsLeft = data['emailAvailable'] as int?;
         });
       }
     } catch (_) {

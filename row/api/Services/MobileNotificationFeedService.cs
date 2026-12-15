@@ -14,7 +14,7 @@ namespace RotaryApi.Services;
 ///   1. PushLogCleanupBackgroundService DELETEs every push-log row older than 5 days, so the
 ///      bell would only ever have 5 days of history.
 ///   2. PushDispatcher.ResolveClubDistrictTokensAsync only ever creates log rows for members
-///      with a usable member_master_profile.LastDeviceToken — a small minority of the roster.
+///      with a signed-in phone (PushTokens) — a small minority of the roster.
 ///      Members without a live token would see a permanently EMPTY bell.
 /// So the feed is recomputed from the source tables on read, scoped to the member. Everything a
 /// member could have been notified about is present, whether or not the push reached their device.

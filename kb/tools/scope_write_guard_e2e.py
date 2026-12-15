@@ -24,7 +24,7 @@ def b64(b):
 
 def sign(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 600}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 600}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -49,7 +49,9 @@ def check(name, ok, detail=""):
 
 
 admin_id, club = [int(x) for x in sql("SELECT fk_member_master_profile_id, fk_club_id FROM member_roles WHERE fk_role_id=2 AND IsActive=1 "
-                                       "AND isdeleted=0 AND fk_club_id>0 ORDER BY 1 LIMIT 1").split()]
+                                       "AND isdeleted=0 AND fk_club_id>0 AND EXISTS (SELECT 1 FROM member_admin_years g WHERE g.fk_member_master_profile_id="
+                                       "member_roles.fk_member_master_profile_id AND g.fk_club_id=member_roles.fk_club_id AND g.AllYears=1 AND g.IsActive=1 AND g.isdeleted=0) "
+                                       "ORDER BY 1 LIMIT 1").split()]
 district = int(sql(f"SELECT fk_district_id FROM club_master WHERE pk_club_id={club}"))
 other = int(sql(f"SELECT pk_club_id FROM club_master WHERE isdeleted=0 AND pk_club_id NOT IN (SELECT fk_club_id FROM member_roles "
                 f"WHERE fk_member_master_profile_id={admin_id} AND IsActive=1 AND isdeleted=0 AND fk_club_id IS NOT NULL) "

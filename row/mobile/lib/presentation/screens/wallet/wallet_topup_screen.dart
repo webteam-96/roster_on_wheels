@@ -10,7 +10,7 @@ import '../../../core/utils/snackbar_utils.dart';
 import '../../../data/models/wallet_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/common/custom_app_bar.dart';
-import '../../widgets/common/razorpay_checkout.dart';
+import '../../widgets/common/hosted_checkout.dart';
 import 'package:rotary_flutter_app/core/utils/money_format.dart';
 import 'package:rotary_flutter_app/core/utils/currency_symbol.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
@@ -24,14 +24,13 @@ TextStyle _jk(double size, FontWeight weight, [Color? color]) =>
         fontSize: size, fontWeight: weight, color: color);
 
 /// The "Wallet & Credits" surface — current email balance plus an
-/// add-balance form (buy credits via Razorpay in an in-app WebView, see
-/// [openRazorpayCheckout]). Used as an embedded tab on the club/district
+/// add-balance form (buy credits on the hosted payment page, [openHostedCheckout]). Used as an embedded tab on the club/district
 /// dashboards ([embedded] = true) and as a pushed screen otherwise.
 class WalletTopupScreen extends StatefulWidget {
   final String scope; // 'club' | 'district'
   final int clubId;
   final int districtId;
-  final String? clubName; // shown on the Razorpay sheet
+  final String? clubName;
   final String? initialCreditType; // WalletCreditType.email (the only type)
   final bool embedded; // true = render as a tab body (no Scaffold/app bar)
   // Single-credit mode: titles read "Email Credits" instead of "Wallet". Used by
@@ -184,20 +183,10 @@ class _WalletTopupScreenState extends State<WalletTopupScreen> {
       );
       if (!mounted) return;
 
-      final result = order.checkoutUrl != null
-          ? await openHostedCheckout(
-              redirectUrl: order.checkoutUrl!,
-              token: order.checkoutToken ?? '',
-              orderId: order.razorpayOrderId,
-            )
-          : await openRazorpayCheckout(
-        keyId: order.keyId,
+      final result = await openHostedCheckout(
+        redirectUrl: order.checkoutUrl,
+        token: order.checkoutToken ?? '',
         orderId: order.razorpayOrderId,
-        amountPaise: order.amountPaise,
-        name: (widget.clubName ?? '').trim().isNotEmpty
-            ? widget.clubName!.trim()
-            : 'Rotary Credits',
-        description: '${order.creditCount} $_creditType credits',
       );
       if (!mounted) return;
 

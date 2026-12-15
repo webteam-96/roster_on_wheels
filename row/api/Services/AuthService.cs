@@ -517,7 +517,8 @@ public class AuthService : IAuthService
             new("name", name),
             new("email", email),
             new("roles", string.Join(",", roles)),
-            TokenFreshness.IssuedNow()
+            TokenFreshness.IssuedNow(),
+            SignedOutSessions.NewSession()
         };
         if (mustChangePassword) claims.Add(new Claim(TemporaryPasswordGuard.Claim, "1"));
 

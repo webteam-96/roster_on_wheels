@@ -56,12 +56,20 @@ public class OcvGovController : ControllerBase
 
     // ── Documents ───────────────────────────────────────────────────────
 
+    // The files are private: each answer carries a short-lived signed link instead of the stored path.
+    private static List<OcvDocumentListItemDto> Signed(IEnumerable<OcvDocumentListItemDto> docs)
+    {
+        var list = docs.ToList();
+        foreach (var d in list) d.FilePath = PrivateFiles.Sign(d.FilePath)!;
+        return list;
+    }
+
     [HttpGet("documents/{categoryId}")]
     public async Task<ActionResult> GetDocuments(int clubId, int categoryId, [FromQuery] int yearId)
     {
         if (!await RotaryApi.Services.KillSwitchHelper.IsClubDrillReachableAsync(_connectionString, clubId)) return StatusCode(403, new { message = "This club, its district, or its zone is inactive. Reactivate it first to access this data." });
         var documents = await _service.GetDocumentsAsync(clubId, yearId, categoryId);
-        return Ok(documents);
+        return Ok(Signed(documents));
     }
 
     [HttpPost("documents")]
@@ -84,12 +92,12 @@ public class OcvGovController : ControllerBase
             return BadRequest(new { message = "Invalid file type. Allowed: PDF, DOC, DOCX, XLS, XLSX, JPG, JPEG, PNG, GIF" });
 
         if (file.Length > 20 * 1024 * 1024)
-            return BadRequest(new { message = "File size must be less than 10MB." });
+            return BadRequest(new { message = "File size must be less than 20MB." });
 
         try
         {
-            var result = await _service.UploadDocumentAsync(clubId, dto, file, GetUserId(), _env);
-            return Ok(result);
+            var result = await _service.UploadDocumentAsync(clubId, dto, file, GetUserId());
+            return Ok(Signed(new[] { result })[0]);
         }
         catch (InvalidOperationException ex)
         {
@@ -119,11 +127,13 @@ public class OcvGovController : ControllerBase
             var extension = System.IO.Path.GetExtension(file.FileName).ToLowerInvariant();
             if (!allowedExtensions.Contains(extension))
                 return BadRequest(new { message = "Invalid file type. Allowed: PDF, DOC, DOCX, XLS, XLSX, JPG, JPEG, PNG, GIF" });
+            if (file.Length > 20 * 1024 * 1024)
+                return BadRequest(new { message = "File size must be less than 20MB." });
         }
         try
         {
-            var result = await _service.UpdateDocumentAsync(clubId, documentId, dto, file, GetUserId(), _env);
-            return Ok(result);
+            var result = await _service.UpdateDocumentAsync(clubId, documentId, dto, file, GetUserId());
+            return Ok(Signed(new[] { result })[0]);
         }
         catch (KeyNotFoundException ex)
         {
@@ -176,7 +186,9 @@ public class OcvGovController : ControllerBase
     {
         if (!await RotaryApi.Services.KillSwitchHelper.IsClubDrillReachableAsync(_connectionString, clubId)) return StatusCode(403, new { message = "This club, its district, or its zone is inactive. Reactivate it first to access this data." });
         var report = await _service.GetOcvReportAsync(clubId, yearId, status);
-        return Ok(report);
+        var items = report.ToList();
+        foreach (var i in items) i.FilePath = PrivateFiles.Sign(i.FilePath);
+        return Ok(items);
     }
 
     // Word (.docx) companion to the Excel checklist: uploaded documents grouped by category with
@@ -230,7 +242,7 @@ public class OcvGovController : ControllerBase
                 : $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
 
             // New design (user 2026-11-13); the old BuildReport is kept for reference.
-            var bytes = OcvReportWordBuilder.BuildReportV2(data, reportItems, mediaBase);
+            var bytes = OcvReportWordBuilder.BuildReportV2(data, reportItems, mediaBase, PrivateFiles.OcvReportPage(_frontendUrl, clubId, yearId));
             var fileName = $"OCV_Report_{data.ClubName}_{data.YearLabel}.docx"
                 .Replace(" ", "_").Replace("/", "-");
             return File(bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", fileName);
@@ -257,13 +269,11 @@ public class OcvGovController : ControllerBase
             header.GoalScorecard = await ScorecardOrNullAsync(clubId, yearId);
             var items = await _service.GetOcvReportAsync(clubId, yearId, "all");
 
-            // API base for the controller download route (documents/{id}/download).
-            var apiBase = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
-            // Media host for newsletter attachments (falls back to the API base when unset).
-            var mediaBase = !string.IsNullOrWhiteSpace(_mediaRedirectBase) ? _mediaRedirectBase! : apiBase;
+            // Media host for newsletter attachments (falls back to this API when unset).
+            var mediaBase = !string.IsNullOrWhiteSpace(_mediaRedirectBase) ? _mediaRedirectBase! : $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
             var frontendBase = _frontendUrl ?? "";
 
-            var bytes = OcvReportExcelBuilder.Build(header, items, clubId, yearId, apiBase, mediaBase, frontendBase);
+            var bytes = OcvReportExcelBuilder.Build(header, items, clubId, yearId, mediaBase, frontendBase);
             var fileName = $"OCV_Report_{header.ClubName}_{DateTime.UtcNow:yyyy-MM-dd_HH-mm-ss}.xlsx"
                 .Replace(" ", "_").Replace("/", "-");
             return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);

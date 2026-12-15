@@ -29,7 +29,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 600}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 600}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -78,6 +78,9 @@ def add(table, key, cols, vals):
 def add_role(member, district_id, club_id):
     roles.append(sql(f"INSERT INTO member_roles (fk_member_master_profile_id, fk_role_id, fk_district_id, fk_club_id, "
                      f"IsActive) VALUES ({member}, 2, {district_id}, {club_id}, 1); SELECT LAST_INSERT_ID()"))
+    add("member_admin_years", "pk_member_admin_year_id", "fk_member_master_profile_id, fk_club_id, fk_district_id, fk_year_id, "
+        "AllYears, GrantedDate, IsActive, isdeleted, created_date",
+        f"{member}, {club_id}, {0 if district_id == 'NULL' else district_id}, 0, 1, NOW(), 1, 0, NOW()")  # a role counts only with the years it covers
 
 
 # plain members only: a SuperAdmin or Admin row in the DB would pass the caller checks under test
@@ -103,7 +106,7 @@ try:
     for method, path in [("POST", "/api/module-categories"), ("PUT", "/api/module-categories/1"),
                          ("DELETE", "/api/module-categories/999999"), ("POST", "/api/modules"),
                          ("PUT", "/api/modules/1"), ("DELETE", "/api/modules/999999")]:
-        s = call(method, path, token(a, ["Member", "Admin"]), {})
+        s = call(method, path, token(a, ["Member", "Admin"]), {"categoryName": "e2e", "moduleName": "e2e", "moduleKey": "e2e", "moduleLevel": "Both"})
         check(f"{method} {path} refused for a non-SuperAdmin", s == 403, s)
     s = call("DELETE", "/api/modules/999999", sat)
     check("SuperAdmin passes the guard (unknown id is not a 403)", s != 403, s)

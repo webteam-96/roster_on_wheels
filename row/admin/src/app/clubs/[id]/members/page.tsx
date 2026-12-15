@@ -27,7 +27,9 @@ import MemberDetailDialog from "@/components/MemberDetailDialog";
 import SearchableCombo from "@/components/SearchableCombo";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import { ButtonLink as BButtonLink } from "@/components/base/buttons/button";
-import { RiAddLine } from "@remixicon/react";
+import { Button as BButton } from "@/components/base/buttons/button";
+import MemberImportDialog from "@/components/members/MemberImportDialog";
+import { RiAddLine, RiUploadLine } from "@remixicon/react";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { SaBack, SaEmpty, SaSearch, SaToolbar } from "@/components/sa/SaModuleKit";
 
@@ -57,7 +59,7 @@ export default function ClubMembersPage() {
     const q = p.toString();
     return q ? `?${q}` : "";
   })();
-  const { isSuperAdmin } = useAuth();
+  const { isSuperAdmin, isAdmin } = useAuth();
   const [clubName, setClubName] = useState("");
   // upstream 2026-10-21: club, district or zone inactive, so this is a SuperAdmin-only view.
   const [clubInactive, setClubInactive] = useState(false);
@@ -67,6 +69,7 @@ export default function ClubMembersPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "table">("table");
+  const [importOpen, setImportOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<{ id: number; name: string } | null>(null);
@@ -432,7 +435,13 @@ export default function ClubMembersPage() {
           chips={<><HeroChip>{clubName || "Club"}</HeroChip><HeroChip>Membership</HeroChip></>}
           title="Members"
           lead={isCog ? "Search by name or mobile number. Use Advanced Filters below for everything else." : "Every member of the club with their contact details and roles. Search by name, email or Rotary ID."}
-          action={isSuperAdmin ? <BButtonLink variant="secondary" leadingIcon={RiAddLine} href={`/members/new?clubId=${clubId}`}>Add member</BButtonLink> : undefined}
+          action={isSuperAdmin || isAdmin ? (
+            <div className="flex flex-wrap gap-2">
+              <BButtonLink variant="secondary" href={`/clubs/${clubId}/rotary-differences`}>Compare with Rotary.org</BButtonLink>
+              {isSuperAdmin && <BButton variant="secondary" leadingIcon={RiUploadLine} onClick={() => setImportOpen(true)}>Import members</BButton>}
+              {isSuperAdmin && <BButtonLink variant="secondary" leadingIcon={RiAddLine} href={`/members/new?clubId=${clubId}`}>Add member</BButtonLink>}
+            </div>
+          ) : undefined}
         >
           <HeroTile label="Members" value={data?.memberCount ?? (loading ? "-" : 0)} sub="Active roster" />
           <HeroTile label="Honorary" value={data?.honoraryCount ?? (loading ? "-" : 0)} />
@@ -893,6 +902,7 @@ export default function ClubMembersPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        {isSuperAdmin && <MemberImportDialog open={importOpen} onClose={() => setImportOpen(false)} clubId={clubId} onAdded={() => fetchMembers(1)} />}
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
         <MemberDetailDialog memberId={detailMemberId} open={detailMemberId !== null} onClose={() => setDetailMemberId(null)} />

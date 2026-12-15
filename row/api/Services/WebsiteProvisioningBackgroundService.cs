@@ -26,18 +26,21 @@ public class WebsiteProvisioningBackgroundService : BackgroundService
         {
             try
             {
-                using var scope = _serviceProvider.CreateScope();
-                var billing = scope.ServiceProvider.GetRequiredService<IWebsiteBillingService>();
-                var ids = await billing.GetPaidUnprovisionedOrderIdsAsync(10);
-                foreach (var id in ids)
+                await JobRuns.RunAsync("Club website orders", TimeSpan.FromSeconds(5), async () =>
                 {
-                    if (stoppingToken.IsCancellationRequested) break;
-                    try { await billing.ProvisionPaidOrderAsync(id); }
-                    catch (Exception ex) { _logger.LogError(ex, "Provisioning website order {Id} failed.", id); }
-                }
+                    using var scope = _serviceProvider.CreateScope();
+                    var billing = scope.ServiceProvider.GetRequiredService<IWebsiteBillingService>();
+                    var ids = await billing.GetPaidUnprovisionedOrderIdsAsync(10);
+                    foreach (var id in ids)
+                    {
+                        if (stoppingToken.IsCancellationRequested) break;
+                        try { await billing.ProvisionPaidOrderAsync(id); }
+                        catch (Exception ex) { _logger.LogError(ex, "Provisioning website order {Id} failed.", id); }
+                    }
 
-                try { await billing.ReconcileStaleProvisioningOrdersAsync(); }
-                catch (Exception ex) { _logger.LogError(ex, "Reconciling stale provisioning orders failed."); }
+                    try { await billing.ReconcileStaleProvisioningOrdersAsync(); }
+                    catch (Exception ex) { _logger.LogError(ex, "Reconciling stale provisioning orders failed."); }
+                });
             }
             catch (Exception ex)
             {

@@ -41,12 +41,15 @@ public class EmailScheduledSendBackgroundService : BackgroundService
         {
             try
             {
-                await ProcessAnnouncementsAsync(stoppingToken);
-                await ProcessUpcomingEventsAsync(stoppingToken);
-                await ProcessNewslettersAsync(stoppingToken);
-                await ProcessProjectsAsync(stoppingToken);
-                await ProcessUpcomingEventRemindersAsync(stoppingToken);
-                await ProcessAnnouncementRemindersAsync(stoppingToken);
+                await JobRuns.RunAsync("Scheduled emails", TimeSpan.FromSeconds(PollIntervalSeconds), async () =>
+                {
+                    await ProcessAnnouncementsAsync(stoppingToken);
+                    await ProcessUpcomingEventsAsync(stoppingToken);
+                    await ProcessNewslettersAsync(stoppingToken);
+                    await ProcessProjectsAsync(stoppingToken);
+                    await ProcessUpcomingEventRemindersAsync(stoppingToken);
+                    await ProcessAnnouncementRemindersAsync(stoppingToken);
+                });
             }
             catch (Exception ex) when (IsTransientDbBlip(ex))
             {
@@ -421,7 +424,7 @@ public class EmailScheduledSendBackgroundService : BackgroundService
                   AND d.IsActive = 1 AND d.isdeleted = 0
                   AND z.IsActive = 1 AND z.isdeleted = 0
                   AND m.isdeleted = 0
-                  AND m.EmailId IS NOT NULL AND m.EmailId <> ''" + RotaryApi.Privacy.PrivacyConsent.BroadcastFilter(),
+                  AND m.EmailId IS NOT NULL AND m.EmailId <> ''" + RotaryApi.Privacy.PrivacyConsent.BroadcastFilter() + " AND NOT " + CommsTemplates.EmailBlockedSql("m.pk_member_master_profile_id", "m.EmailId", "@Id", "0"),
                 new { Id = clubId })).ToList();
         }
         if (scope == "district")
@@ -439,7 +442,7 @@ public class EmailScheduledSendBackgroundService : BackgroundService
                   AND d.IsActive = 1 AND d.isdeleted = 0
                   AND z.IsActive = 1 AND z.isdeleted = 0
                   AND m.isdeleted = 0
-                  AND m.EmailId IS NOT NULL AND m.EmailId <> ''" + RotaryApi.Privacy.PrivacyConsent.BroadcastFilter(),
+                  AND m.EmailId IS NOT NULL AND m.EmailId <> ''" + RotaryApi.Privacy.PrivacyConsent.BroadcastFilter() + " AND NOT " + CommsTemplates.EmailBlockedSql("m.pk_member_master_profile_id", "m.EmailId", "0", "@Id"),
                 new { Id = districtId ?? 0 })).ToList();
         }
         return new List<Recipient>();
@@ -516,7 +519,7 @@ public class EmailScheduledSendBackgroundService : BackgroundService
             {
                 try
                 {
-                    await email.SendScopedEmailAsync(r.Email, subject, PersonalizeGreeting(html, r.MemberName), clubId, districtId);
+                    await email.SendScopedEmailAsync(r.Email, subject, PersonalizeGreeting(html, r.MemberName), clubId, districtId, throwOnFailure: true);
                     Interlocked.Increment(ref sent);
                 }
                 catch (Exception ex)
@@ -535,7 +538,7 @@ public class EmailScheduledSendBackgroundService : BackgroundService
     private static int WalletId(dynamic? clubId, dynamic? districtId)
         => districtId != null ? (int)districtId : (clubId != null ? (int)clubId : 0);
 
-    // Credits are reserved for every recipient BEFORE sending (atomic check + deduct), so a short wallet blocks the
+    // Emails are paid for (allowance first, then credits) for every recipient BEFORE sending (atomic check + deduct), so a short wallet blocks the
     // send instead of going negative. False = not enough credits: the caller marks the record failed, nothing is sent.
     // A DB error propagates: the tick fails and retries, rather than sending unpaid.
     private async Task<bool> ReserveCreditsAsync(dynamic? clubId, dynamic? districtId, int count, string source, int sourceId, string title)
@@ -544,7 +547,7 @@ public class EmailScheduledSendBackgroundService : BackgroundService
         if (count <= 0 || walletId <= 0) return true;
         using var scopeS = _scopeFactory.CreateScope();
         var creditSvc = scopeS.ServiceProvider.GetRequiredService<ICreditManagementService>();
-        bool ok = await creditSvc.TryDeductWithHistoryAsync(walletId, "Email", count, source, sourceId, $"Email sent for {title}", 0, districtId != null);
+        bool ok = await creditSvc.TryTakeEmailsAsync(walletId, count, source, sourceId, $"Email sent for {title}", 0, districtId != null);
         if (!ok) _logger.LogWarning("Email {Source} {Id} not sent: not enough Email credits for {Count} recipients", source, sourceId, count);
         return ok;
     }
@@ -558,7 +561,7 @@ public class EmailScheduledSendBackgroundService : BackgroundService
         {
             using var scopeS = _scopeFactory.CreateScope();
             var creditSvc = scopeS.ServiceProvider.GetRequiredService<ICreditManagementService>();
-            await creditSvc.RefundWithHistoryAsync(walletId, "Email", failed, source, sourceId, $"Email not delivered for {title}", 0, districtId != null);
+            await creditSvc.GiveBackEmailsAsync(walletId, failed, source, sourceId, $"Email not delivered for {title}", 0, districtId != null);
         }
         catch (Exception ex)
         {

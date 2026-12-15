@@ -33,7 +33,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 1800}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 1800}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -120,7 +120,7 @@ try:
 
     # ── Draft and publish ─────────────────────────────────────────────────────────────────────────────────
     pub = f"/api/public/website-pages/club/{club}/e2e-wb-a"
-    check("draft is not public", call("GET", pub)[0] == 404)
+    check("draft is not public", call("GET", pub)[0] == 204)  # 204: the site shows its own built-in page
     check("member cannot publish", call("POST", f"{base}/{pid}/publish", t_plain)[0] == 403)
     check("publish", call("POST", f"{base}/{pid}/publish", t_admin)[0] == 200)
     r = call("GET", pub)
@@ -141,7 +141,7 @@ try:
     check("public read re-cleans stored HTML and drops bad embeds", r[0] == 200 and len(r[1]["sections"]) == 1
           and "onerror" not in r[1]["sections"][0]["html"], r)
     check("unpublish", call("POST", f"{base}/{pid}/unpublish", t_admin)[0] == 200)
-    check("unpublished page is gone from the site", call("GET", pub)[0] == 404)
+    check("unpublished page is gone from the site", call("GET", pub)[0] == 204)
     check("other club's page id is not reachable", call("GET", f"/api/clubs/{other_club}/website-pages/{pid}", t_sa)[0] == 404)
 
     # ── Home layout ───────────────────────────────────────────────────────────────────────────────────────
@@ -289,7 +289,11 @@ try:
     else:
         print("SKIP real sign-in: the member has no email or credential row")
     check("members-only page deleted", call("DELETE", f"{base}/{mid_page}", t_admin)[0] == 200)
-    check("members-only file deleted", call("DELETE", f"{mbase}/{fid}", t_admin)[0] == 200)
+    if call("DELETE", f"{mbase}/{fid}", t_admin)[0] == 409:   # a published page still shows it: only an explicit "delete anyway" removes it
+        r = call("DELETE", f"{mbase}/{fid}?force=true", t_admin)
+    else:
+        r = (0, "deleted without a warning although a published page shows it")
+    check("members-only file deleted", r[0] == 200, r)
     created_media.remove(fid)
     check("its link is dead", pub_get(link[link.index("/api/"):])[0] == 404)
 
@@ -301,7 +305,7 @@ try:
     call("POST", f"{dbase}/{did}/publish", t_sa)
     r = call("GET", f"/api/public/website-pages/district/{district}/e2e-wb-d")
     check("district page is public once published", r[0] == 200 and r[1]["title"] == "District page", r)
-    check("club page address is not shared with the district", call("GET", f"/api/public/website-pages/club/{club}/e2e-wb-d")[0] == 404)
+    check("club page address is not shared with the district", call("GET", f"/api/public/website-pages/club/{club}/e2e-wb-d")[0] == 204)
     check("delete page", call("DELETE", f"{base}/{pid}", t_admin)[0] == 200)
     check("deleted page is gone", call("GET", f"{base}/{pid}", t_admin)[0] == 404)
 finally:

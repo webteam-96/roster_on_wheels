@@ -209,31 +209,31 @@ public class EventsWebhookService(HttpClient http, IOptions<EventsOptions> optio
             new { memberId, n.Type, Title = PushDispatcher.Trim(n.Title, 240), n.Body, n.DeepLink, EventSlug = n.EventSlug is { Length: <= 80 } s ? s : null });
     }
 
-    protected virtual async Task<string?> DeviceTokenAsync(int memberId)
+    protected virtual async Task<List<string>> DeviceTokensAsync(int memberId)
     {
         await using var conn = RowDb.Connect(_cs);
-        return await conn.ExecuteScalarAsync<string?>(@"
-            SELECT LastDeviceToken FROM member_master_profile
-            WHERE pk_member_master_profile_id = @memberId AND isdeleted = 0
-              AND LastDeviceToken IS NOT NULL AND TRIM(LastDeviceToken) <> '' AND LastDeviceToken <> '0'", new { memberId });
+        await conn.OpenAsync();
+        return await PushTokens.ForMemberAsync(conn, memberId);
     }
 
-    protected virtual async Task ClearDeviceTokenAsync(string token)
+    protected virtual async Task DropDeviceTokenAsync(string token)
     {
         await using var conn = RowDb.Connect(_cs);
-        await conn.ExecuteAsync("UPDATE member_master_profile SET LastDeviceToken = NULL WHERE LastDeviceToken = @token", new { token });
+        await PushTokens.DropAsync(conn, token);
     }
 
     // The bell row is already saved, so a push failure is logged and not retried.
     private async Task PushAsync(int memberId, Notice n, CancellationToken ct)
     {
-        if (!push.IsAvailable || await DeviceTokenAsync(memberId) is not { } token) return;
+        if (!push.IsAvailable) return;
         try
         {
+            var tokens = await DeviceTokensAsync(memberId);
+            if (tokens.Count == 0) return;
             var data = new Dictionary<string, string> { ["type"] = PushType, ["deepLink"] = n.DeepLink };
             if (n.EventSlug != null) data["eventSlug"] = n.EventSlug;
-            var result = (await push.SendMulticastAsync([token], n.Title, n.Body, data, ct)).FirstOrDefault();
-            if (result is { IsTokenInvalid: true }) await ClearDeviceTokenAsync(token);
+            foreach (var r in await push.SendMulticastAsync(tokens, n.Title, n.Body, data, ct))
+                if (r.IsTokenInvalid) await DropDeviceTokenAsync(r.Token);
         }
         catch (Exception ex)
         {

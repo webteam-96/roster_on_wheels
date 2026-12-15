@@ -282,7 +282,7 @@ export function exportMonthlyPivot(opts: {
  * exportOcvReport — Governor's Official Visit (OCV/GOV) report. One sheet PER club
  * with a header block (Club Name / ID / District / President / AG) then the table
  * Sr.No. | Module Name | Document Type | Uploaded (Yes/No) | Download Document
- * (hyperlink "Download Here" when uploaded), ending "End Of Report".
+ * (link to the club's report page when uploaded: the files need a sign-in), ending "End Of Report".
  */
 export function exportOcvReport(opts: {
   filename: string;
@@ -352,7 +352,7 @@ export function exportOcvReport(opts: {
       put(r, 3, row.uploaded ? "Yes" : "No", style);
       if (row.uploaded && row.downloadUrl) {
         const target = /^https?:\/\//i.test(row.downloadUrl) ? row.downloadUrl : `${apiBase}/${row.downloadUrl.replace(/^\//, "")}`;
-        ws[XLSX.utils.encode_cell({ r, c: 4 })] = { v: "Download Here", l: { Target: target, Tooltip: "Click to open" }, s: { ...style, font: { ...(style as any).font, color: { rgb: "0563C1" }, underline: true } } };
+        ws[XLSX.utils.encode_cell({ r, c: 4 })] = { v: "Open in ROW", l: { Target: target, Tooltip: "Click to open" }, s: { ...style, font: { ...(style as any).font, color: { rgb: "0563C1" }, underline: true } } };
       } else {
         put(r, 4, "", style);
       }

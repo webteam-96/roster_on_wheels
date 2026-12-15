@@ -7,7 +7,7 @@ afterwards puts everything back: his credentials, reset token, the test device s
 his profile (and the change-log rows those writes added). Run it at most once a minute: it ends by exhausting the
 sign-in rate limit for this IP.
 """
-import json, secrets, subprocess, sys, urllib.error, urllib.request
+import hashlib, json, secrets, subprocess, sys, time, urllib.error, urllib.request
 
 API, PORT, DB = sys.argv[1].rstrip('/'), sys.argv[2], sys.argv[3]
 MYSQL = r"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe"
@@ -66,7 +66,7 @@ try:
     check("forgot-password does not reveal unknown emails", s == 200, (s, b))
 
     # the token forgot-password would have emailed, written here so the real member gets no mail
-    sql(f"INSERT INTO password_reset_tokens (fk_member_master_profile_id, Token, ExpiryDate) VALUES ({mid}, '{reset}', NOW() + INTERVAL 1 HOUR)")
+    sql(f"INSERT INTO password_reset_tokens (fk_member_master_profile_id, Token, ExpiryDate) VALUES ({mid}, '{hashlib.sha256(reset.encode()).hexdigest()}', NOW() + INTERVAL 1 HOUR)")
     s, b = post("/api/auth/reset-password", {"token": reset, "newPassword": password, "confirmPassword": password})
     check("reset creates the member's first password", s == 200, (s, b))
 
@@ -75,14 +75,16 @@ try:
 
     s, b = post("/api/mobile/auth/login", {"email": email, "password": "wrong"})
     check("wrong password is refused", s == 401, (s, b))
-    attempts = sql(f"SELECT FailedLoginAttempts FROM member_credentials WHERE fk_member_master_profile_id={mid} AND IsActive=1")
-    check("wrong password counts toward lockout", attempts == "1", attempts)
+    wrong = {"email": f"nobody-{mid}@example.invalid", "password": "wrong"}   # counted per email and address, known or not
+    time.sleep(61)   # ten sign-in calls a minute per address: start a fresh minute so the per-email lock is what answers
+    replies = [post("/api/mobile/auth/login", wrong)[1].get("message", "") for _ in range(6)]
+    check("five wrong passwords lock that email for a while", "Too many" in replies[5] and "Too many" not in replies[3], replies)
 
     codes = [post("/api/mobile/auth/login", {"email": "rate@example.org", "password": "x"})[0] for _ in range(12)]
     check("rate limit answers 429 within a minute", 429 in codes, codes)
 finally:
     sql(f"DELETE FROM member_credentials WHERE fk_member_master_profile_id={mid}; "
-        f"DELETE FROM password_reset_tokens WHERE fk_member_master_profile_id={mid} AND Token='{reset}'; "
+        f"DELETE FROM password_reset_tokens WHERE fk_member_master_profile_id={mid} AND Token='{hashlib.sha256(reset.encode()).hexdigest()}'; "
         f"DELETE FROM member_device_sessions WHERE fk_member_master_profile_id={mid} AND imei='e2e-device'; "
         f"UPDATE member_master_profile m JOIN {BAK} b ON b.pk_member_master_profile_id=m.pk_member_master_profile_id "
         "SET m.MobileLoginCount=b.MobileLoginCount, m.LastImei=b.LastImei, m.LastDeviceToken=b.LastDeviceToken, "

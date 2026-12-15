@@ -55,11 +55,11 @@ public class GrantNotificationEmailBackgroundService : BackgroundService
                 try
                 {
                     using var scope = _scopes.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<GrantService>().QueueReportRemindersAsync();
+                    await JobRuns.RunAsync("Grant report reminders", TimeSpan.FromHours(1), () => scope.ServiceProvider.GetRequiredService<GrantService>().QueueReportRemindersAsync());
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Grant report reminder check failed"); }
             }
-            try { await SendPendingAsync(stoppingToken); }
+            try { await JobRuns.RunAsync("Grant emails", TimeSpan.FromSeconds(20), () => SendPendingAsync(stoppingToken)); }
             catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Grant notification email tick failed"); }
             try { await Task.Delay(TimeSpan.FromSeconds(20), stoppingToken); }
             catch (OperationCanceledException) { break; }

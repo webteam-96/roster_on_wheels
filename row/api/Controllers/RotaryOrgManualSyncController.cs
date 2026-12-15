@@ -869,125 +869,22 @@ public class RotaryOrgManualSyncController : ControllerBase
     }
 
     [HttpPost("members/refresh-cache")]
-    public async Task<ActionResult> RefreshMembersCache([FromQuery] int clubId)
+    public async Task<ActionResult> RefreshMembersCache([FromQuery] int clubId, [FromServices] RotaryDifferences differences)
     {
         if (!IsSuperAdmin()) return Forbid();
         if (clubId <= 0) return BadRequest(new { message = "clubId required" });
-
-        using var conn = CreateConnection();
-        await conn.OpenAsync();
-
-        var rotaryClubIdStr = await conn.ExecuteScalarAsync<string?>(
-            "SELECT ClubRotaryId FROM club_master WHERE pk_club_id = @Id AND isdeleted = 0",
-            new { Id = clubId });
-        if (string.IsNullOrEmpty(rotaryClubIdStr) || !int.TryParse(rotaryClubIdStr, out var rotaryClubId))
-            return BadRequest(new { message = "Club has no Rotary.org ID" });
-
-        // Cache = ACTIVE + HONORARY members (the /Active endpoint excludes honorary, which used to
-        // make this page under-count vs the real club membership). Deduped by MemberId.
-        List<RotaryOrgClubMemberDto> list;
         try
         {
-            var active = await _api.GetClubMembersAsync("Rotary Club", rotaryClubId);
-            var honorary = await _api.GetClubHonoraryMembersAsync("Rotary Club", rotaryClubId);
-            var seen = new HashSet<long>(active.Select(a => a.MemberId));
-            list = active.Concat(honorary.Where(h => seen.Add(h.MemberId))).ToList();
-        }
-        catch (Exception ex) { _logger.LogWarning(ex, "Rotary.org call failed"); return StatusCode(502, new { message = "Rotary.org API error." }); }
-
-        // Fetch /individuals/{id}/profile for richer data (email, mobile, address, dob, gender, language).
-        // One call per member — done 6 at a time (same as the sync worker's --concurrency default) so a
-        // 500-member club takes about a minute instead of 6-8. A failed call gets one retry.
-        var profiles = new RotaryOrgIndividualProfileResponse?[list.Count];
-        int profileFetched = 0, profileFailed = 0;
-        using (var gate = new SemaphoreSlim(6))
-        {
-            await Task.WhenAll(list.Select(async (m, i) =>
+            if (await differences.RefreshAsync(clubId) is not { } r) return BadRequest(new { message = "Club has no Rotary.org ID" });
+            return Ok(new
             {
-                await gate.WaitAsync();
-                try
-                {
-                    for (var attempt = 1; attempt <= 2; attempt++)
-                    {
-                        try { profiles[i] = await _api.GetIndividualProfileAsync(m.MemberId); break; }
-                        catch when (attempt == 1) { await Task.Delay(1500); }
-                        catch { }
-                    }
-                    if (profiles[i] != null) Interlocked.Increment(ref profileFetched);
-                    else Interlocked.Increment(ref profileFailed);
-                }
-                finally { gate.Release(); }
-            }));
+                message = $"Members cache refreshed: {r.Members} members ({r.WithProfile} with full profile, {r.ProfileFailed} profile fetch failed)",
+                lastFetchedUtc = r.FetchedAt,
+                profileFetched = r.WithProfile,
+                profileFailed = r.ProfileFailed,
+            });
         }
-
-        // Replace cache for this club in ONE transaction — every Rotary.org call is already done, so the
-        // club's cache is never left half-empty if something fails part-way.
-        using var tx = await conn.BeginTransactionAsync();
-        await conn.ExecuteAsync(
-            "DELETE FROM rotary_org_club_members_cache WHERE fk_rotary_club_id = @C",
-            new { C = rotaryClubId }, tx);
-
-        var nowUtc = DateTime.UtcNow;
-        for (var i = 0; i < list.Count; i++)
-        {
-            var m = list[i];
-            var profile = profiles[i];
-
-            var ind = profile?.Individual;
-            var email = profile?.Email?.FirstOrDefault(e => e.IsPrimary == true)?.EmailAddress
-                     ?? profile?.Email?.FirstOrDefault()?.EmailAddress;
-            var phone = profile?.Phone?.FirstOrDefault(p => p.IsPrimary == true)?.PhoneNumber
-                     ?? profile?.Phone?.FirstOrDefault(p => string.Equals(p.PhoneType, "Mobile", StringComparison.OrdinalIgnoreCase))?.PhoneNumber
-                     ?? profile?.Phone?.FirstOrDefault()?.PhoneNumber;
-            var addr = profile?.Address?.FirstOrDefault(a => a.IsPrimary == true) ?? profile?.Address?.FirstOrDefault();
-            var addrLine = addr == null ? null : string.Join(", ", new[] { addr.AddressLine1, addr.AddressLine2, addr.AddressLine3 }
-                .Where(s => !string.IsNullOrWhiteSpace(s)));
-
-            await conn.ExecuteAsync(@"
-                INSERT INTO rotary_org_club_members_cache
-                    (fk_rotary_club_id, RotaryMemberId, LocalizedName, Prefix, FirstName, MiddleName, LastName, Suffix,
-                     AdmissionDate, TerminationDate, BirthYear, MemberType,
-                     Email, Mobile, DateOfBirth, Gender, PrimaryLanguage,
-                     AddressLine, City, State, Country, PostalCode, LastFetchedUtc)
-                VALUES (@C, @M, @LName, @Pre, @F, @Mid, @L, @Suf, @Adm, @Term, @By, @Type,
-                    @Email, @Mobile, @Dob, @Gender, @Lang,
-                    @Addr, @City, @State, @Country, @Postal, @Now)",
-                new
-                {
-                    C = rotaryClubId,
-                    M = m.MemberId,
-                    LName = m.LocalizedName,
-                    Pre = m.Prefix,
-                    F = m.FirstName,
-                    Mid = m.MiddleName,
-                    L = m.LastName,
-                    Suf = m.Suffix,
-                    Adm = m.AdmissionDate,
-                    Term = m.TerminationDate,
-                    By = m.BirthYear,
-                    Type = m.MemberType,
-                    Email = email,
-                    Mobile = phone,
-                    Dob = ind?.DateOfBirth,
-                    Gender = !string.IsNullOrWhiteSpace(ind?.Gender) ? ind!.Gender : ind?.GenderDescription,
-                    Lang = ind?.PrimaryLanguage,
-                    Addr = addrLine,
-                    City = addr?.City,
-                    State = addr?.State,
-                    Country = addr?.Country,
-                    Postal = addr?.PostalCode,
-                    Now = nowUtc,
-                }, tx);
-        }
-        await tx.CommitAsync();
-
-        return Ok(new
-        {
-            message = $"Members cache refreshed: {list.Count} members ({profileFetched} with full profile, {profileFailed} profile fetch failed)",
-            lastFetchedUtc = nowUtc,
-            profileFetched,
-            profileFailed,
-        });
+        catch (RotaryDifferences.RotaryUnavailableException) { return StatusCode(502, new { message = "Rotary.org API error." }); }
     }
 
     [HttpPost("members")]

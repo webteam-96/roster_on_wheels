@@ -85,10 +85,10 @@ public sealed class SubscriptionDailyService
                 try
                 {
                     await _email.SendScopedEmailAsync(t.Email!, $"{kind} subscription of {t.Scope} ends in {days}", body,
-                        t.ClubId > 0 ? t.ClubId : null, t.ClubId > 0 ? null : t.DistrictId);
+                        t.ClubId > 0 ? t.ClubId : null, t.ClubId > 0 ? null : t.DistrictId, throwOnFailure: true);
                     sent++;
                 }
-                catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
+                catch (Exception ex)
                 {
                     _log.LogWarning(ex, "Renewal reminder for subscription {Id} failed", t.Id);
                     continue; // not marked, so a second pass on the same day tries again
@@ -154,9 +154,12 @@ public class SubscriptionDailyBackgroundService : BackgroundService
         {
             try
             {
-                using var scope = _scopes.CreateScope(); // IEmailService is scoped
-                var done = await scope.ServiceProvider.GetRequiredService<SubscriptionDailyService>().RunAsync(stoppingToken);
-                _log.LogInformation("subscription daily pass: {Done}", string.Join("; ", done));
+                await JobRuns.RunAsync("Subscriptions", TimeSpan.FromHours(24), async () =>
+                {
+                    using var scope = _scopes.CreateScope(); // IEmailService is scoped
+                    var done = await scope.ServiceProvider.GetRequiredService<SubscriptionDailyService>().RunAsync(stoppingToken);
+                    _log.LogInformation("subscription daily pass: {Done}", string.Join("; ", done));
+                });
             }
             catch (Exception ex) { _log.LogError(ex, "subscription daily pass failed"); }
             try { await Task.Delay(TimeSpan.FromHours(24), stoppingToken); } catch (OperationCanceledException) { return; }

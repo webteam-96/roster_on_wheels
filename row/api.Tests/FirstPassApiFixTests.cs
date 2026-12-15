@@ -130,7 +130,7 @@ public class FirstPassApiFixTests
     public void Scope_read_check_releases_its_connection_before_the_manager_check()
     {
         var src = Source("Services/ScopeWriteGuardMiddleware.cs");
-        var core = src[src.IndexOf("private static async Task<bool> ReadAllowedCoreAsync", StringComparison.Ordinal)..];
+        var core = src[src.IndexOf("internal static async Task<bool> ReadAllowedAsync", StringComparison.Ordinal)..];
         core = core[..core.IndexOf("private static async Task<bool> ClosedBySubscriptionAsync", StringComparison.Ordinal)];
         var usingEnd = core.IndexOf("        }\n", core.IndexOf("await using (var conn", StringComparison.Ordinal), StringComparison.Ordinal);
         if (usingEnd < 0) usingEnd = core.IndexOf("        }\r\n", core.IndexOf("await using (var conn", StringComparison.Ordinal), StringComparison.Ordinal);

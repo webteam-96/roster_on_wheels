@@ -1,6 +1,6 @@
 namespace RotaryApi.DTOs;
 
-// Self-service club website purchase/renewal via Razorpay. Server is authoritative on price
+// Self-service club website purchase/renewal. Server is authoritative on price
 // (₹10,999 + 18% GST), validity (12 months), subdomain rules, and provisioning.
 
 public class WebsiteQuoteResponseDto

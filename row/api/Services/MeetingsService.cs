@@ -340,8 +340,11 @@ public class MeetingReminderBackgroundService : BackgroundService
         {
             try
             {
-                var sent = await TickAsync(stop);
-                if (sent > 0) _log.LogInformation("Meeting reminders: {Count} emails handed to the mailer (delivery in email_log).", sent);
+                await JobRuns.RunAsync("Meeting reminders", TimeSpan.FromMinutes(5), async () =>
+                {
+                    var sent = await TickAsync(stop);
+                    if (sent > 0) _log.LogInformation("Meeting reminders: {Count} emails handed to the mailer (delivery in email_log).", sent);
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

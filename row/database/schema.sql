@@ -231,6 +231,16 @@ CREATE TABLE `chat_conversations` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `chat_blocks` (
+  `blocker_id` int NOT NULL,
+  `blocked_id` int NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`blocker_id`,`blocked_id`),
+  KEY `ix_chat_blocked` (`blocked_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `chat_members` (
   `conversation_id` int NOT NULL,
   `member_id` int NOT NULL,
@@ -292,6 +302,7 @@ CREATE TABLE `club_attendance` (
   `isdeleted` int DEFAULT '0',
   `deleted_by` int DEFAULT NULL,
   `deleted_date` datetime DEFAULT NULL,
+  `fk_report_entry_id` int DEFAULT NULL,
   PRIMARY KEY (`pk_attendance_id`),
   KEY `fk_club_id` (`fk_club_id`),
   KEY `idx_club_attendance_datetime` (`EventDateTime`),
@@ -12184,6 +12195,25 @@ CREATE TABLE payment_checkout_sessions (
     KEY ix_payment_checkout_flow (flow, flow_ref)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE payment_issues (
+    pk_id BIGINT NOT NULL AUTO_INCREMENT,
+    kind VARCHAR(20) NOT NULL,
+    gateway_payment_id VARCHAR(100) NOT NULL,
+    session_token CHAR(64) NULL,
+    flow VARCHAR(30) NULL,
+    merchant_order_id VARCHAR(100) NULL,
+    description VARCHAR(300) NULL,
+    amount DECIMAL(14,2) NULL,
+    currency VARCHAR(10) NULL,
+    note VARCHAR(500) NOT NULL,
+    created_at DATETIME NOT NULL,
+    resolved_at DATETIME NULL,
+    resolved_by INT NULL,
+    resolution VARCHAR(500) NULL,
+    PRIMARY KEY (pk_id),
+    UNIQUE KEY uq_payment_issue (gateway_payment_id, kind)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE payment_accounts (
     pk_id INT NOT NULL AUTO_INCREMENT,
     owner_type VARCHAR(10) NOT NULL,
@@ -12227,4 +12257,22 @@ CREATE TABLE translation_memory_version (
     id TINYINT NOT NULL,
     version BIGINT NOT NULL,
     PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE signed_out_sessions (
+  session_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  expires_at   DATETIME NOT NULL,
+  KEY ix_signed_out_sessions_expires (expires_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE background_job_runs (
+  job_name VARCHAR(80) NOT NULL,
+  run_day DATE NOT NULL,
+  ok TINYINT(1) NOT NULL,
+  runs INT NOT NULL DEFAULT 1,
+  every_seconds INT NOT NULL,
+  last_at DATETIME NOT NULL,
+  last_ms INT NOT NULL,
+  detail VARCHAR(400) NULL,
+  PRIMARY KEY (job_name, run_day, ok)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -8,8 +8,8 @@ namespace RotaryApi.Services;
 /// <summary>
 /// Club accounts (gap agent 2026-11-19): chart of accounts, bank accounts, double-entry journal, treasurer's quick
 /// entries, profit and loss, balance sheet, budget vs actual per Rotary year. Rules and maths: ClubLedger.
-/// Posted entries are never edited or deleted, only reversed. Paid membership dues post themselves
-/// (SyncDuesPaymentsAsync, run before every read); other modules call PostPaymentAsync / ReversePaymentAsync.
+/// Posted entries are never edited or deleted, only reversed. Paid membership dues, donations and event
+/// payments post themselves (SyncPaymentsAsync, run before every read); other modules call PostPaymentAsync / ReversePaymentAsync.
 /// Callers (ClubAccountsController) check that the member manages the club; every query here is scoped by club id.
 /// </summary>
 public partial class ClubAccountsService
@@ -218,38 +218,63 @@ public partial class ClubAccountsService
         catch (AccountsException) { return false; }
     }
 
-    /// <summary>
-    /// Posts every paid membership dues payment of the club that has no entry yet, and reverses the entry of any
-    /// payment that is no longer paid (deleted or rejected). Cheap when nothing changed: two indexed queries.
-    /// </summary>
-    public async Task<int> SyncDuesPaymentsAsync(int clubId)
-    {
-        await using var c = new MySqlConnection(_cs);
-        var pending = (await c.QueryAsync<(int Id, decimal Amount, DateTime? PaidOn, DateTime? Created, string? Purpose, string? Member)>(@"
-            SELECT p.pk_id, p.Amount, p.PaymentDate, p.created_date, d.Purpose, m.MemberName
+    // Money other modules collected for the club: what counts as received now, one row per payment, with a key that
+    // never repeats. An event registration keeps its row when it is refunded and paid again, so its key carries the order.
+    // A club may have entered older donations and event money by hand: those two start on PostingStart.
+    internal static readonly DateTime PostingStart = new(2026, 12, 15);
+    private record IncomeSource(string Type, string IncomeKey, string CancelledMemo, string PaidSql);
+    private static readonly IncomeSource[] IncomeSources =
+    [
+        new(DuesSource, "dues_income", "Dues payment cancelled or deleted", @"
+            SELECT CAST(p.pk_id AS CHAR) COLLATE utf8mb4_unicode_ci AS SourceId, p.Amount, COALESCE(p.PaymentDate, p.created_date) AS PaidOn,
+                   CONCAT('Membership dues', IF(IFNULL(d.Purpose, '') = '', '', CONCAT(': ', d.Purpose)), IF(IFNULL(m.MemberName, '') = '', '', CONCAT(' from ', m.MemberName))) AS Memo
             FROM membership_dues_payments p
             JOIN membership_dues d ON d.pk_membership_dues_id = p.fk_membership_dues_id
             LEFT JOIN member_master_profile m ON m.pk_member_master_profile_id = p.fk_member_profile_id
-            WHERE d.fk_club_id = @clubId AND p.IsPaid = 1 AND IFNULL(p.isdeleted, 0) = 0 AND p.Amount > 0
-              AND NOT EXISTS (SELECT 1 FROM acct_journal_entries e
-                              WHERE e.fk_club_id = @clubId AND e.source_type = @src AND e.source_id = CAST(p.pk_id AS CHAR) COLLATE utf8mb4_unicode_ci)",
-            new { clubId, src = DuesSource })).ToList();
+            WHERE d.fk_club_id = @clubId AND p.IsPaid = 1 AND IFNULL(p.isdeleted, 0) = 0 AND p.Amount > 0"),
+        new("donation", "donations_income", "Donation refunded", @"
+            SELECT CAST(d.pk_donation_id AS CHAR) COLLATE utf8mb4_unicode_ci AS SourceId, d.amount AS Amount, COALESCE(d.paid_date, d.created_date) AS PaidOn,
+                   CONCAT('Donation (', d.currency, '): ', dc.title, IF(d.is_anonymous = 1, '', CONCAT(' from ', d.donor_name))) AS Memo
+            FROM donations d JOIN donation_campaigns dc ON dc.pk_campaign_id = d.fk_campaign_id
+            WHERE dc.scope_type = 'club' AND dc.scope_id = @clubId AND d.status = 'paid' AND d.amount > 0
+              AND COALESCE(d.paid_date, d.created_date) >= @start"),
+        new("event_payment", "event_income", "Event payment refunded or deleted", @"
+            SELECT LEFT(CONCAT_WS('-', p.pk_id, p.CfOrderId), 64) COLLATE utf8mb4_unicode_ci AS SourceId, p.Amount, COALESCE(p.PaymentDate, p.created_date) AS PaidOn,
+                   CONCAT('Event payment', IF(IFNULL(l.Title, '') = '', '', CONCAT(': ', l.Title)), IF(IFNULL(p.MemberName, '') = '', '', CONCAT(' from ', p.MemberName))) AS Memo
+            FROM event_payment_members p JOIN event_payment_links l ON l.pk_id = p.fk_payment_link_id
+            WHERE l.fk_club_id = @clubId AND p.IsPaid = 1 AND IFNULL(p.isdeleted, 0) = 0 AND p.Amount > 0
+              AND COALESCE(p.PaymentDate, p.created_date) >= @start"),
+    ];
+
+    /// <summary>
+    /// Posts every paid dues payment, donation and event payment of the club that has no entry yet, and reverses the
+    /// entry of any payment that no longer counts as paid (refunded, deleted, rejected). Cheap when nothing changed.
+    /// </summary>
+    public async Task<int> SyncPaymentsAsync(int clubId)
+    {
+        await using var c = new MySqlConnection(_cs);
         var posted = 0;
-        foreach (var r in pending)
+        foreach (var s in IncomeSources)
         {
-            var memo = $"Membership dues{(string.IsNullOrWhiteSpace(r.Purpose) ? "" : ": " + r.Purpose)}{(string.IsNullOrWhiteSpace(r.Member) ? "" : " from " + r.Member)}";
-            var res = await PostPaymentAsync(new PaymentPosting(clubId, DuesSource, r.Id.ToString(CultureInfo.InvariantCulture),
-                r.PaidOn ?? r.Created ?? DateTime.UtcNow, r.Amount, memo.Length > 255 ? memo[..255] : memo));
-            if (!res.AlreadyPosted) posted++;
+            var args = new { clubId, src = s.Type, start = PostingStart };
+            var pending = (await c.QueryAsync<(string SourceId, decimal Amount, DateTime? PaidOn, string Memo)>($@"
+                SELECT x.SourceId, x.Amount, x.PaidOn, x.Memo FROM ({s.PaidSql}) x
+                WHERE NOT EXISTS (SELECT 1 FROM acct_journal_entries e
+                                  WHERE e.fk_club_id = @clubId AND e.source_type = @src AND e.source_id = x.SourceId)", args)).ToList();
+            foreach (var r in pending)
+            {
+                var res = await PostPaymentAsync(new PaymentPosting(clubId, s.Type, r.SourceId, r.PaidOn ?? DateTime.UtcNow, r.Amount,
+                    r.Memo.Length > 255 ? r.Memo[..255] : r.Memo, s.IncomeKey));
+                if (!res.AlreadyPosted) posted++;
+            }
+            var gone = await c.QueryAsync<string>($@"
+                SELECT e.source_id FROM acct_journal_entries e
+                WHERE e.fk_club_id = @clubId AND e.source_type = @src
+                  AND NOT EXISTS (SELECT 1 FROM acct_journal_entries r WHERE r.reverses_entry_id = e.pk_entry_id)
+                  AND NOT EXISTS (SELECT 1 FROM ({s.PaidSql}) x WHERE x.SourceId = e.source_id)", args);
+            foreach (var sourceId in gone)
+                await ReversePaymentAsync(clubId, s.Type, sourceId, s.CancelledMemo);
         }
-        var gone = await c.QueryAsync<string>(@"
-            SELECT e.source_id FROM acct_journal_entries e
-            LEFT JOIN membership_dues_payments p ON p.pk_id = CAST(e.source_id AS UNSIGNED)
-            WHERE e.fk_club_id = @clubId AND e.source_type = @src
-              AND NOT EXISTS (SELECT 1 FROM acct_journal_entries r WHERE r.reverses_entry_id = e.pk_entry_id)
-              AND (p.pk_id IS NULL OR p.IsPaid <> 1 OR IFNULL(p.isdeleted, 0) = 1)", new { clubId, src = DuesSource });
-        foreach (var sourceId in gone)
-            await ReversePaymentAsync(clubId, DuesSource, sourceId, "Dues payment cancelled or deleted");
         return posted;
     }
 
@@ -342,7 +367,7 @@ public partial class ClubAccountsService
     private async Task PrepareAsync(int clubId)
     {
         await EnsureChartAsync(clubId);
-        await SyncDuesPaymentsAsync(clubId);
+        await SyncPaymentsAsync(clubId);
     }
 
     private async Task<List<ClubLedger.AccountTotal>> TotalsAsync(int clubId, DateTime from, DateTime to)

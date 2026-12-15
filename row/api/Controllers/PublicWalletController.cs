@@ -214,7 +214,7 @@ public class PublicWalletController : ControllerBase
         return Ok(_wallet.Quote(creditType, amount));
     }
 
-    // Create the Razorpay order for a credit top-up. Amount is re-priced server-side.
+    // Create the order for a credit top-up. Amount is re-priced server-side.
     [HttpPost("{token}/create-order")]
     public async Task<ActionResult> CreateOrder(string token, [FromBody] PublicWalletCreateOrderRequest req)
     {

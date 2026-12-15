@@ -48,14 +48,9 @@ public interface IMembershipDuesService
     Task<bool> VerifyOtpAsync(int duesId, VerifyOtpRequestDto dto);
     Task<DuesPaymentSessionResponseDto> CreatePaymentOrderAsync(int duesId, PublicDuesPaymentSubmitDto dto);
     Task<VerifyPaymentResponseDto> VerifyPaymentAsync(int duesId, string orderId, int paymentId);
-    Task HandleWebhookAsync(string payload, string? signature, string? timestamp);
 
-    // Shared mark-paid path for ONLINE dues payments. Used by the Cashfree webhook and
-    // by MembershipDuesReconciliationBackgroundService when the webhook never arrived,
-    // so receipts / sheet sync / settlement refresh stay identical either way.
-    // Guarded by IsPaid=0 (plus PaymentStatus='ACTIVE' when requireActiveStatus is set);
-    // returns true only if this call is the one that flipped the row.
-    Task<bool> MarkOnlineDuesPaymentPaidAsync(int paymentId, string paidSource, bool viaWebhook, bool requireActiveStatus);
+    // The one place an online dues payment becomes paid; true only for the call that did it.
+    Task<bool> MarkOnlineDuesPaymentPaidAsync(int paymentId, string paidSource);
 
     // Report
     Task<object?> GetPublicReportAsync(int duesId);

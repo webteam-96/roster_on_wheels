@@ -407,8 +407,11 @@ public class CustomReportScheduleBackgroundService : BackgroundService
         {
             try
             {
-                using var scope = _scopes.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<CustomReportService>().SendDueAsync(DateTime.UtcNow);
+                await JobRuns.RunAsync("Scheduled reports", TimeSpan.FromHours(1), async () =>
+                {
+                    using var scope = _scopes.CreateScope();
+                    await scope.ServiceProvider.GetRequiredService<CustomReportService>().SendDueAsync(DateTime.UtcNow);
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Custom report schedule tick failed"); }
             try { await Task.Delay(TimeSpan.FromHours(1), stoppingToken); }

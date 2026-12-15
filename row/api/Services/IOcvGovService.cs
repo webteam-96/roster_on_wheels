@@ -13,8 +13,8 @@ public interface IOcvGovService
 
     // Documents (Club Admin)
     Task<IEnumerable<DTOs.OcvDocumentListItemDto>> GetDocumentsAsync(int clubId, int yearId, int categoryId);
-    Task<DTOs.OcvDocumentListItemDto> UploadDocumentAsync(int clubId, DTOs.UploadOcvDocumentDto dto, IFormFile file, int uploadedBy, IWebHostEnvironment env);
-    Task<DTOs.OcvDocumentListItemDto> UpdateDocumentAsync(int clubId, int documentId, DTOs.UpdateOcvDocumentDto dto, IFormFile? file, int modifiedBy, IWebHostEnvironment env);
+    Task<DTOs.OcvDocumentListItemDto> UploadDocumentAsync(int clubId, DTOs.UploadOcvDocumentDto dto, IFormFile file, int uploadedBy);
+    Task<DTOs.OcvDocumentListItemDto> UpdateDocumentAsync(int clubId, int documentId, DTOs.UpdateOcvDocumentDto dto, IFormFile? file, int modifiedBy);
     Task DeleteDocumentAsync(int documentId, int deletedBy);
     /// <summary>Returns (FilePath, OriginalFileName) for a document, or null if not found / wrong club / soft-deleted.</summary>
     Task<(string FilePath, string OriginalFileName)?> GetDocumentFileAsync(int clubId, int documentId);

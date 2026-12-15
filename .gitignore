@@ -51,4 +51,7 @@ row/db.txt
 /qa/evidence/
 /qa/.env
 /qa/tmp/
+/qa/local/
+/qa/screenshots/
+/qa/deep/**/*.png
 /qa/.results.lock

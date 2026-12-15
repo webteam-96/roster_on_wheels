@@ -43,7 +43,7 @@ export default function ComposeMassEmailPage() {
   const [replyEmail, setReplyEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
-  const commsOn = useFeatureLoadedOn("communication"); // N5: allowance instead of credits, language versions
+  const commsOn = useFeatureLoadedOn("communication"); // N5: language versions
   const subGroupsOn = useFeatureLoadedOn("sub_groups"); // switched off: no Subgroup recipients, no sub-group calls
   const [templateKey, setTemplateKey] = useState("");
 
@@ -167,7 +167,7 @@ export default function ComposeMassEmailPage() {
     loadBalance();
   }, [clubId]);
 
-  const insufficientCredits = !commsOn && creditBalance && recipientCount.membersWithEmail > creditBalance.emailRemaining;
+  const notEnoughEmails = creditBalance?.emailAvailable != null && recipientCount.membersWithEmail > creditBalance.emailAvailable;
 
   const handleSave = async (asDraft: boolean) => {
     if (!fromName.trim() || !subject.trim()) {
@@ -379,9 +379,9 @@ export default function ComposeMassEmailPage() {
         {/* Section 3: Actions */}
         <Card>
           <CardContent className="pt-6">
-            {insufficientCredits && (
+            {notEnoughEmails && (
               <div className="mb-4 rounded-2lg bg-status-orange-background p-3 text-body-regular text-status-orange-text">
-                Insufficient email credits ({creditBalance?.emailRemaining || 0} available / {recipientCount.membersWithEmail} needed). You can save as draft.
+                Not enough emails left ({creditBalance?.emailAvailable ?? 0} left, {recipientCount.membersWithEmail} needed). You can save as draft.
               </div>
             )}
 
@@ -392,7 +392,7 @@ export default function ComposeMassEmailPage() {
               </Button>
               <Button
                 onClick={() => handleSave(false)}
-                disabled={saving || insufficientCredits || recipientCount.membersWithEmail === 0}
+                disabled={saving || notEnoughEmails || recipientCount.membersWithEmail === 0}
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
                 Send to {recipientCount.membersWithEmail} member{recipientCount.membersWithEmail !== 1 ? "s" : ""}

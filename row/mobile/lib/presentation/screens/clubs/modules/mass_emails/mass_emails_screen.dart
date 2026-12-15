@@ -50,7 +50,7 @@ class _MassEmailsScreenState extends State<MassEmailsScreen> {
   int _totalPages = 1;
   int _totalCount = 0;
 
-  int? _emailRemaining;
+  int? _emailsLeft;
   String _statusFilter = 'All';
 
   static const List<String> _statusOptions = [
@@ -83,7 +83,7 @@ class _MassEmailsScreenState extends State<MassEmailsScreen> {
       final data = resp.data;
       if (data is Map<String, dynamic> && mounted) {
         setState(() {
-          _emailRemaining = (data['emailRemaining'] as num?)?.toInt();
+          _emailsLeft = (data['emailAvailable'] as num?)?.toInt();
         });
       }
     } catch (_) {
@@ -351,12 +351,12 @@ class _MassEmailsScreenState extends State<MassEmailsScreen> {
           Row(
             children: [
               // Credit balance chip
-              if (_emailRemaining != null)
+              if (_emailsLeft != null)
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: (_emailRemaining ?? 0) > 0
+                    color: (_emailsLeft ?? 0) > 0
                         ? AppColors.primaryLight
                         : AppColors.error.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
@@ -365,19 +365,19 @@ class _MassEmailsScreenState extends State<MassEmailsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        (_emailRemaining ?? 0) > 0
+                        (_emailsLeft ?? 0) > 0
                             ? Icons.mail_outline
                             : Icons.warning_amber_rounded,
                         size: 14,
-                        color: (_emailRemaining ?? 0) > 0
+                        color: (_emailsLeft ?? 0) > 0
                             ? AppColors.primary
                             : AppColors.error,
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Credits: $_emailRemaining',
+                        'Emails left: $_emailsLeft',
                         style: AppTextStyles.caption.copyWith(
-                          color: (_emailRemaining ?? 0) > 0
+                          color: (_emailsLeft ?? 0) > 0
                               ? AppColors.primary
                               : AppColors.error,
                           fontWeight: FontWeight.w700,
@@ -865,7 +865,7 @@ class _MassEmailDetailScreenState extends State<_MassEmailDetailScreen> {
       context,
       title: 'Retry Failed Emails',
       message:
-          'This will retry sending to all failed recipients. Credits will be deducted.',
+          'This will retry sending to all failed recipients. They count towards your emails.',
     );
     if (confirmed != true) return;
     setState(() => _retrying = true);
@@ -1290,7 +1290,7 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
   bool _savingDraft = false;
   bool _loadingEdit = false;
 
-  int? _emailRemaining;
+  int? _emailsLeft;
   int? _recipientCount;
   int? _membersWithEmail;
   Timer? _countDebounce;
@@ -1298,8 +1298,7 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
   String _templateKey = '';
 
   bool get _isEdit => widget.editId != null;
-  // N5: while the communication feature is on, sends use the monthly allowance
-  // (not credits) and a comms template can give each member their language.
+  // N5: with the communication feature on, a comms template can give each member their language.
   bool get _commsOn => context.read<FeatureController>().isOn('communication');
 
   @override
@@ -1377,7 +1376,7 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
       final data = resp.data;
       if (data is Map<String, dynamic> && mounted) {
         setState(() {
-          _emailRemaining = (data['emailRemaining'] as num?)?.toInt();
+          _emailsLeft = (data['emailAvailable'] as num?)?.toInt();
         });
       }
     } catch (_) {}
@@ -1488,10 +1487,9 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
     };
   }
 
-  bool get _hasSufficientCredits {
-    if (_commsOn) return true; // the allowance applies instead; the server checks it
-    if (_emailRemaining == null || _membersWithEmail == null) return true; // unknown = allow
-    return _emailRemaining! >= _membersWithEmail!;
+  bool get _hasEnoughEmails {
+    if (_emailsLeft == null || _membersWithEmail == null) return true; // unknown or no limit
+    return _emailsLeft! >= _membersWithEmail!;
   }
 
   Future<void> _saveDraft() async {
@@ -1614,14 +1612,13 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                         // Credit balance + recipient count display
-                        if (!_commsOn &&
-                            (_emailRemaining != null || _membersWithEmail != null))
+                        if (_emailsLeft != null)
                           Container(
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
-                              color: _hasSufficientCredits
+                              color: _hasEnoughEmails
                                   ? AppColors.primaryLight
                                   : Colors.orange.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
@@ -1629,20 +1626,20 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
                             child: Row(
                               children: [
                                 Icon(
-                                  _hasSufficientCredits
+                                  _hasEnoughEmails
                                       ? Icons.mail_outline
                                       : Icons.warning_amber_rounded,
                                   size: 16,
-                                  color: _hasSufficientCredits
+                                  color: _hasEnoughEmails
                                       ? AppColors.primary
                                       : Colors.orange,
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    '${_emailRemaining ?? '?'} available / ${_membersWithEmail ?? '?'} needed',
+                                    '$_emailsLeft left / ${_membersWithEmail ?? '?'} needed',
                                     style: AppTextStyles.caption.copyWith(
-                                      color: _hasSufficientCredits
+                                      color: _hasEnoughEmails
                                           ? AppColors.primary
                                           : Colors.orange,
                                       fontWeight: FontWeight.w700,
@@ -1955,7 +1952,7 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
                                 label: _membersWithEmail != null
                                     ? 'Send ($_membersWithEmail)'
                                     : 'Send Email',
-                                onPressed: _sending || _savingDraft || !_hasSufficientCredits
+                                onPressed: _sending || _savingDraft || !_hasEnoughEmails
                                     ? null
                                     : _send,
                                 isLoading: _sending,
@@ -1963,7 +1960,7 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
                             ),
                           ],
                         ),
-                        if (!_hasSufficientCredits)
+                        if (!_hasEnoughEmails)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Container(
@@ -1978,7 +1975,7 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
-                                      'Insufficient email credits. You can still save as draft.',
+                                      'Not enough emails left. You can still save as draft.',
                                       style: AppTextStyles.caption.copyWith(color: Colors.orange),
                                     ),
                                   ),

@@ -244,6 +244,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const doLogout = useCallback(() => {
     if (logoutCalledRef.current) return;
     logoutCalledRef.current = true;
+    const ended = localStorage.getItem("auth_token");
+    // Ends this sign-in on the server too, so a copied token stops working. keepalive lets it finish after the page changes.
+    if (ended) {
+      fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/auth/logout`, {
+        method: "POST", headers: { Authorization: `Bearer ${ended}` }, keepalive: true,
+      }).catch(() => {}); // offline or already expired: the browser still signs out
+    }
     localStorage.removeItem("auth_token");
     localStorage.removeItem(MUST_CHANGE_PASSWORD_KEY);
     localStorage.removeItem(SESSION_EXPIRY_KEY);

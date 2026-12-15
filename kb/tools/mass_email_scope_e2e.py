@@ -34,7 +34,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 1800}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 1800}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -143,6 +143,8 @@ try:
         time.sleep(31)
     role = int(sql("INSERT INTO member_roles (fk_member_master_profile_id, fk_role_id, fk_club_id, fk_district_id, AllClubsAccess, "
                    f"IsActive, isdeleted, created_date) VALUES ({dadmin}, 2, 0, {dA}, 0, 1, 0, NOW()); SELECT LAST_INSERT_ID();"))
+    sql("INSERT INTO member_admin_years (fk_member_master_profile_id, fk_club_id, fk_district_id, fk_year_id, AllYears, GrantedDate, IsActive, isdeleted, created_date) "
+        f"VALUES ({dadmin}, 0, {dA}, 0, 1, NOW(), 1, 0, NOW())")
     t_plain, t_admin, t_dadmin, t_sa = token(plain, "Member"), token(admin, "Admin"), token(dadmin, "Admin"), token(sa, "SuperAdmin")
     sg_a, sg_b = subgroup(club, None, plain), subgroup(other, None, foreigner)
     sg_da, sg_db = subgroup(0, dA, plain), subgroup(0, dB, foreigner)
@@ -259,7 +261,7 @@ try:
     need = int(sql(f"SELECT COUNT(*) FROM club_mass_email_recipients WHERE fk_mass_email_id = {idd_c} AND isdeleted = 0"))
     s, b = call("POST", f"{D}/{idd_c}/send", t_dadmin)
     check("district without credits cannot send on another district's wallet (400)",
-          s == 400 and "Insufficient" in b.get("message", "") and used(other_wallet) == 0, (s, b, used(other_wallet)))
+          s == 400 and "only 0 are left" in b.get("message", "") and used(other_wallet) == 0, (s, b, used(other_wallet)))
     own_wallet = wallet(dA, need + 5)
     s, b = call("POST", f"{D}/{idd_c}/send", t_dadmin)
     check("district send spends its own wallet only",
@@ -283,7 +285,7 @@ finally:
         sql(f"DELETE FROM sub_group_members WHERE fk_sub_group_id IN ({g})")
         sql(f"DELETE FROM sub_groups WHERE pk_sub_group_id IN ({g})")
     if role:
-        sql(f"DELETE FROM member_roles WHERE pk_member_role_id = {role}")
+        sql(f"DELETE FROM member_roles WHERE pk_member_role_id = {role}; DELETE FROM member_admin_years WHERE fk_member_master_profile_id = {dadmin} AND fk_district_id = {dA}")
     if comm_was_on:
         sql("UPDATE platform_features SET enabled = 1 WHERE feature_key = 'communication'")
 

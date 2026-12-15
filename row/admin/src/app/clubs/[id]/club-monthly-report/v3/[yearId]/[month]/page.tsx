@@ -52,6 +52,9 @@ import {
   initMonthlyReport,
   getMonthlyReport,
   getMonthlyReportMeetings,
+  getRecordedMeetings,
+  addRecordedMeeting,
+  type RecordedMeeting,
   getMonthlyReportProjects,
   getMonthlyReportMemberStats,
   getMonthlyReportPreview,
@@ -201,6 +204,8 @@ function ClubMonthlyReportV2WizardInner() {
   // Step 1: Meetings
   const [meetings, setMeetings] = useState<ReportMeeting[]>([]);
   const [meetingsLoaded, setMeetingsLoaded] = useState(false);
+  const [recorded, setRecorded] = useState<RecordedMeeting[]>([]);
+  const [addingId, setAddingId] = useState<number | null>(null);
 
   // Step 2: TRF
   const [trfContributions, setTrfContributions] = useState<TrfContribution[]>([]);
@@ -290,6 +295,8 @@ function ClubMonthlyReportV2WizardInner() {
       const data = await getMonthlyReportMeetings(clubId, yearId, month);
       setMeetings(data);
       setMeetingsLoaded(true);
+      // An extra, so a failure here must not hide the report itself.
+      setRecorded(await getRecordedMeetings(clubId, yearId, month).catch(() => []));
     } catch (err: unknown) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const respData = (err as any)?.response?.data;
@@ -386,12 +393,24 @@ function ClubMonthlyReportV2WizardInner() {
     router.push(`${wizardBase}/preview${incomingReturnTo ? `?returnTo=${encodeURIComponent(incomingReturnTo)}` : ""}`);
   };
 
+  const handleAddRecorded = async (attendanceId: number) => {
+    setAddingId(attendanceId);
+    try {
+      await addRecordedMeeting(clubId, yearId, month, attendanceId);
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Could not add the meeting. Please try again.");
+    } finally {
+      await loadMeetings();
+      setAddingId(null);
+    }
+  };
+
   const handleDeleteMeeting = async (projectId: number) => {
     if (!(await confirmDialog({ message: "Are you sure you want to delete this meeting?", destructive: true }))) return;
     try {
       setDeletingId(projectId);
       await deleteProject(clubId, yearId, projectId);
-      setMeetings((prev) => prev.filter((m) => m.projectId !== projectId));
+      await loadMeetings(); // a meeting that came from Attendance is offered again
     } catch (err: unknown) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const respData = (err as any)?.response?.data;
@@ -534,6 +553,33 @@ function ClubMonthlyReportV2WizardInner() {
             </LoadingLink>
           }
         >
+          {recorded.length > 0 && (
+            <div className="mb-4 overflow-x-auto rounded-2lg ring-1 ring-border-button-default">
+              <div className="bg-background-secondary-default px-4 py-2.5 text-body-semibold text-text-primary">Recorded in Attendance, not in this report</div>
+              <table className="min-w-full text-sm">
+                <tbody className="divide-y divide-border-button-default">
+                  {recorded.map((m) => (
+                    <tr key={m.attendanceId}>
+                      <td className="px-4 py-2.5 text-text-secondary whitespace-nowrap">{formatDate(m.date)}</td>
+                      <td className="px-4 py-2.5 font-medium text-text-primary">{m.title}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap">{m.attendance} present{m.attendancePercentage != null ? ` (${m.attendancePercentage}%)` : ""}</td>
+                      <td className="px-4 py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleAddRecorded(m.attendanceId)}
+                          disabled={addingId !== null}
+                          aria-label={`Add ${m.title} to the report`}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-button-default px-3 py-1.5 text-body-medium text-text-primary hover:bg-background-secondary-default disabled:opacity-50"
+                        >
+                          {addingId === m.attendanceId ? <Loader2 className="animate-spin" size={12} /> : <Plus size={12} />} Add to report
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           {meetings.length === 0 ? (
             <div className="text-center py-12">
               <Calendar size={32} className="mx-auto mb-3 text-text-tertiary" />

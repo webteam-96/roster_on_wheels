@@ -18,6 +18,7 @@ import { AlertCircle, CheckCircle2, Loader2 } from "@/components/icons";
 import { currencySymbol } from "@/lib/appFormat";
 import { withBase, BASE_PATH } from "@/lib/basePath";
 import { sessionFrom, startCheckout } from "@/lib/checkout";
+import { OfflineOnlyNotice, useOfflineOnly } from "@/components/payments/OfflineOnly";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 // Build a hidden form and submit it as POST. Used to send the proxy params in
@@ -100,6 +101,7 @@ export default function PublicPaymentPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const linkId = Number(params.linkId);
+  const offlineOnly = useOfflineOnly("event_link", linkId);
 
   const [eventLink, setEventLink] = useState<EventLink | null>(null);
   const [loading, setLoading] = useState(true);
@@ -396,6 +398,7 @@ export default function PublicPaymentPage() {
         </Card>
 
         {/* Step: Details (Standard - member search / Dynamic - personal info) */}
+        {offlineOnly && offlineOnly !== "loading" && <OfflineOnlyNotice message={offlineOnly} />}
         {step === "details" && (
           <Card>
             <CardHeader>
@@ -636,9 +639,11 @@ export default function PublicPaymentPage() {
 
               {submitError && <p className="text-sm text-destructive">{submitError}</p>}
 
-              <Button onClick={handleSubmitPayment} disabled={submitting || !selectedRegId} className="w-full" size="lg">
-                {submitting ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Processing...</> : `Pay ${currencySymbol()}${selectedReg?.amount.toFixed(2) || "0.00"}`}
-              </Button>
+              {offlineOnly === null && (
+                <Button onClick={handleSubmitPayment} disabled={submitting || !selectedRegId} className="w-full" size="lg">
+                  {submitting ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Processing...</> : `Pay ${currencySymbol()}${selectedReg?.amount.toFixed(2) || "0.00"}`}
+                </Button>
+              )}
             </CardContent>
           </Card>
         )}

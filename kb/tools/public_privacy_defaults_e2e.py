@@ -32,7 +32,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 600}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 600}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -95,7 +95,7 @@ try:
     check("a new member: hidden outside the club, still shown inside it", flags == ['1', '0', '1', '0'], flags)
     sql(f"INSERT INTO club_members (fk_club_id, fk_member_master_profile_id, IsActive, isdeleted) VALUES ({club},{new_id},1,0)")
     code, rows = call("GET", f"/api/public/club/{club}/directory")
-    row = next((r for r in rows if str(r["memberId"]) == new_id), None)
+    row = next((r for r in rows if r["memberName"] == f"New Member {TAG}"), None)  # the public list carries no member ids
     check("the new member is on the public directory by name", row is not None, code)
     check("their email and mobile are not", row and row["email"] is None and row["mobile"] is None, row)
     text = json.dumps(rows)
@@ -104,7 +104,7 @@ try:
     old = seed_member("Older", club)
     seeded.append(old)
     code, rows = call("GET", f"/api/public/club/{club}/directory")
-    row = next((r for r in rows if str(r["memberId"]) == old), None)
+    row = next((r for r in rows if r["memberName"] == sql(f"SELECT MemberName FROM member_master_profile WHERE pk_member_master_profile_id={old}")), None)
     check("a member whose flags are on still shows contacts", row and row["email"] and row["mobile"], row)
 
     # Decision 3

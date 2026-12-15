@@ -25,12 +25,15 @@ public class VolunteerFollowupBackgroundService : BackgroundService
         {
             try
             {
-                if ((await FeatureGate.OnAsync(_cs)).Contains("volunteers"))
+                await JobRuns.RunAsync("Volunteer follow-ups", _tick, async () =>
                 {
-                    using var scope = _scopes.CreateScope();
-                    var sent = await scope.ServiceProvider.GetRequiredService<VolunteerExtrasService>().RunFollowupsAsync(stoppingToken);
-                    if (sent > 0) _log.LogInformation("Volunteer follow-ups: {Count} sent", sent);
-                }
+                    if ((await FeatureGate.OnAsync(_cs)).Contains("volunteers"))
+                    {
+                        using var scope = _scopes.CreateScope();
+                        var sent = await scope.ServiceProvider.GetRequiredService<VolunteerExtrasService>().RunFollowupsAsync(stoppingToken);
+                        if (sent > 0) _log.LogInformation("Volunteer follow-ups: {Count} sent", sent);
+                    }
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Volunteer follow-up tick failed"); }
             try { await Task.Delay(_tick, stoppingToken); }

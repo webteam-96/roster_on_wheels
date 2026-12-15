@@ -25,7 +25,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 600}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 600}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -82,7 +82,7 @@ try:
     # rule ON for this club, no grant: refused before anything else
     s, _ = call("PUT", f"/api/settings/year-rule/club/{club}", sat, {"isEnabled": True, "notes": "e2e"})
     check("SuperAdmin switches the rule on for one club", s == 200, s)
-    s, r = call("POST", path, at, {"name": ""})
+    s, r = call("POST", path, at, {"name": "e2e refused"})
     check("rule on, no year held: write refused with 403", s == 403, (s, r))
 
     # rule ON with the All-Years grant back: the year check passes again

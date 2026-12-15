@@ -184,14 +184,11 @@ class _MemberSettingsScreenState extends State<MemberSettingsScreen> {
               'Turning a toggle off hides that detail from the chosen audience.'),
         ),
 
-        // Hidden until backend push-suppression ships (kNotificationPrefsEnabled).
-        // The section persists the 4 Notify* flags but no dispatcher honors them
-        // yet, so it's gated out to avoid exposing toggles that suppress nothing.
         if (kNotificationPrefsEnabled) ...[
           const Divider(),
           const ListTile(
             title: Text('Notifications'),
-            subtitle: Text('Pick which updates you want pushed to this device.'),
+            subtitle: Text('Pick which updates you want pushed to your phones.'),
           ),
           _switchRow(
             label: 'Upcoming events',

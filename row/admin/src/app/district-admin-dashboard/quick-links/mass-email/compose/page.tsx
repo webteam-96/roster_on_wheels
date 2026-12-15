@@ -108,7 +108,7 @@ export default function DistrictAdminMassEmailComposePage() {
   const [replyEmail, setReplyEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
-  const commsOn = useFeatureLoadedOn("communication"); // N5: allowance instead of credits, language versions
+  const commsOn = useFeatureLoadedOn("communication"); // N5: language versions
   const subGroupsOn = useFeatureLoadedOn("sub_groups"); // switched off: no Subgroup recipients, no sub-group calls
   const [templateKey, setTemplateKey] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -161,14 +161,11 @@ export default function DistrictAdminMassEmailComposePage() {
     load();
   }, [districtId, subGroupsOn]);
 
-  // Fetch district email credit balance so we can validate before
-  // sending. Server-side check exists too (throws "Insufficient Email
-  // credits…"); this just makes the UX obvious rather than surprising the
-  // admin at Send-time.
+  // Emails left (this month's allowance plus credits; null = no limit). The server checks again on send.
   useEffect(() => {
     if (!districtId) return;
     getDistrictCreditBalance(districtId)
-      .then((b: any) => setEmailRemaining(Number(b.emailRemaining ?? 0)))
+      .then((b: any) => setEmailRemaining(b.emailAvailable ?? null))
       .catch(() => setEmailRemaining(null));
   }, [districtId]);
 
@@ -220,10 +217,9 @@ export default function DistrictAdminMassEmailComposePage() {
   useEffect(() => { fetchRecipientCount(); }, [fetchRecipientCount]);
 
   // Insufficient when we're actually going to send AND we know the balance
-  // AND the number of email-having members exceeds what's left in the wallet.
-  // Save Draft always allowed — no credits deducted.
-  const insufficientCredits =
-    !commsOn && emailRemaining !== null && recipientCount.membersWithEmail > emailRemaining;
+  // AND more members have an email than emails are left. Save Draft is always allowed.
+  const notEnoughEmails =
+    emailRemaining !== null && recipientCount.membersWithEmail > emailRemaining;
 
   const handleSave = async (asDraft: boolean) => {
     if (!fromName.trim() || !subject.trim()) { setErrorMessage("From Name and Subject are required."); return; }
@@ -233,9 +229,9 @@ export default function DistrictAdminMassEmailComposePage() {
         setErrorMessage("No recipients with an email address in the current selection.");
         return;
       }
-      if (insufficientCredits) {
+      if (notEnoughEmails) {
         setErrorMessage(
-          `Insufficient email credits. Need ${recipientCount.membersWithEmail} credit(s), only ${emailRemaining} available. Please top up the wallet or narrow the recipient list.`
+          `This needs ${recipientCount.membersWithEmail} emails, but only ${emailRemaining} are left. Send to fewer people or wait for next month's allowance.`
         );
         return;
       }
@@ -312,8 +308,8 @@ export default function DistrictAdminMassEmailComposePage() {
     ...(subGroupsOn ? [{ value: "3", label: "Sub groups", hint: "Members of the sub groups you tick" }] : []),
     ...(contactsOn ? [{ value: "4", label: "Contact groups", hint: "Non-members in your contact groups" }] : []),
   ];
-  const sendBlockedReason = insufficientCredits
-    ? `Insufficient email credits. Need ${recipientCount.membersWithEmail} but only ${emailRemaining} available.`
+  const sendBlockedReason = notEnoughEmails
+    ? `This needs ${recipientCount.membersWithEmail} emails, but only ${emailRemaining} are left.`
     : recipientCount.membersWithEmail === 0 ? "No recipients with an email address." : undefined;
 
   return (
@@ -412,17 +408,16 @@ export default function DistrictAdminMassEmailComposePage() {
               <AgSectionHead title="Delivery" />
               <div className="grid grid-cols-2 gap-4">
                 <AgKpi label="Recipients" value={recipientCount.membersWithEmail.toLocaleString(appLocale())} sub="with an email" />
-                {/* With the communication module on, the monthly allowance (shown under the editor) applies, not credits. */}
-                {emailRemaining !== null && !commsOn && (
-                  <AgKpi label="Credits left" value={emailRemaining.toLocaleString(appLocale())}
-                    sub={<span className={insufficientCredits ? "text-text-error-primary" : undefined}>
-                      {insufficientCredits ? `Need ${recipientCount.membersWithEmail - emailRemaining} more to send` : `${(emailRemaining - recipientCount.membersWithEmail).toLocaleString(appLocale())} after send`}
+                {emailRemaining !== null && (
+                  <AgKpi label="Emails left" value={emailRemaining.toLocaleString(appLocale())}
+                    sub={<span className={notEnoughEmails ? "text-text-error-primary" : undefined}>
+                      {notEnoughEmails ? `Need ${recipientCount.membersWithEmail - emailRemaining} more to send` : `${(emailRemaining - recipientCount.membersWithEmail).toLocaleString(appLocale())} after send`}
                     </span>} />
                 )}
               </div>
-              {emailRemaining !== null && !commsOn && emailRemaining > 0 && (
+              {emailRemaining !== null && emailRemaining > 0 && (
                 <div className="mt-4">
-                  <AgProgress label="Credits this email uses" tone={insufficientCredits ? "gold" : "blue"} value={(recipientCount.membersWithEmail / emailRemaining) * 100} />
+                  <AgProgress label="Share of the emails left" tone={notEnoughEmails ? "gold" : "blue"} value={(recipientCount.membersWithEmail / emailRemaining) * 100} />
                 </div>
               )}
             </AgCard>
@@ -432,7 +427,7 @@ export default function DistrictAdminMassEmailComposePage() {
             <BButton variant="secondary" onClick={goBack}>Cancel</BButton>
             <BButton variant="secondary" leadingIcon={RiSave3Line} onClick={() => handleSave(true)} disabled={saving}>{saving ? "Saving..." : "Save draft"}</BButton>
             <span title={sendBlockedReason}>
-              <BButton leadingIcon={RiSendPlaneLine} onClick={() => handleSave(false)} disabled={saving || insufficientCredits || recipientCount.membersWithEmail === 0}>Save and send</BButton>
+              <BButton leadingIcon={RiSendPlaneLine} onClick={() => handleSave(false)} disabled={saving || notEnoughEmails || recipientCount.membersWithEmail === 0}>Save and send</BButton>
             </span>
           </div>
         </div>

@@ -19,12 +19,12 @@ import { useLocalShare, ShareRow, SHARE_CSS } from '../shared/ShareRow.jsx'
 const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December']
 
-/** "dd MMMM yyyy, h:mm tt" — invariant, matching the C# formatting. */
+/** "dd MMMM yyyy, h:mm tt". A record at exactly midnight has no time (the home page's rule), so only its date shows. */
 export function dateText(d) {
   // No date on the record => C#'s DateTime.MinValue, which formats as this.
   if (!d || Number.isNaN(d.getTime())) return '01 January 0001, 12:00 AM'
   return String(d.getDate()).padStart(2, '0') + ' ' + MONTHS_FULL[d.getMonth()] + ' ' +
-    d.getFullYear() + ', ' + formatTime(d)
+    d.getFullYear() + (d.getHours() || d.getMinutes() || d.getSeconds() ? ', ' + formatTime(d) : '')
 }
 
 // Plain-text descriptions → encoded paragraphs; already-HTML → emit as-is.

@@ -240,7 +240,7 @@ public class ClubMonthlyReportService : IClubMonthlyReportService
         var row = await connection.QueryFirstOrDefaultAsync<dynamic>($@"
             SELECT
               COUNT(DISTINCT CASE
-                WHEN cm.JoinedDate IS NOT NULL AND cm.JoinedDate < @MonthStart
+                WHEN (cm.JoinedDate IS NULL OR cm.JoinedDate < @MonthStart) -- no date on file: already a member, as the Members page counts them
                  AND ({removed} IS NULL OR {removed} >= @MonthStart)
                 THEN cm.fk_member_master_profile_id END) AS lastMonth,
               COUNT(DISTINCT CASE

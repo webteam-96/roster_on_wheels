@@ -229,10 +229,6 @@ public class MobileAuthService : IMobileAuthService
             UPDATE member_master_profile
             SET MobileLoginCount = COALESCE(MobileLoginCount, 0) + 1,
                 LastImei = @Imei,
-                -- GUARD: a login that supplies no FCM token (permission denied / token
-                -- not ready yet) must NOT wipe the member's existing token, or push reach
-                -- collapses over time. Keep the stored value when @DevToken is null/blank.
-                LastDeviceToken = COALESCE(NULLIF(TRIM(@DevToken), ''), LastDeviceToken),
                 LastDeviceName = @DevName,
                 FirstMobileVisit = COALESCE(FirstMobileVisit, @Now),
                 LastMobileVisit = @Now
@@ -241,10 +237,10 @@ public class MobileAuthService : IMobileAuthService
             {
                 MemberId = memberId,
                 Imei = dto.Imei,
-                DevToken = dto.DeviceToken,
                 DevName = dto.DeviceName,
                 Now = now
             });
+        await RotaryApi.Services.Push.PushTokens.RegisterAsync(conn, memberId, dto.DeviceToken, dto.Imei);
 
         // ── Generate Mobile JWT ──
         var expiresAtUtc = DateTime.UtcNow.AddDays(MobileJwtDays);
@@ -303,6 +299,7 @@ public class MobileAuthService : IMobileAuthService
             SET LastMobileLogout = @Now
             WHERE pk_member_master_profile_id = @MemberId",
             new { MemberId = memberId, Now = now });
+        await RotaryApi.Services.Push.PushTokens.SignOutAsync(conn, memberId, imei);
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -403,7 +400,8 @@ public class MobileAuthService : IMobileAuthService
             new("roles", string.Join(",", roles)),
             new("loginType", "mobile"),
             new("memberType", memberType),
-            TokenFreshness.IssuedNow()
+            TokenFreshness.IssuedNow(),
+            SignedOutSessions.NewSession()
         };
 
         if (familyMemberId.HasValue)

@@ -48,4 +48,30 @@ public class PrivateFilesTests
         Assert.Null(PrivateFiles.Resolve("/Documents/CreditProofs/../../appsettings.json"));
         Assert.Null(PrivateFiles.Resolve("/Documents/directory/a.jpg"));
     }
+
+    [Theory]
+    [InlineData("/Documents/OCV/Group5/a.pdf", true)]
+    [InlineData("/documents/ocv/Group5/a.pdf", true)]
+    [InlineData("/Documents//OCV/Group5/a.pdf", true)]
+    [InlineData("/Documents/OCV./Group5/a.pdf", true)]
+    [InlineData("/Documents/OCV\\Group5\\a.pdf", true)]
+    [InlineData("/Documents/x/../CreditProofs/a.pdf", true)]
+    [InlineData("/Documents/OCVphotos/a.jpg", false)]
+    [InlineData("/Documents/directory/a.jpg", false)]
+    [InlineData("/api/clubs", false)]
+    public void Private_folders_are_never_served_directly(string path, bool blocked)
+    {
+        Setup();
+        Assert.Equal(blocked, PrivateFiles.BlocksStatic(new Microsoft.AspNetCore.Http.PathString(path)));
+    }
+
+    [Fact]
+    public void A_visit_document_gets_a_signed_link_and_a_report_gets_the_sign_in_page()
+    {
+        Setup();
+        Assert.StartsWith("/api/private-files?p=", PrivateFiles.Sign("/Documents/OCV/Group5/a.pdf"));
+        Assert.StartsWith("/api/private-files?p=", PrivateFiles.Sign("/private/ocv/Group5/a.pdf"));
+        Assert.Equal("https://x.test/admin/clubs/5/ocv-gov/v2/report?yearId=47", PrivateFiles.OcvReportPage("https://x.test/admin/", 5, 47));
+        Assert.Null(PrivateFiles.OcvReportPage(" ", 5, 47));
+    }
 }

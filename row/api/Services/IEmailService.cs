@@ -15,6 +15,8 @@ public interface IEmailService
 
     // Club/District-tagged send (stamps email_log.fk_club_id/fk_district_id) for the scheduled
     // communication emails, so Club/District admins can see their own scoped email log.
+    /// <summary>A failed send is logged and swallowed unless <paramref name="throwOnFailure"/>: pass true wherever the caller counts,
+    /// charges for or retries sends.</summary>
     Task SendScopedEmailAsync(string toEmail, string subject, string htmlBody, int? clubId, int? districtId, bool throwOnFailure = false);
     // TO + optional CC on the same Brevo message. Pass null/blank CC when
     // there's no CC. Used by membership-dues receipt to keep the CC recipients

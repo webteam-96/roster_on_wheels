@@ -71,7 +71,7 @@ export default function MonthDetailPage() {
   const [monthName, setMonthName] = useState("");
   const [submitted, setSubmitted] = useState<any[]>([]);
   const [notSubmitted, setNotSubmitted] = useState<any[]>([]);
-  const [emailBalance, setEmailBalance] = useState(0);
+  const [emailBalance, setEmailBalance] = useState<number | null>(0); // null = no limit
   const [loading, setLoading] = useState(true);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -160,9 +160,8 @@ export default function MonthDetailPage() {
   const fetchCredits = async () => {
     try {
       const balance = await getDistrictCreditBalance(districtId);
-      const eb = balance.emailRemaining || 0;
-      setEmailBalance(eb);
-      setSendEmail(eb > 0);
+      setEmailBalance(balance.emailAvailable);
+      setSendEmail(balance.emailAvailable !== 0);
     } catch {}
   };
 
@@ -245,7 +244,7 @@ export default function MonthDetailPage() {
     }
   };
 
-  const noEmailCredits = emailBalance <= 0;
+  const noEmailCredits = emailBalance === 0;
 
   // Count how many emails will be sent — for the AG-filtered set that
   // the send will actually target (all not-submitted when AG = All).
@@ -498,7 +497,7 @@ export default function MonthDetailPage() {
                   <div className="flex items-center gap-2 text-sm">
                     <Mail className="h-4 w-4 text-accent-700" />
                     <span>Email Balance:</span>
-                    <strong className={emailBalance > 0 ? "text-accent-700" : "text-status-rose-text"}>{emailBalance}</strong>
+                    <strong className={emailBalance !== 0 ? "text-accent-700" : "text-status-rose-text"}>{emailBalance ?? "no limit"}</strong>
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">Reminders will be sent in background. Click Refresh to check status.</p>

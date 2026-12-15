@@ -7,14 +7,14 @@ import { fmtInt, fmtUsd } from "@/components/dashboard/formatters";
 export const TARGETS_FEATURE = "target_dashboard";
 
 export const METRICS: { key: TargetMetricKey; label: string; hint: string }[] = [
-  { key: "members", label: "Club memberships", hint: "Active members now, honorary members left out. Added up over clubs, so a member of two clubs counts in each" },
-  { key: "growth", label: "Net growth", hint: "Members who joined minus members who left this Rotary year, against the club's growth target" },
+  { key: "members", label: "Club memberships", hint: "Active members now, honorary members left out. Added up over clubs, so a member of two clubs counts in each. The district total is compared with the district's membership goal" },
+  { key: "growth", label: "Net growth", hint: "Members who joined minus members who left this Rotary year, against the target agreed with the district, or the club's own growth target" },
   { key: "newMembers", label: "New members", hint: "Members who joined this Rotary year, against the new member target in Goal Setting" },
-  { key: "dues", label: "District dues paid", hint: "Members paid on the District Dues roster, against the members on it" },
+  { key: "dues", label: "District dues paid", hint: "Members paid on the District Dues roster, against the members on it, or the share agreed with the district" },
   { key: "attendance", label: "Attendance", hint: "Average share of members present at the meetings in the attendance register" },
-  { key: "meetings", label: "Meetings", hint: "Meetings in the attendance register this Rotary year" },
-  { key: "projects", label: "Service projects", hint: "Projects in the five avenues of service" },
-  { key: "foundation", label: "Foundation giving", hint: "Contributions in USD, against the Foundation targets in Goal Setting" },
+  { key: "meetings", label: "Meetings", hint: "Meetings in the attendance register this Rotary year, against the target agreed with the district" },
+  { key: "projects", label: "Service projects", hint: "Projects in the five avenues of service, against the target agreed with the district" },
+  { key: "foundation", label: "Foundation giving", hint: "Contributions in USD, against the target agreed with the district, or the Foundation targets in Goal Setting" },
 ];
 
 export const STATUS: Record<TargetStatus, { label: string; dot: string; cell: string }> = {

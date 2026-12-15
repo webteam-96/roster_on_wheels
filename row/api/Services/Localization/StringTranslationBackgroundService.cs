@@ -33,7 +33,7 @@ public sealed class StringTranslationBackgroundService : BackgroundService
     {
         while (!ct.IsCancellationRequested)
         {
-            try { await RunOnceAsync(ct); }
+            try { await JobRuns.RunAsync("Translations", Tick, async () => { await RunOnceAsync(ct); }); }
             catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogWarning(ex, "Server string translation pass failed"); }
             try { await Task.Delay(Tick, ct); } catch (OperationCanceledException) { break; }
         }

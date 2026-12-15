@@ -6,13 +6,10 @@ namespace RotaryApi.Services.Push;
 
 /// <summary>
 /// Shared helpers for all content-push background services (announcements, events, newsletters,
-/// projects, + their reminders). Centralizes the ONE thing that was wrong across the board:
+/// projects, + their reminders). Centralizes:
 ///
-///  • Recipient resolution — all active members of a club (club scope) or of every club in a
-///    district (district scope) who have a valid LastDeviceToken and a live club→district→zone chain.
-///    The old per-service copies also excluded any member whose last app action was a LOGOUT
-///    (LastMobileVisit &lt;= LastMobileLogout). That filter dropped huge numbers of valid, installed
-///    devices and is the main cause of "not sent to all members" — so it is REMOVED here.
+///  • Recipient resolution — the signed-in phones (PushTokens) of all active members of a club (club scope) or of
+///    every club in a district (district scope) with a live club→district→zone chain, who did not switch it off.
 ///
 ///  • Send + per-token log + invalid-token cleanup — identical everywhere except the log table's
 ///    foreign-key column(s), which callers pass in.
@@ -20,26 +17,26 @@ namespace RotaryApi.Services.Push;
 public static class PushDispatcher
 {
     // token → memberId for every push recipient of a club- or district-scoped item.
-    // districtId != null → district scope (all clubs in the district); else club scope.
+    // districtId != null → district scope (all clubs in the district); else club scope. notifyColumn: PushTokens.
     public static async Task<Dictionary<string, int>> ResolveClubDistrictTokensAsync(
-        MySqlConnection conn, int clubId, int? districtId)
+        MySqlConnection conn, int clubId, int? districtId, string? notifyColumn)
     {
         var rows = (await conn.QueryAsync<(int memberId, string fcmToken)>(
             districtId.HasValue
-                ? @"SELECT DISTINCT m.pk_member_master_profile_id AS memberId, m.LastDeviceToken AS fcmToken
-                    FROM member_master_profile m
+                ? $@"SELECT DISTINCT m.pk_member_master_profile_id AS memberId, t.FcmToken AS fcmToken
+                    FROM member_master_profile m {PushTokens.JoinSignedInPhones}
                     JOIN club_members cm ON cm.fk_member_master_profile_id = m.pk_member_master_profile_id AND cm.IsActive = 1 AND cm.isdeleted = 0
                     JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND c.IsActive = 1
                     JOIN district_master d ON d.pk_district_id = c.fk_district_id AND d.isdeleted = 0 AND d.IsActive = 1
                     JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id AND z.isdeleted = 0 AND z.IsActive = 1
-                    WHERE m.isdeleted = 0 AND m.LastDeviceToken IS NOT NULL AND TRIM(m.LastDeviceToken) <> '' AND m.LastDeviceToken <> '0'" + RotaryApi.Privacy.PrivacyConsent.BroadcastFilter()
-                : @"SELECT DISTINCT m.pk_member_master_profile_id AS memberId, m.LastDeviceToken AS fcmToken
-                    FROM member_master_profile m
+                    WHERE m.isdeleted = 0{PushTokens.WantsPush(notifyColumn)}{RotaryApi.Privacy.PrivacyConsent.BroadcastFilter()}"
+                : $@"SELECT DISTINCT m.pk_member_master_profile_id AS memberId, t.FcmToken AS fcmToken
+                    FROM member_master_profile m {PushTokens.JoinSignedInPhones}
                     JOIN club_members cm ON cm.fk_member_master_profile_id = m.pk_member_master_profile_id AND cm.fk_club_id = @ClubId AND cm.IsActive = 1 AND cm.isdeleted = 0
                     JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND c.IsActive = 1
                     JOIN district_master d ON d.pk_district_id = c.fk_district_id AND d.isdeleted = 0 AND d.IsActive = 1
                     JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id AND z.isdeleted = 0 AND z.IsActive = 1
-                    WHERE m.isdeleted = 0 AND m.LastDeviceToken IS NOT NULL AND TRIM(m.LastDeviceToken) <> '' AND m.LastDeviceToken <> '0'" + RotaryApi.Privacy.PrivacyConsent.BroadcastFilter(),
+                    WHERE m.isdeleted = 0{PushTokens.WantsPush(notifyColumn)}{RotaryApi.Privacy.PrivacyConsent.BroadcastFilter()}",
             new { ClubId = clubId, DistrictId = districtId })).ToList();
 
         var tokenToMember = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -119,8 +116,7 @@ public static class PushDispatcher
             await conn.ExecuteAsync(insertSql, p);
 
             if (r.IsTokenInvalid)
-                await conn.ExecuteAsync(
-                    "UPDATE member_master_profile SET LastDeviceToken = NULL WHERE LastDeviceToken = @T", new { T = r.Token });
+                await PushTokens.DropAsync(conn, r.Token);
         }
 
         return (results.Count(x => x.Success), results.Count(x => !x.Success));

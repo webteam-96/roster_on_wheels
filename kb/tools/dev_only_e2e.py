@@ -113,7 +113,7 @@ try:
 
     def reset_to(password):
         tok = secrets.token_urlsafe(24)
-        sql(f"INSERT INTO password_reset_tokens (fk_member_master_profile_id, Token, ExpiryDate) VALUES ({demo}, '{tok}', NOW() + INTERVAL 1 HOUR)")
+        sql(f"INSERT INTO password_reset_tokens (fk_member_master_profile_id, Token, ExpiryDate) VALUES ({demo}, '{hashlib.sha256(tok.encode()).hexdigest()}', NOW() + INTERVAL 1 HOUR)")
         return call("POST", "/api/auth/reset-password", {"token": tok, "newPassword": password, "confirmPassword": password})
 
 

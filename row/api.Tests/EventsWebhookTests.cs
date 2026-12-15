@@ -69,8 +69,8 @@ public class EventsWebhookTests
             Notices.Add((memberId, n));
             return Task.CompletedTask;
         }
-        protected override Task<string?> DeviceTokenAsync(int memberId) => Task.FromResult<string?>("device-" + memberId);
-        protected override Task ClearDeviceTokenAsync(string token) => Task.CompletedTask;
+        protected override Task<List<string>> DeviceTokensAsync(int memberId) => Task.FromResult(new List<string> { "device-" + memberId });
+        protected override Task DropDeviceTokenAsync(string token) => Task.CompletedTask;
     }
 
     private static (Service Svc, FakePush Push, NameStub Names) Make(string secret = Secret)

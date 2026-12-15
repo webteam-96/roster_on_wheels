@@ -504,7 +504,7 @@ public class ClubDuesController : ControllerBase
         return Ok(dto);
     }
 
-    // Start an online (Razorpay) payment for the officer's club.
+    // Start an online payment for the officer's club.
     [HttpPost("officer/{duesId}/pay")]
     public async Task<ActionResult> OfficerPay(int duesId, [FromQuery] int clubId)
     {
@@ -518,7 +518,7 @@ public class ClubDuesController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
-    // Verify the Razorpay checkout callback (marks paid + covers members, idempotent).
+    // The result of an online payment; the server settles it.
     [HttpPost("officer/{duesId}/verify")]
     public async Task<ActionResult> OfficerVerify(int duesId, [FromQuery] int clubId, [FromBody] ClubDuesVerifyDto dto)
     {

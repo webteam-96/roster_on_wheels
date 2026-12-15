@@ -23,13 +23,16 @@ public class YouthReminderBackgroundService : BackgroundService
         {
             try
             {
-                if (await FeatureGate.IsOnAsync("youth_programs", _cs))
+                await JobRuns.RunAsync("Youth Protection reminders", TimeSpan.FromMinutes(1), async () =>
                 {
-                    using var scope = _scopes.CreateScope();
-                    var sp = scope.ServiceProvider;
-                    var n = await sp.GetRequiredService<YouthService>().SendExpiryRemindersAsync(sp.GetRequiredService<IEmailService>(), stoppingToken);
-                    if (n > 0) _log.LogInformation("Youth Protection expiry reminders claimed: {Count}", n);
-                }
+                    if (await FeatureGate.IsOnAsync("youth_programs", _cs))
+                    {
+                        using var scope = _scopes.CreateScope();
+                        var sp = scope.ServiceProvider;
+                        var n = await sp.GetRequiredService<YouthService>().SendExpiryRemindersAsync(sp.GetRequiredService<IEmailService>(), stoppingToken);
+                        if (n > 0) _log.LogInformation("Youth Protection expiry reminders claimed: {Count}", n);
+                    }
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Youth reminder tick failed"); }
             try { await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken); }

@@ -76,8 +76,9 @@ open the file for the text. Do not edit by hand.
 
 ## row (80 documents)
 
-- **row/HANDOFF.md** (72 KB)
+- **row/HANDOFF.md** (74 KB)
   - ROW: session handoff (read this first)
+  -   14 Dec 2026 evening: RIZones modules "zero errors" round DONE (uncommitted)
   -   Ground rules (from the user)
   -   Done on 2026-10-19
   -   Done on 2026-10-21
@@ -113,7 +114,7 @@ open the file for the text. Do not edit by hand.
   -   Configuration (set per server as environment variables; never commit values)
   -   Checks
   -   Refreshing from a newer RIZones copy
-- **row/ROW-CHANGES.md** (198 KB)
+- **row/ROW-CHANGES.md** (201 KB)
   - ROW changes to consider later
   -   2026-12-14: Events catch-up to 9bcc0d37 (uncommitted, not deployed)
   -   2026-12-11: QA bug-fix round (uncommitted, not deployed)
@@ -139,7 +140,7 @@ open the file for the text. Do not edit by hand.
   -   2026-11-30: RIZones 17-20 Nov gap ported (owner; not committed)
   -   2026-11-28: admin design reverted to 24 Nov, features kept (owner, 27 Nov; branch `fix/admin-design-revert`)
   -   2026-11-27: district websites on the club-site wildcard (owner; not committed)
-  - … 56 more headings
+  - … 57 more headings
 - **row/STATUS-REPORT.md** (6 KB)
   - ROW status report (updated 2026-10-23, evening)
   -   Done (verified on a local copy of production, `row_prod_copy`)
@@ -2775,8 +2776,10 @@ open the file for the text. Do not edit by hand.
   -   1. How it was run
   -   2. Checks and results
   -   3. Conclusion
-- **reference/kaizen_events_merge/docs/08-plan-status.md** (131 KB)
+- **reference/kaizen_events_merge/docs/08-plan-status.md** (135 KB)
   - 08 — Plan status
+  -   Event setup plan, step 5: handoff notices and comments on setup items (branch `worktree-agent-a08b00e57c08c2db1`)
+  -   Event setup plan, step 4: every approval goes to the super admin (branch `worktree-agent-a449986784bbca105`)
   -   Full backend suite on main 2987c4fb (overnight 2026-12-06)
   -   Full backend suite on main e813532e (overnight 2026-12-05)
   -   Full backend suite on main 802537b5 (overnight 2026-12-04)
@@ -2799,9 +2802,7 @@ open the file for the text. Do not edit by hand.
   -   Big check A merged into main (batch-a)
   -   D-69 multi-select delete (bulk-delete, merged)
   -   Check F merged into main (confirm-dialogs)
-  -   Big check E merged into main (batch-e)
-  -   P15e merged into main (p15e-light-polish)
-  - … 14 more headings
+  - … 16 more headings
 - **reference/kaizen_events_merge/docs/09-parity-audit.md** (78 KB)
   - 09 — Feature-parity audit (Kaizen Events, Udhyam Bharat, Kaizen-QR)
   -   1. Summary counts
@@ -2838,7 +2839,7 @@ open the file for the text. Do not edit by hand.
   -   Totals
   -   Exact find commands used
   -   Lists
-- **reference/kaizen_events_merge/docs/migration-runbook.md** (29 KB)
+- **reference/kaizen_events_merge/docs/migration-runbook.md** (33 KB)
   - Migration runbook (P13a: foundation, tenancy and the event reconciliation report; P13b: people; P13c: forms, registrations and members)
   -   Rules that never change
   -   1. Get the inputs (outside git)

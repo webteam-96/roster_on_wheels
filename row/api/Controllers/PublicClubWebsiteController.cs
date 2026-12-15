@@ -100,7 +100,7 @@ public class PublicClubWebsiteController : ControllerBase
         return Ok(await _billing.CheckSubdomainAsync(input, clubId));
     }
 
-    // Create the Razorpay order. Price + gateway come from the per-club/year config (token pins the year);
+    // Create the order. Price + gateway come from the per-club/year config (token pins the year);
     // the client only supplies the subdomain (New). Returns keyId/orderId/amountPaise for checkout.js.
     [HttpPost("{token}/create-order")]
     public async Task<ActionResult> CreateOrder(string token, [FromBody] PublicCreateOrderRequest req)

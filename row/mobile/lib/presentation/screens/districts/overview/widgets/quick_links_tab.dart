@@ -16,6 +16,7 @@ class QuickLinksTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final features = context.watch<FeatureController>();
     final items = <_QuickLink>[
       _QuickLink(
         icon: Icons.link_rounded,
@@ -275,7 +276,7 @@ class QuickLinksTab extends StatelessWidget {
         subtitle: 'What carries into the next Rotary year',
         route: '/districts/$districtId/rollover',
       ),
-    ];
+    ].where((l) => features.isTileOn(l.route)).toList(); // off modules and entries hidden in Super Admin > Menus
 
     return RowListView.separated(
       padding: const EdgeInsets.all(16),

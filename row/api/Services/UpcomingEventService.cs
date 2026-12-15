@@ -152,8 +152,7 @@ public class UpcomingEventService : IUpcomingEventService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var creditSvc = scope.ServiceProvider.GetRequiredService<ICreditManagementService>();
-                if (!await creditSvc.HasSufficientCreditsAsync(refundEntityIdForCheck, "Email", emailNeeded, districtId != null))
-                    throw new InvalidOperationException($"Insufficient Email credits. Need {emailNeeded} credit(s) for {emailCount} members × {1 + reminderCount} sends × {occurrences.Count} event(s). Please uncheck 'Send through Email' to save without email notification, or reduce reminders, or purchase more credits.");
+                await creditSvc.RequireEmailsAsync(refundEntityIdForCheck, emailNeeded, districtId != null);
             }
         }
 
@@ -245,8 +244,9 @@ public class UpcomingEventService : IUpcomingEventService
 
     private async Task<int> CountRecipientsAsync(MySqlConnection conn, int clubId, int? districtId)
     {
-        // Same kill-switch-filtered audience the scheduler sends to: members with an email address.
-        const string contact = "m.EmailId IS NOT NULL AND m.EmailId <> ''";
+        // Same kill-switch-filtered audience the scheduler sends to: members with an email address who did not unsubscribe and whose address did not bounce.
+        var contact = "m.EmailId IS NOT NULL AND m.EmailId <> '' AND NOT "
+            + CommsTemplates.EmailBlockedSql("m.pk_member_master_profile_id", "m.EmailId", districtId.HasValue ? "0" : "@Id", districtId.HasValue ? "@Id" : "0");
         if (districtId.HasValue)
         {
             return await conn.ExecuteScalarAsync<int>(
@@ -266,7 +266,7 @@ public class UpcomingEventService : IUpcomingEventService
                 new { Id = districtId.Value });
         }
         return await conn.ExecuteScalarAsync<int>(
-            $@"SELECT COUNT(*) FROM club_members cm
+            $@"SELECT COUNT(DISTINCT m.pk_member_master_profile_id) FROM club_members cm
               JOIN club_master c ON c.pk_club_id = cm.fk_club_id
               JOIN district_master d ON d.pk_district_id = c.fk_district_id
               JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id
@@ -321,8 +321,7 @@ public class UpcomingEventService : IUpcomingEventService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var creditSvc = scope.ServiceProvider.GetRequiredService<ICreditManagementService>();
-                if (!await creditSvc.HasSufficientCreditsAsync(refundEntityIdForCheck, "Email", emailNeeded, districtIdForCheck != null))
-                    throw new InvalidOperationException($"Insufficient Email credits. Need {emailNeeded} credit(s) for {emailCount} members × {1 + reminderCount} sends. Please uncheck 'Send through Email' to save without email notification, or reduce reminders, or purchase more credits.");
+                await creditSvc.RequireEmailsAsync(refundEntityIdForCheck, emailNeeded, districtIdForCheck != null);
             }
         }
 

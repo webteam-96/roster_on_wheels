@@ -1,6 +1,3 @@
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
 using Dapper;
 using MySqlConnector;
 using RotaryApi.DTOs;
@@ -8,16 +5,12 @@ using RotaryApi.Services.Payments;
 
 namespace RotaryApi.Services;
 
-// Razorpay-backed club website purchase/renewal. Price is server-authoritative
-// (₹10,999 + 18% GST). Payment CAPTURE (verify/webhook) is decoupled from PROVISIONING:
-// verify/webhook only mark the order PAID and return immediately, so the browser never
-// blocks. A background worker (WebsiteProvisioningBackgroundService) then claims paid orders
-// exactly once and creates/renews the site (Plesk vhost + wildcard SSL) and emails the buyer —
-// so provisioning completes even if the user leaves the page.
+// Club website purchase and renewal. The server sets the price. Taking the payment only marks the order paid;
+// WebsiteProvisioningBackgroundService then claims paid orders once, creates or renews the site and emails the buyer,
+// so it completes even if the user leaves the page.
 public class WebsiteBillingService : IWebsiteBillingService
 {
     private readonly string _conn;
-    private readonly IHttpClientFactory _httpFactory;
     private readonly IClubWebsiteActivationService _activation;
     private readonly IEmailService _email;
     private readonly IConfiguration _config;
@@ -26,7 +19,7 @@ public class WebsiteBillingService : IWebsiteBillingService
     private readonly PaymentCheckoutService _checkout;
     private readonly ICurrencyRateService _fx;
 
-    public WebsiteBillingService(IConfiguration config, IHttpClientFactory httpFactory,
+    public WebsiteBillingService(IConfiguration config,
         IClubWebsiteActivationService activation, IEmailService email, PaymentCheckoutService checkout, ICurrencyRateService fx,
         ILogger<WebsiteBillingService> logger)
     {
@@ -34,7 +27,6 @@ public class WebsiteBillingService : IWebsiteBillingService
         _checkout = checkout;
         _config = config;
         _conn = config.GetConnectionString("DefaultConnection")!;
-        _httpFactory = httpFactory;
         _activation = activation;
         _email = email;
         _logger = logger;
@@ -277,7 +269,7 @@ public class WebsiteBillingService : IWebsiteBillingService
     // ── create order ─────────────────────────────────────────────────────────
     public async Task<CreateWebsiteOrderResponseDto> CreateOrderAsync(CreateWebsiteOrderDto dto, int userId, int? yearId = null)
     {
-        if (!_checkout.Enabled) throw new InvalidOperationException(LegacyGateways.NoGatewayMessage);
+        if (!_checkout.Enabled) throw new InvalidOperationException(PaymentCheckoutService.NoGatewayMessage);
         if (dto.ClubId <= 0) throw new InvalidOperationException("ClubId required.");
         int months = ValidityMonths();
 
@@ -348,92 +340,23 @@ public class WebsiteBillingService : IWebsiteBillingService
             new { Club = dto.ClubId, District = fkDistrictId, Type = orderType, Sub = label, Theme = themeId,
                   Rem = reminderDays, Months = months, Base = p.Base, Gst = p.Gst, Total = p.Total,
                   Gateway = cfg.GatewayType, RouteAccountId = cfg.RouteAccountId, User = userId,
-                  Currency = _checkout.Enabled ? Brand.DefaultCurrency : "INR" });
+                  Currency = Brand.DefaultCurrency });
 
-        var keyId = _config["Razorpay:KeyId"] ?? "";
-        // Accountant-friendly metadata: club name + which account settles this payment. A normal order
-        // settles to the main Rotary account (last-4 = 2321); a Route order settles to the linked account
-        // (its bank last-4 isn't stored, so we record the Route account's name).
         var clubName = await conn.ExecuteScalarAsync<string?>(
             "SELECT ClubName FROM club_master WHERE pk_club_id = @C", new { C = dto.ClubId }) ?? $"Club {dto.ClubId}";
-        string accountNote = cfg.GatewayType == "route"
-            ? (await conn.ExecuteScalarAsync<string?>("SELECT Name FROM razorpay_route_accounts WHERE pk_id = @Id", new { Id = cfg.RouteAccountId }) ?? "route")
-            : "2321";
-        if (_checkout.Enabled)
-        {
-            var merchantOrderId = $"CWO{orderId}";
-            var back = _checkout.LocalUrl(dto.ReturnPath);
-            var session = await _checkout.CreateAsync(new CheckoutRequest(PaymentSettlementService.FlowWebsite, orderId, merchantOrderId,
-                p.Total, Brand.DefaultCurrency, $"Club website {orderType}: {clubName}", back, back));
-            await conn.ExecuteAsync(
-                "UPDATE club_website_orders SET RazorpayOrderId = @Rid, PaymentStatus = 'ACTIVE', modified_date = NOW() WHERE pk_id = @Id",
-                new { Rid = merchantOrderId, Id = orderId });
-            return new CreateWebsiteOrderResponseDto
-            {
-                WebsiteOrderId = orderId, RazorpayOrderId = merchantOrderId, AmountPaise = p.TotalPaise,
-                Currency = Brand.DefaultCurrency, OrderType = orderType, Subdomain = label,
-                BaseAmount = p.Base, GstAmount = p.Gst, TotalAmount = p.Total, ClubName = clubName, Checkout = session
-            };
-        }
-
-        var razorpayOrderId = await CreateRazorpayOrderAsync(p.TotalPaise, $"CWO{orderId}", orderId, dto.ClubId, orderType,
-            cfg.GatewayType == "route" ? cfg.RouteAccountAcc : null, clubName, accountNote);
-
+        var merchantOrderId = $"CWO{orderId}";
+        var back = _checkout.LocalUrl(dto.ReturnPath);
+        var session = await _checkout.CreateAsync(new CheckoutRequest(PaymentSettlementService.FlowWebsite, orderId, merchantOrderId,
+            p.Total, Brand.DefaultCurrency, $"Club website {orderType}: {clubName}", back, back));
         await conn.ExecuteAsync(
             "UPDATE club_website_orders SET RazorpayOrderId = @Rid, PaymentStatus = 'ACTIVE', modified_date = NOW() WHERE pk_id = @Id",
-            new { Rid = razorpayOrderId, Id = orderId });
-
+            new { Rid = merchantOrderId, Id = orderId });
         return new CreateWebsiteOrderResponseDto
         {
-            WebsiteOrderId = orderId, RazorpayOrderId = razorpayOrderId, KeyId = keyId,
-            AmountPaise = p.TotalPaise, Currency = "INR", OrderType = orderType, Subdomain = label,
-            BaseAmount = p.Base, GstAmount = p.Gst, TotalAmount = p.Total, ClubName = clubName
+            WebsiteOrderId = orderId, RazorpayOrderId = merchantOrderId, AmountPaise = p.TotalPaise,
+            Currency = Brand.DefaultCurrency, OrderType = orderType, Subdomain = label,
+            BaseAmount = p.Base, GstAmount = p.Gst, TotalAmount = p.Total, ClubName = clubName, Checkout = session
         };
-    }
-
-    // routeAccountId (acc_…) set => Razorpay Route: transfer the FULL amount to that one linked account
-    // (platform keeps nothing). Null => plain order (unchanged behaviour). Ref https://razorpay.com/docs/api/payments/route
-    private async Task<string> CreateRazorpayOrderAsync(long amountPaise, string receipt, long websiteOrderId, int clubId, string orderType, string? routeAccountId = null, string clubName = "", string accountLast4 = "2321")
-    {
-        var baseUrl = (_config["Razorpay:BaseUrl"] ?? "https://api.razorpay.com/v1").TrimEnd('/');
-        var keyId = _config["Razorpay:KeyId"];
-        var keySecret = _config["Razorpay:KeySecret"];
-        if (string.IsNullOrWhiteSpace(keyId) || string.IsNullOrWhiteSpace(keySecret)
-            || keySecret!.Contains("PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Razorpay is not configured.");
-
-        var notes = new { websiteOrderId = websiteOrderId.ToString(), clubId = clubId.ToString(), orderType, clubName, description = $"Club website {orderType} — {clubName}", accountLast4 };
-        object payload = string.IsNullOrWhiteSpace(routeAccountId)
-            ? new { amount = amountPaise, currency = "INR", receipt, notes }
-            : new
-            {
-                amount = amountPaise,
-                currency = "INR",
-                receipt,
-                notes,
-                transfers = new[]
-                {
-                    new { account = routeAccountId, amount = amountPaise, currency = "INR", on_hold = 0 }
-                }
-            };
-
-        var http = _httpFactory.CreateClient();
-        using var req = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/orders")
-        {
-            Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
-        };
-        var basic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{keyId}:{keySecret}"));
-        req.Headers.Authorization = new AuthenticationHeaderValue("Basic", basic);
-
-        var res = await http.SendAsync(req);
-        var body = await res.Content.ReadAsStringAsync();
-        if (!res.IsSuccessStatusCode)
-        {
-            _logger.LogError("Razorpay website order create failed: {Status} {Body}", res.StatusCode, body);
-            throw new InvalidOperationException("Payment gateway error creating order.");
-        }
-        using var doc = JsonDocument.Parse(body);
-        return doc.RootElement.GetProperty("id").GetString()!;
     }
 
     // ── verify (client callback) — captures payment only; worker provisions ──────
@@ -462,15 +385,7 @@ public class WebsiteBillingService : IWebsiteBillingService
         if (!alreadyPaid)
         {
             // A hosted gateway settles on the server; verify only reports the result.
-            if (_checkout.Enabled || !LegacyGateways.Enabled)
-                return new VerifyWebsiteOrderResponseDto { IsSuccess = false, Message = "Payment not completed." };
-            if (!RazorpayGatewayProxy.VerifyPaymentSignature(_config, dto.RazorpayOrderId, dto.RazorpayPaymentId, dto.RazorpaySignature))
-            {
-                _logger.LogWarning("Website verify failed: payment signature verification failed for order {WebsiteOrderId} (razorpay order {RazorpayOrderId}, payment {PaymentId}). Order left UNPAID.",
-                    dto.WebsiteOrderId, dto.RazorpayOrderId, dto.RazorpayPaymentId);
-                return new VerifyWebsiteOrderResponseDto { IsSuccess = false, Message = "Payment signature verification failed." };
-            }
-            await MarkPaidAsync(conn, dto.WebsiteOrderId, dto.RazorpayPaymentId, dto.RazorpaySignature);
+            return new VerifyWebsiteOrderResponseDto { IsSuccess = false, Message = "Payment not completed." };
         }
 
         // Provisioning is handed off to WebsiteProvisioningBackgroundService so it completes even
@@ -505,55 +420,6 @@ public class WebsiteBillingService : IWebsiteBillingService
                 modified_date = NOW()
             WHERE pk_id = @Id AND PaymentStatus <> 'PAID'",
             new { Pid = paymentId, Sig = signature, Id = orderId });
-    }
-
-    // ── webhook — also just captures payment; worker provisions ─────────────────
-    public async Task HandleWebhookAsync(string rawBody, string signatureHeader)
-    {
-        if (!RazorpayGatewayProxy.VerifyWebhookSignature(_config, rawBody, signatureHeader))
-            throw new UnauthorizedAccessException("Invalid webhook signature.");
-
-        string? razorpayOrderId = null, paymentId = null;
-        try
-        {
-            using var doc = JsonDocument.Parse(rawBody);
-            var root = doc.RootElement;
-            var evt = root.TryGetProperty("event", out var e) ? e.GetString() : null;
-            if (evt != "payment.captured" && evt != "order.paid") return;
-
-            if (root.TryGetProperty("payload", out var payload))
-            {
-                if (payload.TryGetProperty("payment", out var pay) && pay.TryGetProperty("entity", out var payEnt))
-                {
-                    if (payEnt.TryGetProperty("order_id", out var oid)) razorpayOrderId = oid.GetString();
-                    if (payEnt.TryGetProperty("id", out var pid)) paymentId = pid.GetString();
-                }
-                if (razorpayOrderId == null && payload.TryGetProperty("order", out var ord) && ord.TryGetProperty("entity", out var ordEnt)
-                    && ordEnt.TryGetProperty("id", out var oid2))
-                    razorpayOrderId = oid2.GetString();
-            }
-        }
-        catch (Exception ex) { _logger.LogError(ex, "Razorpay website webhook parse failed"); return; }
-
-        if (string.IsNullOrWhiteSpace(razorpayOrderId)) return;
-
-        await using var conn = NewConn();
-        await conn.OpenAsync();
-        var order = await conn.QueryFirstOrDefaultAsync<dynamic>(
-            "SELECT pk_id, PaymentStatus FROM club_website_orders WHERE RazorpayOrderId = @Rid AND isdeleted = 0",
-            new { Rid = razorpayOrderId });
-        if (order == null)
-        {
-            _logger.LogWarning("Website webhook: no club_website_orders row for razorpay order {RazorpayOrderId} (payment {PaymentId}) — nothing marked paid.",
-                razorpayOrderId, paymentId);
-            return;
-        }
-
-        await conn.ExecuteAsync(
-            "UPDATE club_website_orders SET IsWebhookReceived = 1, WebhookReceivedDate = NOW() WHERE pk_id = @Id",
-            new { Id = (long)order.pk_id });
-        if ((string?)order.PaymentStatus != "PAID")
-            await MarkPaidAsync(conn, (long)order.pk_id, paymentId ?? "", "");
     }
 
     // ── background provisioner (driven by WebsiteProvisioningBackgroundService) ──
@@ -619,11 +485,11 @@ public class WebsiteBillingService : IWebsiteBillingService
                     await conn.ExecuteAsync(@"
                         UPDATE club_websites
                         SET EndDate = @End, Status = 'Active', AmountPaid = @Paid, TransactionId = @Txn,
-                            PaymentDate = CURDATE(), PaymentMode = 'Razorpay', ReminderDays = @Rem,
+                            PaymentDate = CURDATE(), PaymentMode = 'Online', ReminderDays = @Rem,
                             modified_by = @By, modified_date = NOW()
                         WHERE pk_id = @Id",
                         new { End = newEnd, Paid = total, Txn = txn, Rem = reminderDays, By = by, Id = websiteId });
-                    await LogWebsiteAsync(conn, websiteId.Value, "Renewed", $"Renewed to {newEnd:yyyy-MM-dd} via Razorpay (worker)", by);
+                    await LogWebsiteAsync(conn, websiteId.Value, "Renewed", $"Renewed to {newEnd:yyyy-MM-dd}", by);
 
                     // Re-activation is UNCONDITIONAL for every non-live status — a member who has PAID
                     // must end up with a live site, so we never skip it behind a status allow-list.
@@ -684,11 +550,11 @@ public class WebsiteBillingService : IWebsiteBillingService
                                 (fk_club_id, Subdomain, ClientDomain, fk_theme_id, StartDate, EndDate, Status,
                                  ReminderDays, AmountPaid, TransactionId, PaymentDate, PaymentMode, created_by)
                             VALUES (@Club, @Sub, NULL, @Theme, CURDATE(), @End, 'Inactive',
-                                 @Rem, @Paid, @Txn, CURDATE(), 'Razorpay', @By);
+                                 @Rem, @Paid, @Txn, CURDATE(), 'Online', @By);
                             SELECT LAST_INSERT_ID();",
                             new { Club = clubId, Sub = label, Theme = (int?)o.fk_theme_id, End = newEnd,
                                   Rem = reminderDays, Paid = total, Txn = txn, By = by });
-                        await LogWebsiteAsync(conn, websiteId.Value, "Purchased", "Website purchased via Razorpay (worker)", by);
+                        await LogWebsiteAsync(conn, websiteId.Value, "Purchased", "Website purchased", by);
 
                         await ClubWebsiteMenuSeeder.SeedDefaultMenusAsync(conn, clubId, by);
 

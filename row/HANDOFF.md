@@ -4,10 +4,21 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-15 (UNCOMMITTED, NOT DEPLOYED): Block in chat, and Super Admin > Menus controls the app too** (`ROW-CHANGES.md`, last
+entry). API + admin + app all need a rebuild. Checks: API 1633, admin 330, Flutter 268, `kb/tools/chat_e2e.py` 104/104 and a
+browser pass on a local copy. Not tried on a phone.
+The module map and 15-item build list (`_local/plans/2026-12-15-module-map.md`, private) are APPROVED and all 15 items are built
+(`ROW-CHANGES.md`, last sections). Local copy and checks: skill `verify-row`; after every change run the feature guard
+`python -I kb/tools/smoke_all.py` with `ROW_VERIFY_E2E=1 ROW_VERIFY_EVENTS=1` set for `up`.
+Next task: the page review of web (admins) and app (members): data, buttons, search and dropdowns on each page. Not done yet:
+the Stripe checks (need a sandbox key), a phone test, the district themes rebuilt. Before going live: run the
+`2026-12-15-*.sql` scripts (not `remove-cross-district-access`, optional), register the refund and dispute events in Stripe, and
+start the Rotary sync programs (`deploy/workers/setup-workers.ps1`), all with the owner's OK.
+
 **2026-12-15: iOS app sent back by App Review (Guideline 2.1, information needed).** Recording script, reply text and open points:
 `docs/app-store/apple-review-reply.md` (for the iOS developer). App change: after a deletion request the member is signed out
-to the sign-in screen (the request is real; admins approve it). Flutter tests 264 passed; not tried on a phone. Open: chat has
-Report but no Block.
+to the sign-in screen (the request is real; admins approve it). Flutter tests 264 passed; not tried on a phone. (Block in
+chat was added later that day, see above.)
 
 **2026-12-15 (committed, LIVE on the test site, checked): the page routes skipped on 14 Dec are tested.** All 158 opened: 125 on the test
 site, 33 (events, grants, offline payment) on a local copy. Fixes are in `deploy/`: see the top of

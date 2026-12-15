@@ -3632,9 +3632,8 @@ public class DistrictModulesController : ControllerBase
 
         // Check DISTRICT credit balance before sending (not club).
         var creditSvc = HttpContext.RequestServices.GetRequiredService<ICreditManagementService>();
-        var bal = await creditSvc.GetDistrictCreditBalanceAsync(districtId);
-        if (dto.SendEmail && bal.EmailRemaining <= 0)
-            return BadRequest(new { message = "No email credits available." });
+        if (!(await creditSvc.GetEmailBalanceAsync(districtId, true)).Covers(1))
+            return BadRequest(new { message = "No emails left: this month's allowance and the bought credits are used up." });
 
         var userId = GetUserId();
         var connStr = _connectionString;
@@ -3704,7 +3703,7 @@ public class DistrictModulesController : ControllerBase
                 int emailSent = 0;
                 // Reserve credits for every addressed recipient first (atomic check + deduct); unsent ones are refunded below.
                 int toEmail = recipients.Count(r => !string.IsNullOrEmpty((string?)r.email));
-                bool paid = await creditService.TryDeductWithHistoryAsync(districtId, "Email", toEmail, "MonthlyReportReminder", yearId, $"Monthly report reminder for {monthNameWithYear}", userId, isDistrict: true);
+                bool paid = await creditService.TryTakeEmailsAsync(districtId, toEmail, "MonthlyReportReminder", yearId, $"Monthly report reminder for {monthNameWithYear}", userId, isDistrict: true);
 
                 foreach (var r in recipients)
                 {
@@ -3754,7 +3753,7 @@ public class DistrictModulesController : ControllerBase
 
                 // Give back the DISTRICT wallet credits reserved for emails that did not go out.
                 if (paid && toEmail > emailSent)
-                    await creditService.RefundWithHistoryAsync(districtId, "Email", toEmail - emailSent, "MonthlyReportReminder", yearId, $"Monthly report reminder for {monthNameWithYear}", userId, isDistrict: true);
+                    await creditService.GiveBackEmailsAsync(districtId, toEmail - emailSent, "MonthlyReportReminder", yearId, $"Monthly report reminder for {monthNameWithYear}", userId, isDistrict: true);
             }
             catch (Exception ex) { BackgroundWork.Logger?.LogError(ex, "Monthly report reminder emails failed"); }
         });

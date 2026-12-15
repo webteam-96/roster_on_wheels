@@ -14,17 +14,16 @@ import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/snackbar_utils.dart';
 import '../../../../../data/models/website_billing_models.dart';
 import '../../../../../presentation/widgets/common/custom_app_bar.dart';
-import '../../../../../presentation/widgets/common/razorpay_checkout.dart';
+import '../../../../../presentation/widgets/common/hosted_checkout.dart';
 import 'package:rotary_flutter_app/core/utils/money_format.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
 
-/// Club website self-service Buy / Renew (Razorpay). A club admin (role 2) of
+/// Club website self-service Buy / Renew . A club admin (role 2) of
 /// the club buys a brand-new website (choosing a subdomain) or renews an
-/// expiring one, paying via the native Razorpay checkout (see
-/// [openRazorpayCheckout], the same helper the wallet top-up uses).
+/// expiring one, paying on the hosted payment page ([openHostedCheckout]).
 ///
 /// On a confirmed payment the server begins provisioning (Plesk vhost + SSL).
 /// If the site is already `Active` we show its live URL; if still `Provisioning`
@@ -134,11 +133,6 @@ class _WebsitePurchaseScreenState extends State<WebsitePurchaseScreen> {
     }
   }
 
-  String get _payeeName {
-    final name = (widget.clubName ?? '').trim();
-    return name.isEmpty ? 'Club Website' : name;
-  }
-
   static String _inr(double v) => formatMoney(v, null);
 
   static String _fmtDate(DateTime? d) =>
@@ -213,18 +207,10 @@ class _WebsitePurchaseScreenState extends State<WebsitePurchaseScreen> {
       );
       if (!mounted) return;
 
-      final result = order.checkoutUrl != null
-          ? await openHostedCheckout(
-              redirectUrl: order.checkoutUrl!,
-              token: order.checkoutToken ?? '',
-              orderId: order.razorpayOrderId,
-            )
-          : await openRazorpayCheckout(
-        keyId: order.keyId,
+      final result = await openHostedCheckout(
+        redirectUrl: order.checkoutUrl,
+        token: order.checkoutToken ?? '',
         orderId: order.razorpayOrderId,
-        amountPaise: order.amountPaise,
-        name: _payeeName,
-        description: 'Club website: ${order.orderType}',
       );
       if (!mounted) return;
 

@@ -19,17 +19,15 @@ public class BulletinService
     private readonly string _cs;
     private readonly IClubMassEmailService _massEmails;
     private readonly ICreditManagementService _credits;
-    private readonly CommsService _comms;
     private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<BulletinService> _logger;
 
-    public BulletinService(IConfiguration config, IClubMassEmailService massEmails, ICreditManagementService credits, CommsService comms,
+    public BulletinService(IConfiguration config, IClubMassEmailService massEmails, ICreditManagementService credits,
         IServiceScopeFactory scopes, ILogger<BulletinService> logger)
     {
         _cs = config.GetConnectionString("DefaultConnection")!;
         _massEmails = massEmails;
         _credits = credits;
-        _comms = comms;
         _scopes = scopes;
         _logger = logger;
     }
@@ -188,8 +186,7 @@ public class BulletinService
 
     /// <summary>
     /// Copies for the club's Confirmed subscribers (never Pending or Unsubscribed, never suppressed addresses), each
-    /// with its own unsubscribe link. They are paid like mass emails: the monthly allowance when the communication
-    /// module is on, else email credits. When that is short, no copy goes out and the note says so.
+    /// with its own unsubscribe link. They are paid like every email (EmailMeter). When that is short, no copy goes out and the note says so.
     /// One delivery row per subscriber and bulletin, so a copy is never sent twice.
     /// </summary>
     private async Task<(int Queued, string? Note)> QueueSubscribersAsync(MySqlConnection c, int clubId, int bulletinId, string clubName,
@@ -197,9 +194,7 @@ public class BulletinService
     {
         var subscribers = await BulletinSubscriberService.ConfirmedAsync(c, clubId);
         if (subscribers.Count == 0) return (0, null);
-        var paid = await _comms.IsOnAsync()
-            ? await CommsService.ReserveClubSendsAsync(c, clubId, subscribers.Count)
-            : await _credits.TryDeductWithHistoryAsync(clubId, "Email", subscribers.Count, "BulletinSubscribers", bulletinId, $"Bulletin: {subject}", by);
+        var paid = await _credits.TryTakeEmailsAsync(clubId, subscribers.Count, "BulletinSubscribers", bulletinId, $"Bulletin: {subject}", by);
         if (!paid) return (0, $"Not sent to the {subscribers.Count} subscribers: not enough email credits or allowance left.");
 
         foreach (var s in subscribers)

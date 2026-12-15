@@ -27,7 +27,7 @@ public class ProjectPushBackgroundService : BackgroundService
         _logger.LogInformation("ProjectPushBackgroundService started.");
         while (!stoppingToken.IsCancellationRequested)
         {
-            try { await ProcessDueProjectsAsync(stoppingToken); }
+            try { await JobRuns.RunAsync("Project notifications", TimeSpan.FromMinutes(1), async () => { await ProcessDueProjectsAsync(stoppingToken); }); }
             catch (Exception ex) { _logger.LogError(ex, "Error in ProjectPushBackgroundService loop"); }
             try { await Task.Delay(TimeSpan.FromSeconds(60), stoppingToken); }
             catch (TaskCanceledException) { break; }
@@ -94,7 +94,7 @@ public class ProjectPushBackgroundService : BackgroundService
         MySqlConnection conn, IFirebasePushService push,
         int projectId, int yearId, int clubId, int? districtId, string title, string moduleKey, string moduleName, CancellationToken ct)
     {
-        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId);
+        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId, null);
         if (tokenToMember.Count == 0) { _logger.LogInformation("Project {Id}: no FCM tokens", projectId); return; }
 
         using var pushCulture = MessageCulture.Use(await PushDispatcher.TenantLanguageAsync(conn, clubId, districtId));

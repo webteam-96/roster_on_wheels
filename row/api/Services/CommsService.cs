@@ -322,34 +322,6 @@ public class CommsService
 
     public static string MonthKey(DateTime d) => d.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Gap #6: bulletin copies to a club's non-member subscribers use the club's monthly allowance too.
-    /// False when they would go over it; nothing is reserved then.</summary>
-    public static async Task<bool> ReserveClubSendsAsync(MySqlConnection conn, int clubId, int count)
-    {
-        var t = new Tenant(clubId, 0);
-        var (_, perMember, members) = await AllowanceAsync(conn, t);
-        return await ReserveAsync(conn, t, MonthKey(DateTime.UtcNow), count, perMember * members);
-    }
-
-    /// <summary>Edition, emails per member per month (null: not limited) and active members of the tenant.</summary>
-    private static async Task<(string Edition, int? PerMember, int Members)> AllowanceAsync(MySqlConnection conn, Tenant t)
-    {
-        var edition = await conn.ExecuteScalarAsync<string?>(t.IsClub
-            ? "SELECT edition_code FROM tenant_subscriptions WHERE fk_club_id = @ClubId LIMIT 1"
-            : "SELECT edition_code FROM tenant_subscriptions WHERE fk_club_id = 0 AND fk_district_id = @DistrictId LIMIT 1",
-            new { t.ClubId, t.DistrictId }) ?? (t.IsClub ? "club" : "district");
-        var perMember = await conn.ExecuteScalarAsync<int?>(
-            "SELECT email_allowance_per_member FROM edition_catalogue WHERE code = @edition", new { edition });
-        var members = await conn.ExecuteScalarAsync<int>(t.IsClub
-            ? @"SELECT COUNT(DISTINCT cm.fk_member_master_profile_id) FROM club_members cm
-                WHERE cm.fk_club_id = @ClubId AND cm.IsActive = 1 AND cm.isdeleted = 0"
-            : @"SELECT COUNT(DISTINCT cm.fk_member_master_profile_id) FROM club_members cm
-                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND c.IsActive = 1
-                WHERE c.fk_district_id = @DistrictId AND cm.IsActive = 1 AND cm.isdeleted = 0",
-            new { t.ClubId, t.DistrictId });
-        return (edition, perMember, members);
-    }
-
     private static string OwnerSql(Tenant t) => t.IsClub
         ? "me.fk_club_id = @ClubId"
         : "me.fk_club_id = 0 AND me.fk_district_id = @DistrictId AND me.Scope <> 'ri'";
@@ -367,7 +339,7 @@ public class CommsService
     {
         await using var conn = Conn();
         await conn.OpenAsync();
-        var (edition, perMember, members) = await AllowanceAsync(conn, t);
+        var (edition, perMember, members) = await EmailMeter.AllowanceAsync(conn, t.IsClub ? t.ClubId : t.DistrictId, !t.IsClub);
         var key = MonthKey(month);
         var used = await conn.ExecuteScalarAsync<int?>(@"
             SELECT emails_used FROM comm_usage WHERE fk_club_id = @ClubId AND fk_district_id = @DistrictId AND usage_month = @key",
@@ -384,7 +356,8 @@ public class CommsService
         return new CommUsageDto
         {
             Month = key, Edition = edition, PerMember = perMember, Members = members, Allowance = allowance, Used = used,
-            Remaining = allowance == null ? null : Math.Max(0, allowance.Value - used), Campaigns = campaigns,
+            Remaining = allowance == null ? null : Math.Max(0, allowance.Value - used),
+            Credits = (await EmailMeter.BalanceAsync(conn, t.IsClub ? t.ClubId : t.DistrictId, !t.IsClub)).Credits, Campaigns = campaigns,
         };
     }
 
@@ -396,7 +369,6 @@ public class CommsService
     public sealed class CampaignPlan
     {
         public Tenant Tenant { get; init; }
-        public string Month { get; init; } = "";
         public List<CampaignRecipient> ToSend { get; init; } = new();
         public string? FromEmail { get; init; }
         public string? FromName { get; init; }
@@ -429,11 +401,11 @@ public class CommsService
     }
 
     /// <summary>
-    /// Drops recipients who unsubscribed or whose address is suppressed (marked Skipped), reserves the monthly
-    /// allowance for the rest and loads the language versions. Throws InvalidOperationException when the send would
-    /// go over the allowance or nobody is left; nothing is changed then.
+    /// Drops recipients who unsubscribed or whose address is suppressed (marked Skipped), pays for the
+    /// rest and loads the language versions. Throws InvalidOperationException when the balance is short or nobody is left;
+    /// nothing is changed then.
     /// </summary>
-    public async Task<CampaignPlan> PlanCampaignAsync(MySqlConnection conn, Tenant t, string? templateKey, List<CampaignRecipient> recipients)
+    public async Task<CampaignPlan> PlanCampaignAsync(MySqlConnection conn, Tenant t, string? templateKey, List<CampaignRecipient> recipients, Func<int, Task> pay)
     {
         var secret = _config["JwtSettings:Secret"] ?? "";
         if (secret.Length < 32) throw new InvalidOperationException("The unsubscribe link cannot be signed: JwtSettings:Secret is not set.");
@@ -452,16 +424,7 @@ public class CommsService
         var toSend = recipients.Where(r => Why(r) == null).ToList();
         if (toSend.Count == 0) throw new InvalidOperationException("No recipient can receive this email: every one has unsubscribed or has a suppressed address.");
 
-        var (_, perMember, members) = await AllowanceAsync(conn, t);
-        var month = MonthKey(DateTime.UtcNow);
-        if (!await ReserveAsync(conn, t, month, toSend.Count, perMember * members))
-        {
-            var used = await conn.ExecuteScalarAsync<int>(@"SELECT emails_used FROM comm_usage
-                WHERE fk_club_id = @ClubId AND fk_district_id = @DistrictId AND usage_month = @month", new { t.ClubId, t.DistrictId, month });
-            // shortcut: no overage purchase while payments are on hold (Stripe); add a wallet top-up for the excess then.
-            throw new InvalidOperationException(
-                $"This email needs {toSend.Count} sends but only {Math.Max(0, perMember!.Value * members - used)} of this month's allowance of {perMember * members} are left ({perMember} per member). Send it next month or to fewer members.");
-        }
+        await pay(toSend.Count); // throws when the balance is short
 
         foreach (var r in recipients.Where(r => Why(r) != null))
             await conn.ExecuteAsync("UPDATE club_mass_email_recipients SET Status = 'Skipped', ErrorMessage = @Why WHERE pk_id = @Id", new { Why = Why(r), r.Id });
@@ -480,7 +443,7 @@ public class CommsService
 
         return new CampaignPlan
         {
-            Tenant = t, Month = month, ToSend = toSend, FromEmail = fromEmail, FromName = settings.FromName, ReplyTo = settings.ReplyTo,
+            Tenant = t, ToSend = toSend, FromEmail = fromEmail, FromName = settings.FromName, ReplyTo = settings.ReplyTo,
             Versions = string.IsNullOrEmpty(templateKey) ? new() : await CommsTemplates.LoadAsync(conn, t.ClubId, t.DistrictId, templateKey),
             TenantLanguage = await CommsTemplates.DefaultLanguageAsync(conn, t.ClubId, t.DistrictId),
             TenantName = await TenantNameAsync(conn, t),
@@ -493,24 +456,6 @@ public class CommsService
     private static async Task<string> TenantNameAsync(MySqlConnection conn, Tenant t) => t.IsClub
         ? await conn.ExecuteScalarAsync<string?>("SELECT ClubName FROM club_master WHERE pk_club_id = @ClubId", new { t.ClubId }) ?? "your club"
         : "District " + (await conn.ExecuteScalarAsync<string?>("SELECT DistrictNumber FROM district_master WHERE pk_district_id = @DistrictId", new { t.DistrictId }) ?? "");
-
-    /// <summary>Atomic: two sends at the same moment cannot both pass the allowance. allowance null = not limited.</summary>
-    private static async Task<bool> ReserveAsync(MySqlConnection conn, Tenant t, string month, int count, int? allowance)
-    {
-        var p = new { t.ClubId, t.DistrictId, month, count, allowance };
-        await conn.ExecuteAsync(@"INSERT IGNORE INTO comm_usage (fk_club_id, fk_district_id, usage_month, emails_used)
-            VALUES (@ClubId, @DistrictId, @month, 0)", p);
-        return await conn.ExecuteAsync(@"
-            UPDATE comm_usage SET emails_used = emails_used + @count
-            WHERE fk_club_id = @ClubId AND fk_district_id = @DistrictId AND usage_month = @month
-              AND (@allowance IS NULL OR emails_used + @count <= @allowance)", p) == 1;
-    }
-
-    /// <summary>Gives back the allowance of sends that failed (a retry reserves it again).</summary>
-    public static Task ReleaseAsync(MySqlConnection conn, CampaignPlan plan, int count) => count <= 0 ? Task.CompletedTask : conn.ExecuteAsync(@"
-        UPDATE comm_usage SET emails_used = GREATEST(0, emails_used - @count)
-        WHERE fk_club_id = @ClubId AND fk_district_id = @DistrictId AND usage_month = @Month",
-        new { plan.Tenant.ClubId, plan.Tenant.DistrictId, plan.Month, count });
 
     // ── Campaign tracking ────────────────────────────────────────────────────────────────────
 

@@ -4359,6 +4359,9 @@ public partial class DatabaseInitializer
                         KEY ix_chat_reporter (reporter_id, created_at)
                     )");
 
+                // A member's own blocks in chat; ChatService makes the table too, for servers that skip this initializer.
+                await connection.ExecuteAsync(ChatService.CreateBlocksSql);
+
                 // Sync exception log — every collision/parse error/duplicate during member sync
                 // gets written here so admin can review + resolve. No DROP — additive only,
                 // history preserved across deploys.
@@ -5338,7 +5341,6 @@ public partial class DatabaseInitializer
                 await EnsureVolunteerExtrasTablesAsync(connection);
                 // Club website visitor counter: table in DatabaseInitializer.Visits.cs.
                 await EnsureVisitTablesAsync(connection);
-                await EnsureCrossDistrictAccessTablesAsync(connection); // DatabaseInitializer.CrossDistrictAccess.cs
                 // Website builder (gap agent): tables in DatabaseInitializer.WebsiteBuilder.cs.
                 await EnsureWebsiteBuilderTablesAsync(connection);
                 // Hosted checkout and connected payment accounts: DatabaseInitializer.Payments.cs.

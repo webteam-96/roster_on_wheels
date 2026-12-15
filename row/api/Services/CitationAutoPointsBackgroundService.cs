@@ -48,9 +48,12 @@ public class CitationAutoPointsBackgroundService : BackgroundService
         {
             try
             {
-                _logger.LogInformation("Citation auto points calculation started.");
-                await CalculateAllAutoPointsAsync();
-                _logger.LogInformation("Citation auto points calculation completed.");
+                await JobRuns.RunAsync("Citation points", TimeSpan.FromHours(24), async () =>
+                {
+                    _logger.LogInformation("Citation auto points calculation started.");
+                    await CalculateAllAutoPointsAsync();
+                    _logger.LogInformation("Citation auto points calculation completed.");
+                });
             }
             catch (Exception ex)
             {

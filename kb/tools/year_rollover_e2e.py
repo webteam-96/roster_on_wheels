@@ -35,7 +35,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 1800}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 1800}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -73,7 +73,7 @@ outsider = one(f"SELECT pk_member_master_profile_id FROM member_master_profile W
                f"NOT IN (SELECT fk_member_master_profile_id FROM club_members WHERE fk_club_id={club} AND IsActive=1 AND isdeleted=0) LIMIT 1")
 sgt = one("SELECT pk_designation_id FROM designation_master WHERE designation_name='Sergeant at Arms' AND isdeleted=0")
 runs = []
-temp_role = None
+temp_role = temp_grant = None
 
 try:
     # ----- fixtures -----
@@ -170,6 +170,8 @@ try:
     # ----- district -----
     temp_role = one(f"INSERT INTO member_roles (fk_member_master_profile_id, fk_role_id, fk_district_id, fk_club_id, AllClubsAccess, IsActive, isdeleted, created_date) "
                     f"VALUES ({ADMIN}, 2, {district}, NULL, 0, 1, 0, NOW()); SELECT LAST_INSERT_ID();")
+    temp_grant = one("INSERT INTO member_admin_years (fk_member_master_profile_id, fk_club_id, fk_district_id, fk_year_id, AllYears, GrantedDate, IsActive, isdeleted, created_date) "
+                     f"VALUES ({ADMIN}, 0, {district}, 0, 1, NOW(), 1, 0, NOW()); SELECT LAST_INSERT_ID();")
     s, d = call("GET", f"/api/rollover/district/{district}", admin_tok)
     check("district admin previews the district", s == 200, (s, d))
     grp = next((c for c in (d or {}).get("committees", []) if c["sourceId"] == dg), None)
@@ -213,6 +215,8 @@ finally:
     sql(f"DELETE FROM district_committee_group WHERE group_name='{MARK} Group'")
     if temp_role:
         sql(f"DELETE FROM member_roles WHERE pk_member_role_id={temp_role}")
+    if temp_grant:
+        sql(f"DELETE FROM member_admin_years WHERE pk_member_admin_year_id={temp_grant}")
     left = one(f"SELECT (SELECT COUNT(*) FROM sub_groups WHERE GroupName LIKE '{MARK}%') + (SELECT COUNT(*) FROM district_committee_group WHERE group_name LIKE '{MARK}%')")
     check("cleanup left no test rows", left == 0, left)
 

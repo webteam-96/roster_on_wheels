@@ -44,13 +44,19 @@ public class MobileJwtRefreshMiddleware
             }
         }
 
+        // Headers can only be added before the answer starts, so the renewal runs at that moment. Adding them after
+        // the answer (as before 2026-12-15) failed on every answer with a body, and no phone ever got a new token.
+        context.Response.OnStarting(() => { Renew(context, configuration); return Task.CompletedTask; });
         await _next(context);
+    }
 
-        // Only care about authenticated mobile requests
+    private static void Renew(HttpContext context, IConfiguration configuration)
+    {
+        // Only care about authenticated mobile requests; a sign-out must not hand out a new token
         if (context.User?.Identity?.IsAuthenticated != true) return;
 
         var loginType = context.User.FindFirst("loginType")?.Value;
-        if (loginType != "mobile") return;
+        if (loginType != "mobile" || context.Request.Path.StartsWithSegments("/api/mobile/auth/logout")) return;
 
         // Read current token from Authorization header
         var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();

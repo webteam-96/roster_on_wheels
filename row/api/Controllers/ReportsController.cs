@@ -16,9 +16,12 @@ public class ReportsController : ControllerBase
     private readonly IYearTableResolver _yearTables;
     private readonly IProjectCountRules _projectRules;
 
+    private readonly string _frontendUrl;
+
     public ReportsController(IConfiguration config, IYearTableResolver yearTables, IProjectCountRules projectRules)
     {
         _connectionString = config.GetConnectionString("DefaultConnection")!;
+        _frontendUrl = (config["FrontendUrl"] ?? RotaryApi.Services.Brand.PortalOrigin).TrimEnd('/');
         _yearTables = yearTables;
         _projectRules = projectRules;
     }
@@ -1283,11 +1286,7 @@ public class ReportsController : ControllerBase
                    CASE WHEN doc.CustomTypeName IS NOT NULL AND TRIM(doc.CustomTypeName) <> '' THEN CONCAT(t.TypeName, ' (', TRIM(doc.CustomTypeName), ')') ELSE t.TypeName END AS type,
                    doc.CustomTypeName AS customType,
                    doc.OriginalFileName AS fileName,
-                   CASE
-                       WHEN doc.FilePath IS NULL OR doc.FilePath = '' THEN NULL
-                       WHEN doc.FilePath LIKE '/%' THEN doc.FilePath
-                       ELSE CONCAT('/Documents/OCV/Group', doc.fk_club_id, '/', doc.FilePath)
-                   END AS filePath,
+                   CASE WHEN doc.FilePath <> '' THEN CONCAT(@Front, '/clubs/', doc.fk_club_id, '/ocv-gov/v2/report?yearId=', doc.fk_year_id) END AS filePath,
                    doc.FileSize AS fileSize,
                    doc.Amount AS amount,
                    doc.PaidOn AS paidOn,
@@ -1300,6 +1299,7 @@ public class ReportsController : ControllerBase
             LEFT JOIN ocv_document_type t ON t.pk_type_id = doc.fk_type_id
             WHERE doc.isdeleted = 0 AND " + HierarchyScopeSql.ClubLive("c");
         var p = new DynamicParameters();
+        p.Add("Front", _frontendUrl); // private files: the row links to the club's report page, which asks for a sign-in
         if (yearId.HasValue) { sql += " AND doc.fk_year_id = @YearId"; p.Add("YearId", yearId.Value); }
         if (districtId.HasValue) { sql += " AND c.fk_district_id = @DistrictId"; p.Add("DistrictId", districtId.Value); }
         sql += " ORDER BY doc.created_date DESC";

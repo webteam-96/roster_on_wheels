@@ -104,9 +104,9 @@ public class AuthController : ControllerBase
 
     [Authorize]
     [HttpPost("logout")]
-    public ActionResult Logout()
+    public async Task<ActionResult> Logout([FromServices] IConfiguration config, [FromServices] Microsoft.Extensions.Caching.Memory.IMemoryCache cache)
     {
-        // JWT is stateless - client removes the token
+        await SignedOutSessions.EndAsync(HttpContext, config, cache);
         return Ok(new { message = "Logged out successfully." });
     }
 

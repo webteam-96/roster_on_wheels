@@ -1,5 +1,6 @@
 "use client";
 
+import { BASE_PATH } from "@/lib/basePath";
 import { useState, useEffect } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { getOcvReport, getTrfYears, getClub, downloadOcvDocumentBlob } from "@/services/api";
@@ -134,6 +135,8 @@ export default function OcvReportPage() {
   };
 
   const buildExcel = async () => {
+    // The files need a sign-in, so the saved sheet links to this report instead of a short-lived file link.
+    const reportPage = `${window.location.origin}${BASE_PATH}/clubs/${clubId}/ocv-gov/v2/report?yearId=${selectedYearId}`;
     const rows = filteredItems.map((item, idx) => ({
       sno: idx + 1,
       module: item.categoryName,
@@ -143,7 +146,7 @@ export default function OcvReportPage() {
       amount: (item as any).amount || "–",
       paidOn: (item as any).paidOn || "–",
       uploadDate: (item as any).createdDate || "–",
-      viewLink: item.isUploaded && item.filePath ? `${API_BASE_URL}${item.filePath}` : "",
+      viewLink: item.isUploaded ? reportPage : "",
     }));
     // Second section: Live Documents — the SAME module snapshots the Word report renders,
     // fetched from the same backend list so the two documents can never disagree. They can

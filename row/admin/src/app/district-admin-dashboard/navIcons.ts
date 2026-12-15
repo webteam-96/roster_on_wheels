@@ -26,7 +26,6 @@ export const DISTRICT_ADMIN_ICONS: Record<string, IconComponent> = {
   [`${B}/egovernance`]: RiGovernmentLine,
   [`${B}/rcc-goals`]: RiFocus3Line,
   [`${B}/rcc`]: RiFlagLine,
-  [`${B}/disha-goals`]: RiCompass3Line,
   [`${B}/district-set-goals`]: RiAwardLine,
   [`${B}/goal-setting`]: RiFocus3Line,
   [`${B}/goal-setting-rotary`]: RiFocus3Line,

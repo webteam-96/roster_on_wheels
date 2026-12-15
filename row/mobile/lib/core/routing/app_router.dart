@@ -157,7 +157,6 @@ import '../../presentation/screens/prospects/my_prospect_tasks_screen.dart';
 import '../../presentation/screens/friends/friends_screen.dart';
 import '../../presentation/screens/volunteers/my_signups_screen.dart';
 import '../../presentation/screens/volunteers/volunteers_screen.dart';
-import '../../presentation/screens/districts/my_district_access_screen.dart';
 import '../../presentation/screens/surveys/surveys_screen.dart';
 import '../../presentation/screens/donations/donations_screen.dart';
 import '../../presentation/screens/youth/youth_screen.dart';
@@ -286,7 +285,6 @@ class AppRouter {
         GoRoute(path: RouteNames.volunteers, builder: (_, __) => const VolunteersScreen()),
         GoRoute(path: RouteNames.donations, builder: (_, __) => const DonationsScreen()),
         GoRoute(path: RouteNames.myDuties, builder: (_, __) => const MyDutiesScreen()),
-        GoRoute(path: RouteNames.myDistrictAccess, builder: (_, __) => const MyDistrictAccessScreen()),
         GoRoute(path: RouteNames.surveys, builder: (_, __) => const SurveysScreen()),
         GoRoute(path: RouteNames.youth, builder: (_, __) => const YouthScreen()),
         GoRoute(path: RouteNames.serviceHours, builder: (_, __) => const ServiceHoursScreen()),
@@ -365,7 +363,8 @@ class AppRouter {
         GoRoute(path: '/districts/:id/set-goals', builder: (_, state) => districtSetGoalsScreen(int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/rcc-points', builder: (_, state) => rccPointsScreen(int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/goal-reports', builder: (_, state) => clubGoalReportsScreen(int.parse(state.pathParameters['id']!))),
-        GoRoute(path: '/districts/:id/rotary-sync', builder: (_, state) => rotarySyncScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/rotary-sync', builder: (_, state) => rotarySyncScreen(districtId: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/rotary-sync', builder: (_, state) => rotarySyncScreen(clubId: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/youth-admin', builder: (_, state) => youthAdminScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/youth-admin', builder: (_, state) => youthAdminScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/participation-rules', builder: (_, state) => participationRulesScreen(int.parse(state.pathParameters['id']!))),

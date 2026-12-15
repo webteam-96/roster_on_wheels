@@ -27,7 +27,7 @@ public class EventPushBackgroundService : BackgroundService
         _logger.LogInformation("EventPushBackgroundService started.");
         while (!stoppingToken.IsCancellationRequested)
         {
-            try { await ProcessDueEventsAsync(stoppingToken); }
+            try { await JobRuns.RunAsync("Event notifications", TimeSpan.FromMinutes(1), async () => { await ProcessDueEventsAsync(stoppingToken); }); }
             catch (Exception ex) { _logger.LogError(ex, "Error in EventPushBackgroundService loop"); }
             try { await Task.Delay(TimeSpan.FromSeconds(60), stoppingToken); }
             catch (TaskCanceledException) { break; }
@@ -90,7 +90,7 @@ public class EventPushBackgroundService : BackgroundService
         string title, string description, DateTime? eventDate,
         bool isReminder, int? reminderId, CancellationToken ct)
     {
-        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId);
+        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId, PushTokens.Events);
         if (tokenToMember.Count == 0) return;
 
         using var pushCulture = MessageCulture.Use(await PushDispatcher.TenantLanguageAsync(conn, clubId, districtId));

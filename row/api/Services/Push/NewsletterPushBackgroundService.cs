@@ -26,7 +26,7 @@ public class NewsletterPushBackgroundService : BackgroundService
         _logger.LogInformation("NewsletterPushBackgroundService started.");
         while (!stoppingToken.IsCancellationRequested)
         {
-            try { await ProcessDueNewslettersAsync(stoppingToken); }
+            try { await JobRuns.RunAsync("Newsletter notifications", TimeSpan.FromMinutes(1), async () => { await ProcessDueNewslettersAsync(stoppingToken); }); }
             catch (Exception ex) { _logger.LogError(ex, "Error in NewsletterPushBackgroundService loop"); }
             try { await Task.Delay(TimeSpan.FromSeconds(60), stoppingToken); }
             catch (TaskCanceledException) { break; }
@@ -80,7 +80,7 @@ public class NewsletterPushBackgroundService : BackgroundService
         MySqlConnection conn, IFirebasePushService push,
         int newsletterId, int clubId, int? districtId, string title, CancellationToken ct)
     {
-        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId);
+        var tokenToMember = await PushDispatcher.ResolveClubDistrictTokensAsync(conn, clubId, districtId, PushTokens.Newsletters);
         if (tokenToMember.Count == 0) { _logger.LogInformation("Newsletter {Id}: no FCM tokens", newsletterId); return; }
 
         using var pushCulture = MessageCulture.Use(await PushDispatcher.TenantLanguageAsync(conn, clubId, districtId));

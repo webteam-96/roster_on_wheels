@@ -1,6 +1,6 @@
 namespace RotaryApi.DTOs;
 
-// Wallet credit top-up (club/district admins buy Email credits via Razorpay).
+// Wallet credit top-up (club/district admins buy Email credits).
 // Server is authoritative on pricing: the client only sends a base rupee Amount + scope + type;
 // credits, GST and the total charged are computed server-side (never trust the client).
 

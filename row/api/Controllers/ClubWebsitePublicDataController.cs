@@ -1468,7 +1468,8 @@ public class ClubWebsitePublicDataController : ControllerBase
     }
 
     [HttpGet("{clubId:int}/upcoming-events")]
-    public async Task<ActionResult<IEnumerable<PublicUpcomingEventDto>>> GetUpcomingEvents(int clubId, [FromQuery] int limit = 6)
+    public async Task<ActionResult<IEnumerable<PublicUpcomingEventDto>>> GetUpcomingEvents(int clubId, [FromQuery] int limit = 6,
+        [FromServices] RotaryApi.Services.Events.EventsCalendarService registered = null!)
     {
         using var conn = CreateConn();
         await conn.OpenAsync();
@@ -1495,7 +1496,18 @@ public class ClubWebsitePublicDataController : ControllerBase
             new { ClubId = clubId, Limit = limit });
         var events = rows.ToList();
         foreach (var e in events) e.Description = RotaryApi.Services.PublicHtml.CleanIfMarkup(e.Description);   // SEC-XSS-001
-        return Ok(events);
+
+        // The club's public events from Events and QR, with their registration page. None when it is off, not linked or down.
+        var links = events.Select(e => e.RegistrationLink).ToList();
+        var today = DateTime.UtcNow.Date;
+        events.AddRange((await registered.PublicAsync(RotaryApi.Services.Events.EventsLinkService.Club, clubId, today, today.AddYears(2), HttpContext.RequestAborted))
+            .Where(i => !i.LinkedFrom(links))
+            .Select(i => new PublicUpcomingEventDto
+            {
+                Id = i.SiteId(), Title = i.Title, Description = RotaryApi.Services.PublicHtml.CleanIfMarkup(i.Tagline), Venue = i.Venue,
+                EventDate = DateTime.Parse((i.StartsOn ?? i.EndsOn)!, System.Globalization.CultureInfo.InvariantCulture), RegistrationLink = i.Url,
+            }));
+        return Ok(events.OrderBy(e => e.EventDate).Take(Math.Max(0, limit)));
     }
 
     // ── Newsletters (latest first, optional year filter) ──────────────────

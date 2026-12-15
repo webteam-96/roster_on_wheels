@@ -74,7 +74,6 @@ import {
   CreateDocumentRequest, UpdateDocumentRequest,
 } from "@/types/document";
 import { GreetingSettings, UpdateGreetingSettingsRequest } from "@/types/greeting";
-import { CashfreeKyc, CashfreeVendorDetail } from "@/types/cashfreeKyc";
 import { OcvCategory, OcvDocumentType, OcvDocumentListItem, OcvReportItem } from "@/types/ocvGov";
 import { AttendanceListItem, AttendanceDetail, CreateAttendanceRequest, UpdateAttendanceRequest, ClubMemberSimple } from "@/types/attendance";
 import {
@@ -3296,6 +3295,17 @@ export async function getMonthlyReportMeetings(clubId: number, yearId: number, m
   return response.data;
 }
 
+/** A meeting in the attendance register that the month's report does not list yet. */
+export interface RecordedMeeting {
+  attendanceId: number; title: string; date: string; attendance: number; attendancePercentage: number | null;
+}
+export async function getRecordedMeetings(clubId: number, yearId: number, month: number): Promise<RecordedMeeting[]> {
+  return (await api.get(`/api/clubs/${clubId}/monthly-reports/recorded-meetings/${yearId}/${month}`)).data;
+}
+export async function addRecordedMeeting(clubId: number, yearId: number, month: number, attendanceId: number): Promise<void> {
+  await api.post(`/api/clubs/${clubId}/monthly-reports/recorded-meetings/${yearId}/${month}/${attendanceId}`);
+}
+
 export async function getMonthlyReportProjects(clubId: number, yearId: number, month: number): Promise<Record<string, ReportProject[]>> {
   const response = await api.get(`/api/clubs/${clubId}/monthly-reports/projects/${yearId}/${month}`);
   return response.data;
@@ -3574,46 +3584,9 @@ export async function getTrfContributionsByMonth(clubId: number, yearId: number,
 }
 
 // Cashfree KYC
-// Off on ROW (FeatureGate legacy_gateways): the create forms get no vendor accounts.
-export async function getCashfreeKycList(): Promise<CashfreeKyc[]> {
+// ROW has no vendor accounts; the create forms hide their split step.
+export async function getCashfreeKycList(): Promise<{ id: number; vendorId: string; name: string; status: string; isActive: boolean }[]> {
   return [];
-}
-export async function sendCashfreeOtp(): Promise<{ message: string }> {
-  const res = await api.post('/api/cashfree-kyc/send-otp');
-  return res.data;
-}
-export async function verifyCashfreeOtpAndSave(data: {
-  otp: string;
-  kycId?: number | null;
-  vendorId: string;
-  email: string;
-  phone: string;
-  accountHolder: string;
-  accountNumber: string;
-  ifsc: string;
-  name: string;
-  pan: string;
-}): Promise<CashfreeKyc> {
-  const res = await api.post('/api/cashfree-kyc/verify-and-save', data);
-  return res.data;
-}
-export async function deleteCashfreeKyc(kycId: number): Promise<void> {
-  await api.delete(`/api/cashfree-kyc/${kycId}`);
-}
-export async function toggleCashfreeKycActive(kycId: number): Promise<void> {
-  await api.put(`/api/cashfree-kyc/${kycId}/toggle-active`);
-}
-export async function getCashfreeVendorDetail(kycId: number): Promise<CashfreeVendorDetail> {
-  const res = await api.get(`/api/cashfree-kyc/${kycId}/detail`);
-  return res.data;
-}
-export async function refreshAllCashfreeStatus(): Promise<{ message: string; updatedCount: number }> {
-  const res = await api.post('/api/cashfree-kyc/refresh-all');
-  return res.data;
-}
-export async function refreshCashfreeVendorStatus(kycId: number): Promise<{ status: string }> {
-  const res = await api.post(`/api/cashfree-kyc/${kycId}/refresh`);
-  return res.data;
 }
 
 // ── Weblinks ─────────────────────────────────────────────────────────
@@ -4025,7 +3998,7 @@ export async function verifyMembershipDuesOtp(id: number, data: any) {
 }
 /** A hosted checkout session as the public API reports it (no personal data). */
 export interface CheckoutSessionView {
-  status: "open" | "paid" | "failed" | "cancelled";
+  status: "open" | "paid" | "failed" | "cancelled" | "refunded";
   amount: number;
   currency: string;
   description: string;
@@ -4275,6 +4248,8 @@ export async function getCreditNotifications() {
 export interface ChannelRecipientInfo {
   emailRecipientCount: number;
   emailRemaining: number;
+  /** This month's allowance plus bought credits; null = no limit. */
+  emailAvailable: number | null;
 }
 export async function getClubRecipientInfo(clubId: number): Promise<ChannelRecipientInfo> {
   const res = await api.get(`/api/recipient-info/club/${clubId}`);
@@ -5868,55 +5843,9 @@ export interface RazorpayRouteAccount {
   createdDate: string; modifiedDate: string | null;
   accountNumber?: string | null; beneficiaryName?: string | null; ifsc?: string | null;
 }
-// Off on ROW (FeatureGate legacy_gateways).
+// ROW has no payout accounts; the forms hide their split parts.
 export async function getRazorpayRouteAccounts(_activeOnly = false): Promise<RazorpayRouteAccount[]> {
   return [];
-}
-// Sends a 6-digit OTP to the logged-in SuperAdmin's own email; required before create.
-export async function sendRazorpayRouteOtp(): Promise<{ success: boolean; email: string }> {
-  const { data } = await api.post(`/api/admin/razorpay-route-accounts/send-otp`);
-  return data;
-}
-// Pull live activation status from Razorpay for one account / all pending accounts.
-export async function refreshRazorpayRouteAccount(id: number): Promise<{ success: boolean; status: string | null }> {
-  const { data } = await api.post(`/api/admin/razorpay-route-accounts/${id}/refresh`);
-  return data;
-}
-export async function refreshAllRazorpayRouteAccounts(): Promise<{ success: boolean; refreshed: number }> {
-  const { data } = await api.post(`/api/admin/razorpay-route-accounts/refresh-all`);
-  return data;
-}
-// Minimal Razorpay Route onboarding — the backend creates the linked account (+ Route product +
-// settlement bank) ON Razorpay with generic defaults for everything not supplied here, and stores
-// the returned acc_… id. Only name, email, account number + IFSC are needed; the rest is optional.
-export interface RouteAccountOnboardingPayload {
-  name?: string; isActive: boolean; notes?: string | null;
-  email: string; legalBusinessName: string; customerFacingBusinessName?: string;
-  businessType?: string;                                   // explicitly chosen (no longer PAN-derived)
-  pan?: string; gst?: string;                              // KYC: business PAN + GST (name-on-doc = legalBusinessName)
-  bankAccountNumber: string; bankIfsc: string; bankBeneficiaryName?: string;
-  otp: string;
-}
-export interface RouteAccountOnboardingResult {
-  success: boolean; id: number; accountId: string; status: string | null; warnings: string[];
-}
-export async function createRazorpayRouteAccount(payload: RouteAccountOnboardingPayload): Promise<RouteAccountOnboardingResult> {
-  const { data } = await api.post(`/api/admin/razorpay-route-accounts`, payload);
-  return data;
-}
-export async function updateRazorpayRouteAccount(id: number, payload: {
-  accountId: string; name: string; isActive: boolean; notes?: string | null;
-  // Settlement bank details — Razorpay's Route API doesn't reliably echo these back, so this is
-  // the SuperAdmin re-entering/backfilling what they already typed in at onboarding. Optional:
-  // omit to leave the currently-stored value unchanged.
-  bankAccountNumber?: string; bankIfsc?: string;
-}) {
-  const { data } = await api.put(`/api/admin/razorpay-route-accounts/${id}`, payload);
-  return data;
-}
-export async function deleteRazorpayRouteAccount(id: number) {
-  const { data } = await api.delete(`/api/admin/razorpay-route-accounts/${id}`);
-  return data;
 }
 
 // ── Public (open) club-website pay page — reached from the encrypted reminder link ──
@@ -7554,6 +7483,8 @@ export interface CommUsage {
   allowance: number | null;
   used: number;
   remaining: number | null;
+  /** Bought credits, used once the allowance is spent. */
+  credits: number;
   campaigns: CampaignCounts[];
 }
 
@@ -7695,6 +7626,19 @@ export async function answerTargetProposal(clubId: number, id: number, answer: {
 }
 
 // ── Booth sign-ups and onboarding kits (build spec 3.1, 3.2) ─────────────────
+/** Super Admin > Payments to check: money that does not match its order, orders paid twice, refunds and disputes. */
+export interface PaymentIssue {
+  id: number; kind: "mismatch" | "duplicate" | "refund" | "dispute"; flow: string | null; merchantOrderId: string | null;
+  gatewayPaymentId: string; description: string | null; amount: number | null; currency: string | null; note: string;
+  createdAt: string; resolvedAt: string | null; resolvedBy: string | null; resolution: string | null;
+}
+export async function getPaymentIssues(): Promise<PaymentIssue[]> {
+  return (await api.get<PaymentIssue[]>("/api/payment-issues")).data;
+}
+export async function resolvePaymentIssue(id: number, note: string): Promise<void> {
+  await api.post(`/api/payment-issues/${id}/resolve`, { note });
+}
+
 export interface BoothSignup {
   id: number; districtId: number; districtNumber: string | null; editionCode: string; memberBand: string | null;
   contactName: string; contactEmail: string; status: "awaiting_payment" | "provisioned" | "rejected";
@@ -8078,34 +8022,6 @@ export async function getClubSecurityPolicy(clubId: number): Promise<ClubSecurit
 }
 export async function setClubSecurityPolicy(clubId: number, requireMfa: boolean): Promise<ClubSecurityPolicy> {
   return (await api.put(`/api/account-security/club-policy/${clubId}`, { requireMfa })).data;
-}
-
-// ===== Cross-district access (gap agent) =====
-export type DistrictAccessStatus = "active" | "scheduled" | "expiring" | "expired" | "revoked";
-export interface DistrictAccessGrant {
-  id: number; memberId: number; memberName: string | null; districtId: number; districtNumber: string | null;
-  canWrite: boolean; purpose: string; note: string | null; startsAtUtc: string; expiresAtUtc: string;
-  grantedBy: number; grantedByName: string | null; grantedAtUtc: string;
-  revokedAtUtc: string | null; revokedByName: string | null; revokeReason: string | null; status: DistrictAccessStatus;
-}
-export interface DistrictAccessList { items: DistrictAccessGrant[]; counts: Partial<Record<DistrictAccessStatus, number>>; expiringSoonDays: number }
-export interface DistrictAccessMember { id: number; name: string; clubName: string | null; districtNumber: string | null }
-export async function getDistrictAccessGrants(status?: string): Promise<DistrictAccessList> {
-  return (await api.get("/api/district-access-grants", { params: status ? { status } : undefined })).data;
-}
-export async function getDistrictAccessDistricts(): Promise<{ id: number; districtNumber: string }[]> {
-  return (await api.get("/api/district-access-grants/districts")).data;
-}
-export async function searchDistrictAccessMembers(q: string): Promise<DistrictAccessMember[]> {
-  return (await api.get("/api/district-access-grants/members", { params: { q } })).data;
-}
-export async function createDistrictAccessGrant(body: {
-  memberId: number; districtId: number; canWrite: boolean; purpose: string; note?: string; startsAtUtc: string; expiresAtUtc: string;
-}): Promise<{ id: number }> {
-  return (await api.post("/api/district-access-grants", body)).data;
-}
-export async function revokeDistrictAccessGrant(id: number, reason?: string): Promise<void> {
-  await api.post(`/api/district-access-grants/${id}/revoke`, { reason });
 }
 
 // ===== Invoices and statements (gap agent) =====
@@ -9530,4 +9446,49 @@ export async function deleteEventTemplate(clubId: number, id: number): Promise<v
 /** andLater: this event and every later event of its repeat. */
 export async function deleteClubEvent(clubId: number, id: number, andLater: boolean): Promise<void> {
   await api.delete(`/api/clubs/${clubId}/upcoming-events/${id}`, { params: andLater ? { andLater: true } : {} });
+}
+
+// Members from a spreadsheet (Super Admin only)
+export interface MemberImportPreviewRow {
+  row: number; name: string; email: string | null; mobile: string | null;
+  status: "new" | "duplicate" | "invalid"; reason: string | null;
+}
+export interface MemberImportResult { created: number; notAdded: MemberImportPreviewRow[] }
+export async function previewMemberImport(clubId: number, rows: object[]): Promise<MemberImportPreviewRow[]> {
+  return (await api.post(`/api/clubs/${clubId}/members/import/preview`, { rows })).data;
+}
+export async function importClubMembers(clubId: number, rows: object[], sendWelcomeEmail: boolean): Promise<MemberImportResult> {
+  return (await api.post(`/api/clubs/${clubId}/members/import`, { rows, sendWelcomeEmail })).data;
+}
+
+// Public payment pages: does the club or district being paid collect online? id = the dues, link or campaign.
+export type PaymentPageKind = "club_dues" | "membership_dues" | "event_link" | "donation";
+export async function getCollectsOnline(kind: PaymentPageKind, id: number): Promise<{ online: boolean; message: string | null }> {
+  return (await publicApi.get(`/api/public/collects-online/${kind}/${id}`)).data;
+}
+
+// Members where ROW and Rotary.org differ. Reads the list ROW last fetched; accepting copies one value into ROW.
+export interface RotaryDifference { field: string; label: string; inRow: string | null; inRotary: string; canAccept: boolean }
+export interface RotaryDifferencesReport {
+  hasRotaryId: boolean; fetchedAt: string | null;
+  members: { memberId: number; name: string; differences: RotaryDifference[] }[];
+  onlyInRow: string[]; onlyInRotary: string[];
+}
+export async function getRotaryDifferences(clubId: number): Promise<RotaryDifferencesReport> {
+  return (await api.get(`/api/clubs/${clubId}/rotary-differences`)).data;
+}
+export async function acceptRotaryDifference(clubId: number, memberId: number, field: string): Promise<void> {
+  await api.post(`/api/clubs/${clubId}/rotary-differences/accept`, { memberId, field });
+}
+export async function refreshRotaryDifferences(clubId: number): Promise<void> {
+  await api.post(`/api/clubs/${clubId}/rotary-differences/refresh`, null, { timeout: 300_000 });
+}
+
+/** One background job: its last run, and its last failure in the past 60 days. */
+export interface BackgroundJob {
+  name: string; state: "ok" | "failed" | "late"; everySeconds: number; lastAt: string; lastMs: number;
+  lastFailedAt: string | null; lastError: string | null; failedLast7Days: number;
+}
+export async function getBackgroundJobs(): Promise<BackgroundJob[]> {
+  return (await api.get("/api/background-jobs")).data;
 }

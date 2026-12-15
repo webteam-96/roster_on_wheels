@@ -64,6 +64,15 @@ public class ChatController : ControllerBase, IActionFilter
 
     [HttpPost("messages/{messageId:long}/report")]
     public async Task<IActionResult> Report(long messageId, [FromBody] ReportChatMessageDto dto) => Reply(this, await _chat.ReportAsync(Me, messageId, dto.Reason));
+
+    [HttpGet("blocks")]
+    public async Task<IActionResult> Blocks() => Ok(await _chat.BlocksAsync(Me));
+
+    [HttpPost("blocks")]
+    public async Task<IActionResult> Block([FromBody] BlockChatMemberDto dto) => Reply(this, await _chat.BlockAsync(Me, dto));
+
+    [HttpDelete("blocks/{memberId:int}")]
+    public async Task<IActionResult> Unblock(int memberId) => Reply(this, await _chat.UnblockAsync(Me, memberId));
 }
 
 /// <summary>

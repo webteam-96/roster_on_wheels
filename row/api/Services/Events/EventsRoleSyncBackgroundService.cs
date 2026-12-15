@@ -33,10 +33,13 @@ public class EventsRoleSyncBackgroundService(IServiceScopeFactory scopes, IOptio
             if (!options.CurrentValue.Usable) continue; // kill switch: checked each night, so turning Events on needs no restart
             try
             {
-                if (!await FeatureGate.IsOnAsync(EventsLinkService.FeatureKey, _cs)) continue;
-                using var scope = scopes.CreateScope();
-                await RunOnceAsync(scope.ServiceProvider.GetRequiredService<EventsLinkService>(), log, stoppingToken,
-                    options.CurrentValue.GrantSuperAdmin);
+                await JobRuns.RunAsync("Events roles", TimeSpan.FromHours(24), async () =>
+                {
+                    if (!await FeatureGate.IsOnAsync(EventsLinkService.FeatureKey, _cs)) return;
+                    using var scope = scopes.CreateScope();
+                    await RunOnceAsync(scope.ServiceProvider.GetRequiredService<EventsLinkService>(), log, stoppingToken,
+                        options.CurrentValue.GrantSuperAdmin);
+                });
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {

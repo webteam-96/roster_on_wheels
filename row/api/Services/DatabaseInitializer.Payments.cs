@@ -19,6 +19,26 @@ public partial class DatabaseInitializer
         using var connection = RowDb.Connect(_connectionString);
         await connection.OpenAsync();
         await EnsurePaymentCheckoutTablesAsync(connection);
+        // Mismatches, refunds, disputes (PaymentIssues); same SQL in 2026-12-15-payment-issues.sql.
+        await connection.ExecuteAsync(@"
+            CREATE TABLE IF NOT EXISTS payment_issues (
+                pk_id BIGINT NOT NULL AUTO_INCREMENT,
+                kind VARCHAR(20) NOT NULL,
+                gateway_payment_id VARCHAR(100) NOT NULL,
+                session_token CHAR(64) NULL,
+                flow VARCHAR(30) NULL,
+                merchant_order_id VARCHAR(100) NULL,
+                description VARCHAR(300) NULL,
+                amount DECIMAL(14,2) NULL,
+                currency VARCHAR(10) NULL,
+                note VARCHAR(500) NOT NULL,
+                created_at DATETIME NOT NULL,
+                resolved_at DATETIME NULL,
+                resolved_by INT NULL,
+                resolution VARCHAR(500) NULL,
+                PRIMARY KEY (pk_id),
+                UNIQUE KEY uq_payment_issue (gateway_payment_id, kind)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         // Stripe Connect account id (acct_...).
         await AddColumnIfNotExists(connection, "payment_accounts", "gateway_account_id", "VARCHAR(64) NULL AFTER gateway");
         // Processing fee passed on to the payer; amount = price + fee_amount.

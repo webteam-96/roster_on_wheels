@@ -15,7 +15,7 @@ public static partial class OcvReportWordBuilder
 {
     private const string Top = "ocv_top";
 
-    public static byte[] BuildReportV2(OcvWordReportData data, IEnumerable<OcvReportItemDto> reportItems, string mediaBase)
+    public static byte[] BuildReportV2(OcvWordReportData data, IEnumerable<OcvReportItemDto> reportItems, string mediaBase, string? signInPage)
     {
         var items = (reportItems ?? Enumerable.Empty<OcvReportItemDto>()).ToList();
         // Not in the Word report (user 2026-11-13): TRF Contributions, Announcements, Upcoming Events, Documents;
@@ -208,7 +208,7 @@ public static partial class OcvReportWordBuilder
             for (int i = 0; i < data.Documents.Count; i++)
             {
                 var d = data.Documents[i];
-                try { DocumentCard(main, body, mediaBase, d, i + 1, ref imgId); }
+                try { DocumentCard(main, body, signInPage, d, i + 1, ref imgId); }
                 catch { body.Append(MutedPara($"{i + 1}.  Could not be included in this report.")); }
             }
 
@@ -261,7 +261,7 @@ public static partial class OcvReportWordBuilder
     }
 
     // One uploaded document: title (gold bar, link target), facts, the document itself as image(s), download link.
-    private static void DocumentCard(MainDocumentPart main, Body body, string mediaBase, OcvWordDocument d, int index, ref uint imgId)
+    private static void DocumentCard(MainDocumentPart main, Body body, string? signInPage, OcvWordDocument d, int index, ref uint imgId)
     {
         var label = string.IsNullOrWhiteSpace(d.CustomTypeName) ? d.TypeName : $"{d.TypeName} ({d.CustomTypeName!.Trim()})";
         CardTitle(body, $"{index}.  {(string.IsNullOrWhiteSpace(label) ? "(untitled)" : label)}", $"ocv_doc_{index}", 100 + index);
@@ -280,7 +280,8 @@ public static partial class OcvReportWordBuilder
             var ext = string.IsNullOrWhiteSpace(d.Extension) ? "file" : d.Extension!.ToUpperInvariant();
             body.Append(MutedPara($"[{ext}] {(string.IsNullOrWhiteSpace(d.OriginalFileName) ? "attachment" : d.OriginalFileName)} - open it with the link below."));
         }
-        body.Append(P(60, R("Document:  ", 18, bold: true, color: WordKit.Muted), WebLink(main, DocUrl(mediaBase, d.FilePath!), "Download / open", 18)));
+        if (signInPage != null)
+            body.Append(P(60, R("Document:  ", 18, bold: true, color: WordKit.Muted), WebLink(main, signInPage, "Open in ROW (sign in first)", 18)));
         BackToTop(body, Top);
     }
 

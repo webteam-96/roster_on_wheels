@@ -61,4 +61,4 @@ export interface CheckoutUrls {
 }
 
 /** Result of a verify call made from a return page. */
-export type CheckoutStatus = "paid" | "pending" | "failed" | "cancelled";
+export type CheckoutStatus = "paid" | "pending" | "failed" | "cancelled" | "refunded";

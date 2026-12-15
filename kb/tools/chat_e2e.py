@@ -26,7 +26,7 @@ def b64(b):
 
 def token(member_id, roles, **extra):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 900, **extra}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 900, **extra}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -250,6 +250,37 @@ try:
     check("forced re-login: hub refuses the old token",
           call("POST", f"/api/chat/hub/negotiate?negotiateVersion=1&access_token={t_stale}")[0] == 401)
 
+    # Blocking: one member's own choice, in direct chats and groups (App Review guideline 1.2).
+    direct_body = lambda m: {"kind": "direct", "scope": "club", "ownerId": club, "memberIds": [m]}
+    s, bg = call("POST", "/api/chat/conversations", t1, {"kind": "group", "scope": "club", "ownerId": club, "memberIds": [p2], "title": "E2E block"})
+    s, bad = send(t2, bg["id"], "unkind e2e")
+    check("cannot block yourself", call("POST", "/api/chat/blocks", t1, {"memberId": p1})[0] == 400)
+    check("cannot block someone outside your chats", call("POST", "/api/chat/blocks", t1, {"memberId": outsider})[0] == 404)
+    check("signed out cannot block", call("POST", "/api/chat/blocks", None, {"memberId": p2})[0] == 401)
+    check("block from a message", call("POST", "/api/chat/blocks", t1, {"memberId": p2, "messageId": bad["id"]})[0] == 204)
+    check("blocking twice changes nothing", call("POST", "/api/chat/blocks", t1, {"memberId": p2})[0] == 204
+          and sql(f"SELECT COUNT(*) FROM chat_blocks WHERE blocker_id={p1}") == "1")
+    check("the moderators get the message", sql(f"SELECT COUNT(*) FROM chat_reports WHERE message_id={bad['id']} AND reporter_id={p1}") == "1")
+    check("block list names the member", [b["memberId"] for b in call("GET", "/api/chat/blocks", t1)[1]] == [p2])
+    check("the other member's block list stays empty", call("GET", "/api/chat/blocks", t2)[1] == [])
+    ids1 = lambda: [m["id"] for m in call("GET", f"/api/chat/conversations/{bg['id']}/messages", t1)[1]]
+    check("group: earlier message gone for the blocker", bad["id"] not in ids1())
+    bc, bq, _ = hub(t1)
+    s, bad2 = send(t2, bg["id"], "second unkind e2e")
+    check("group: the blocked member can still post", s == 200, (s, bad2))
+    check("group: new message not shown to the blocker", bad2["id"] not in ids1())
+    check("group: no real-time copy to the blocker", "second unkind e2e" not in poll(bc, bq, 4))
+    call("DELETE", f"/api/chat/hub?id={bc}&{bq}")
+    mine = next(c for c in call("GET", "/api/chat/conversations", t1)[1] if c["id"] == bg["id"])
+    check("group: not counted unread, not the preview", mine["unread"] == 0 and mine["lastBody"] is None, mine)
+    check("direct chat leaves the blocker's list", all(c["id"] != conv for c in call("GET", "/api/chat/conversations", t1)[1]))
+    check("direct: the blocked member cannot write", send(t2, conv, "hi")[0] == 403)
+    check("direct: the blocker cannot write either", send(t1, conv, "hi")[0] == 403)
+    check("direct: the blocked member cannot open it again", call("POST", "/api/chat/conversations", t2, direct_body(p1))[0] == 403)
+    check("unblock", call("DELETE", f"/api/chat/blocks/{p2}", t1)[0] == 204 and call("GET", "/api/chat/blocks", t1)[1] == [])
+    check("after unblocking the messages are back", bad["id"] in ids1() and bad2["id"] in ids1())
+    check("after unblocking the direct chat works", send(t2, conv, "hi again")[0] == 200)
+
     # Reports and moderation.
     check("member reports a message", call("POST", f"/api/chat/messages/{m1['id']}/report", t2, {"reason": "Not kind"})[0] == 204)
     check("reporting it again keeps one report", call("POST", f"/api/chat/messages/{m1['id']}/report", t2, {"reason": "again"})[0] == 204
@@ -304,6 +335,7 @@ finally:
             f"WHERE pk_member_master_profile_id={p3}")
     if temp_role:
         sql(f"DELETE FROM member_roles WHERE pk_member_role_id={temp_role}")
+    sql(f"DELETE FROM chat_blocks WHERE blocker_id={p1} AND blocked_id={p2}")
     sql(f"DELETE FROM chat_reports WHERE pk_report_id>{start_report}")
     sql(f"DELETE FROM chat_messages WHERE pk_message_id>{start_msg}")
     sql(f"DELETE FROM chat_members WHERE conversation_id>{start_conv}")

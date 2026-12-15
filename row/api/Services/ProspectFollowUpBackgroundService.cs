@@ -56,11 +56,14 @@ public class ProspectFollowUpBackgroundService : BackgroundService
         {
             try
             {
-                if (await FeatureGate.IsOnAsync(ProspectFollowUpService.FeatureKey, _cs))
+                await JobRuns.RunAsync("Prospect follow-ups", TimeSpan.FromMinutes(1), async () =>
                 {
-                    await RemindAsync(stoppingToken);
-                    await SendPendingAsync(stoppingToken);
-                }
+                    if (await FeatureGate.IsOnAsync(ProspectFollowUpService.FeatureKey, _cs))
+                    {
+                        await RemindAsync(stoppingToken);
+                        await SendPendingAsync(stoppingToken);
+                    }
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Prospect follow-up tick failed"); }
             try { await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken); }

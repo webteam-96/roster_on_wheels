@@ -12,15 +12,14 @@ public interface ICreditManagementService
     Task<(int BalanceBefore, int BalanceAfter)> ManualDeductAsync(int creditId, int count, string reason, int userId);
     Task<CreditHistoryDto> GetCreditHistoryAsync(int creditId);
     Task<CreditBalanceDto> GetClubCreditBalanceAsync(int clubId, bool isDistrict = false);
-    Task DeductCreditAsync(int clubId, string creditType, int count, bool isDistrict = false);
     Task<List<CreditNotificationDto>> CheckExpiringCreditsAsync(int clubId);
-    Task<bool> HasSufficientCreditsAsync(int clubId, string creditType, int count, bool isDistrict = false);
-    Task DeductWithHistoryAsync(int clubId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);
-    Task DeductDistrictWithHistoryAsync(int districtId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId);
-    // Atomic check + deduct; false (nothing deducted) when the balance is short. Deduct*WithHistoryAsync throw instead.
-    Task<bool> TryDeductWithHistoryAsync(int walletId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);
     Task<List<CreditUsageHistoryDto>> GetUsageHistoryAsync(int? clubId, int? districtId, string? creditType, int page, int pageSize, string? level = null);
-    Task<int> GetDeductedAmountAsync(int clubId, string creditType, string source, int sourceId, bool isDistrict = false);
-    Task RefundWithHistoryAsync(int clubId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);
     Task<CreditBalanceDto> GetDistrictCreditBalanceAsync(int districtId);
+    // Sending email: EmailMeter (this month's allowance first, then bought credits). walletId = club id, or district id.
+    Task<EmailMeter.Balance> GetEmailBalanceAsync(int walletId, bool isDistrict);
+    /// <summary>Throws with what is left when count emails cannot be paid for.</summary>
+    Task RequireEmailsAsync(int walletId, int count, bool isDistrict = false);
+    /// <summary>Atomic check and take; false, with nothing taken, when the balance is short.</summary>
+    Task<bool> TryTakeEmailsAsync(int walletId, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);
+    Task GiveBackEmailsAsync(int walletId, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);
 }

@@ -39,7 +39,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 1800}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 1800}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -95,7 +95,8 @@ PRESIDENT = ("SELECT m.pk_member_master_profile_id FROM board_of_directors b "
              "JOIN member_master_profile m ON m.pk_member_master_profile_id=b.fk_member_master_profile_id AND m.isdeleted=0 "
              "WHERE b.fk_club_id={c} AND b.isdeleted=0 ORDER BY b.pk_board_director_id DESC LIMIT 1")
 NO_ROLES = "NOT IN (SELECT fk_member_master_profile_id FROM member_roles WHERE fk_role_id<>1 AND IsActive=1 AND IFNULL(isdeleted,0)=0)"
-ACTIVE = "cm.IsActive=1 AND IFNULL(cm.isdeleted,0)=0 AND cm.IsHonoraryMember=0"
+ACTIVE = ("cm.IsActive=1 AND IFNULL(cm.isdeleted,0)=0 AND cm.IsHonoraryMember=0 AND EXISTS (SELECT 1 FROM member_master_profile live "
+          "WHERE live.pk_member_master_profile_id=cm.fk_member_master_profile_id AND live.isdeleted=0)")
 # Club C: its president has an email and is an active member; the district has no escalation rules, DG, meeting rules or
 # District Dues this year; C has no AG, no growth target and no meeting with attendance last month.
 club, district = one(f"""SELECT b.fk_club_id, c.fk_district_id FROM board_of_directors b
@@ -146,14 +147,15 @@ sa = one("SELECT fk_member_master_profile_id FROM member_roles WHERE fk_role_id=
 email_of = lambda m: sql(f"SELECT EmailId FROM member_master_profile WHERE pk_member_master_profile_id={m}")
 name_of = lambda m: sql(f"SELECT MemberName FROM member_master_profile WHERE pk_member_master_profile_id={m}")
 # The milestone celebrant (as engagement_e2e): a join anniversary in the last 7 days, an email, a club in another district.
-YEARS = "TIMESTAMPDIFF(YEAR, cm.JoinedDate, CURDATE())"
-celebrant, district2, years = one(
-    f"SELECT cm.fk_member_master_profile_id, c.fk_district_id, {YEARS} FROM club_members cm {CHAIN.format(c='cm.fk_club_id')}"
+# Nobody joins on cue, so one member's joining date is moved to ten years ago yesterday and put back at the end.
+years = 10
+celebrant, district2, celebrant_row = one(
+    f"SELECT cm.fk_member_master_profile_id, c.fk_district_id, cm.pk_club_member_id FROM club_members cm {CHAIN.format(c='cm.fk_club_id')}"
     "JOIN member_master_profile m ON m.pk_member_master_profile_id=cm.fk_member_master_profile_id AND m.isdeleted=0 "
-    f"WHERE cm.IsActive=1 AND IFNULL(cm.isdeleted,0)=0 AND {YEARS} BETWEEN 1 AND 100 AND c.fk_district_id<>{district} "
-    f"AND DATE_ADD(cm.JoinedDate, INTERVAL {YEARS} YEAR) >= CURDATE() - INTERVAL 6 DAY AND IFNULL(m.EmailId,'')<>'' "
-    f"AND NOT EXISTS (SELECT 1 FROM engagement_events e WHERE e.dedupe_key=CONCAT('MILESTONE:', cm.fk_member_master_profile_id, ':', {YEARS})) "
-    "ORDER BY 1 LIMIT 1")
+    f"WHERE cm.IsActive=1 AND IFNULL(cm.isdeleted,0)=0 AND c.fk_district_id<>{district} AND IFNULL(m.EmailId,'')<>'' "
+    f"AND NOT EXISTS (SELECT 1 FROM engagement_events e WHERE e.dedupe_key=CONCAT('MILESTONE:', cm.fk_member_master_profile_id, ':{years}')) "
+    "AND (SELECT COUNT(*) FROM club_members o WHERE o.fk_member_master_profile_id=cm.fk_member_master_profile_id)=1 ORDER BY 1 LIMIT 1")
+celebrant_joined = sql(f"SELECT JoinedDate FROM club_members WHERE pk_club_member_id={celebrant_row}")
 t = {k: token(v, r) for k, v, r in [("sa", sa, "SuperAdmin"), ("dadmin", dadmin, "Admin"), ("plain", plain, "Member"),
                                      ("president", president, "Member"), ("ag", ag, "Member"), ("dg", dg, "Member"),
                                      ("other", other_admin, "Admin")]}
@@ -420,6 +422,8 @@ try:
     label_m = f"{years} {'year' if years == 1 else 'years'} in Rotary"
     mail_q = (f"FROM email_log WHERE pk_id>{email_mark} AND subject='Congratulations on {label_m}' AND recipient_email='{esc(email_of(celebrant))}'")
 
+    sql(f"UPDATE club_members SET JoinedDate=CURDATE() - INTERVAL 1 DAY - INTERVAL {years} YEAR WHERE pk_club_member_id={celebrant_row}")
+
     def milestone(message):
         sql(f"DELETE FROM engagement_events WHERE dedupe_key='MILESTONE:{celebrant}:{years}'")
         call("PUT", E2, t["sa"], {"milestoneYears": [years], "governorMessage": message})
@@ -487,6 +491,7 @@ finally:
         f"DELETE FROM email_log WHERE pk_id>{email_mark} AND (subject LIKE '% held fewer meetings than the district''s rule' "
         "OR subject LIKE '% is behind its targets' OR subject LIKE '% reached its % target' OR subject LIKE 'Congratulations on %')",
         f"DELETE FROM comm_templates WHERE modified_by={M}",
+        f"UPDATE club_members SET JoinedDate={'NULL' if celebrant_joined == 'NULL' else repr(celebrant_joined)} WHERE pk_club_member_id={celebrant_row}",
     ]
     for d, before in comm_before.items():
         steps.append(f"DELETE FROM comm_settings WHERE fk_club_id=0 AND fk_district_id={d}" if before is None else

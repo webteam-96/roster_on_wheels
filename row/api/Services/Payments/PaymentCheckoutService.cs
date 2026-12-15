@@ -99,19 +99,11 @@ public static class SimulatedSettlements
     }
 }
 
-/// <summary>
-/// The Cashfree and Razorpay code paths, kept but never run on ROW. No setting turns them on: order creation refuses
-/// without a checkout gateway, status routes only read, and their background jobs are not started.
-/// </summary>
-public static class LegacyGateways
-{
-    public static readonly bool Enabled = false;
-    public const string NoGatewayMessage = "Online payments are not available yet.";
-}
-
 /// <summary>Picks the configured gateway and stores each session. Payments:Provider unset = the seam is off.</summary>
 public sealed class PaymentCheckoutService
 {
+    public const string NoGatewayMessage = "Online payments are not available yet.";
+
     private readonly string _conn;
     private readonly string _frontendUrl;
     private readonly IConfiguration _config;
@@ -162,7 +154,7 @@ public sealed class PaymentCheckoutService
     {
         if (_gateway == null) throw new InvalidOperationException("Online payments are not switched on.");
         if (IsSimulated && !await IsSimulationAllowedAsync(r.Flow, r.FlowRef))
-            throw new InvalidOperationException(LegacyGateways.NoGatewayMessage);
+            throw new InvalidOperationException(NoGatewayMessage);
         if (!await CollectsOnlineAsync(r.Flow, r.FlowRef))
             throw new InvalidOperationException(OfflineOnlyMessage);
         // Owner, 2026-12-03: on every payment the payer covers the gateway's fee, so the receiver gets the full price.
@@ -192,7 +184,29 @@ public sealed class PaymentCheckoutService
     /// </summary>
     public async Task<bool> CollectsOnlineAsync(string flow, long flowRef)
     {
-        if (!StripePaymentGateway.PayeeSql.TryGetValue(flow, out var sql)) return true;
+        return !StripePaymentGateway.PayeeSql.TryGetValue(flow, out var sql) || await PayeeCollectsOnlineAsync(sql, flowRef);
+    }
+
+    // Who is paid by a dues campaign, a payment link or a donation campaign, before any order exists. Same payee as
+    // StripePaymentGateway.PayeeSql finds from the order.
+    private static readonly Dictionary<string, string> PageSql = new()
+    {
+        [PaymentSettlementService.FlowClubDues] = "SELECT 'district' AS OwnerType, fk_district_id AS OwnerId FROM club_dues WHERE pk_club_dues_id = @Id",
+        [PaymentSettlementService.FlowMembershipDues] =
+            "SELECT IF(fk_club_id > 0, 'club', 'district') AS OwnerType, IF(fk_club_id > 0, fk_club_id, fk_district_id) AS OwnerId FROM membership_dues WHERE pk_membership_dues_id = @Id",
+        [PaymentSettlementService.FlowEventLink] =
+            "SELECT IF(fk_club_id > 0, 'club', 'district') AS OwnerType, IF(fk_club_id > 0, fk_club_id, fk_district_master_id) AS OwnerId FROM event_payment_links WHERE pk_id = @Id",
+        [PaymentSettlementService.FlowDonation] =
+            "SELECT scope_type AS OwnerType, scope_id AS OwnerId FROM donation_campaigns WHERE pk_campaign_id = @Id AND scope_type IN ('district','club')",
+    };
+
+    /// <summary>The same switch for a public payment page, so it can leave out the Pay button instead of refusing after
+    /// the click. Null when the page kind is unknown.</summary>
+    public async Task<bool?> PageCollectsOnlineAsync(string flow, int id) =>
+        PageSql.TryGetValue(flow, out var sql) ? await PayeeCollectsOnlineAsync(sql, id) : null;
+
+    private async Task<bool> PayeeCollectsOnlineAsync(string sql, long flowRef)
+    {
         await using var conn = Conn();
         var payee = await conn.QueryFirstOrDefaultAsync<Payee>(sql, new { Id = flowRef });
         if (payee is not { OwnerId: > 0 }) return true; // the gateway refuses an order with no payee
@@ -246,27 +260,54 @@ public sealed class PaymentCheckoutService
             FROM payment_checkout_sessions WHERE session_token = @Token", new { Token = token });
     }
 
-    /// <summary>
-    /// Atomic: only the one caller that moves an unexpired session out of 'open' gets true. A real gateway's signed
-    /// confirmation passes ignoreExpiry: the money was taken, so a late webhook must still settle.
-    /// </summary>
-    public async Task<bool> TryCloseAsync(string token, string status, string? gatewayPaymentId, bool ignoreExpiry = false)
+    /// <summary>Ends an open session without a payment (failed, cancelled). False when it is no longer open.</summary>
+    public async Task<bool> TryCloseAsync(string token, string status, bool ignoreExpiry = false)
     {
         await using var conn = Conn();
         return await conn.ExecuteAsync(@"
             UPDATE payment_checkout_sessions
-            SET status = @Status, gateway_payment_id = @GatewayPaymentId, completed_date = UTC_TIMESTAMP()
+            SET status = @Status, completed_date = UTC_TIMESTAMP()
             WHERE session_token = @Token AND status = 'open' AND (@IgnoreExpiry OR expires_at > UTC_TIMESTAMP())",
-            new { Token = token, Status = status, GatewayPaymentId = gatewayPaymentId, IgnoreExpiry = ignoreExpiry }) == 1;
+            new { Token = token, Status = status, IgnoreExpiry = ignoreExpiry }) == 1;
     }
 
-    /// <summary>Puts a claimed session back when settling failed, so the payment can be retried.</summary>
-    public async Task ReopenAsync(string token)
+    /// <summary>
+    /// Records that the order behind this session was delivered. Called only after delivery. A session that expired or was
+    /// cancelled is marked too: the money was taken.
+    /// </summary>
+    public async Task MarkPaidAsync(string token, string gatewayPaymentId)
     {
         await using var conn = Conn();
         await conn.ExecuteAsync(@"
-            UPDATE payment_checkout_sessions SET status = 'open', gateway_payment_id = NULL, completed_date = NULL
-            WHERE session_token = @Token", new { Token = token });
+            UPDATE payment_checkout_sessions
+            SET status = 'paid', gateway_payment_id = @GatewayPaymentId, completed_date = UTC_TIMESTAMP()
+            WHERE session_token = @Token AND status NOT IN ('paid', 'refunded')", new { Token = token, GatewayPaymentId = gatewayPaymentId });
+    }
+
+    /// <summary>The money went back. A later repeat of the paid event must not deliver again.</summary>
+    public async Task MarkRefundedAsync(string token)
+    {
+        await using var conn = Conn();
+        await conn.ExecuteAsync("UPDATE payment_checkout_sessions SET status = 'refunded' WHERE session_token = @token", new { token });
+    }
+
+    /// <summary>The checkout behind a gateway payment: by payment id, by a listed issue, or by ROW's own order number.</summary>
+    public async Task<CheckoutSessionRow?> FindByPaymentAsync(string gatewayPaymentId, string? merchantOrderId)
+    {
+        await using var conn = Conn();
+        // shortcut: gateway_payment_id has no index; refunds and disputes are rare. Add one if this table passes ~100k rows.
+        var token = await conn.ExecuteScalarAsync<string?>("SELECT session_token FROM payment_checkout_sessions WHERE gateway_payment_id = @gatewayPaymentId LIMIT 1", new { gatewayPaymentId })
+            ?? await conn.ExecuteScalarAsync<string?>("SELECT session_token FROM payment_issues WHERE gateway_payment_id = @gatewayPaymentId AND session_token IS NOT NULL LIMIT 1", new { gatewayPaymentId })
+            ?? await conn.ExecuteScalarAsync<string?>("SELECT session_token FROM payment_checkout_sessions WHERE merchant_order_id = @merchantOrderId", new { merchantOrderId });
+        return token == null ? null : await GetAsync(token);
+    }
+
+    /// <summary>True when the same order was also paid through another checkout (two tabs, both paid).</summary>
+    public async Task<bool> PaidElsewhereAsync(CheckoutSessionRow s)
+    {
+        await using var conn = Conn();
+        return await conn.ExecuteScalarAsync<bool>(@"SELECT EXISTS (SELECT 1 FROM payment_checkout_sessions
+            WHERE flow = @Flow AND flow_ref = @FlowRef AND status = 'paid' AND session_token <> @Token)", new { s.Flow, s.FlowRef, s.Token });
     }
 }
 
@@ -292,11 +333,13 @@ public sealed class PaymentSettlementService
     private readonly IEventPaymentLinkService _eventLinks;
     private readonly SubscriptionBillingService _subscriptions;
     private readonly DonationService _donations;
+    private readonly PaymentIssues _issues;
 
     public PaymentSettlementService(PaymentCheckoutService checkout, IWalletService wallet, IWebsiteBillingService website,
         IClubDuesService clubDues, IMembershipDuesService membershipDues, IEventPaymentLinkService eventLinks,
-        SubscriptionBillingService subscriptions, DonationService donations)
+        SubscriptionBillingService subscriptions, DonationService donations, PaymentIssues issues)
     {
+        _issues = issues;
         _donations = donations;
         _checkout = checkout;
         _wallet = wallet;
@@ -314,7 +357,7 @@ public sealed class PaymentSettlementService
             case FlowWallet: await _wallet.SettleOnlineAsync(flowRef, gatewayPaymentId); break;
             case FlowWebsite: await _website.SettleOnlineAsync(flowRef, gatewayPaymentId); break;
             case FlowClubDues: await _clubDues.SettleOnlineAsync((int)flowRef, gatewayPaymentId); break;
-            case FlowMembershipDues: await _membershipDues.MarkOnlineDuesPaymentPaidAsync((int)flowRef, "Page", false, false); break;
+            case FlowMembershipDues: await _membershipDues.MarkOnlineDuesPaymentPaidAsync((int)flowRef, "Page"); break;
             case FlowEventLink: await _eventLinks.SettleOnlineAsync((int)flowRef, gatewayPaymentId); break;
             case FlowSubscription: await _subscriptions.SettleOnlineAsync(flowRef, gatewayPaymentId); break;
             case FlowDonation: await _donations.SettleOnlineAsync(flowRef, gatewayPaymentId); break;
@@ -323,26 +366,37 @@ public sealed class PaymentSettlementService
     }
 
     /// <summary>
-    /// A real gateway's signed confirmation that money was taken. Idempotent: a repeated event finds the session closed
-    /// and changes nothing. The amount and currency must match what the server priced, or nothing is settled.
+    /// A real gateway's signed confirmation that money was taken. The order is delivered first and the session marked paid
+    /// last, so "paid" always means delivered: after an error or a crash in between, the gateway's next event delivers.
+    /// Every settle method is safe to run twice, so repeated or overlapping events deliver once. The amount and currency
+    /// must match what the server priced, or nothing is settled.
     /// </summary>
     public async Task<ConfirmResult> ConfirmPaidAsync(string gateway, string token, string gatewayPaymentId, long amountMinor, string currency)
     {
         var session = await _checkout.GetAsync(token);
-        if (session == null || session.Gateway != gateway) return ConfirmResult.Unknown;
-        if (!string.Equals(session.Currency, currency, StringComparison.OrdinalIgnoreCase)
-            || StripeAmounts.ToMinor(session.Amount, session.Currency) != amountMinor) return ConfirmResult.Mismatch;
-        if (!await _checkout.TryCloseAsync(token, "paid", gatewayPaymentId, ignoreExpiry: true)) return ConfirmResult.AlreadyClosed;
-        try { await SettleAsync(session.Flow, session.FlowRef, gatewayPaymentId); }
-        catch
+        var taken = $"{StripeAmounts.FromMinor(amountMinor, currency):0.00} {currency.ToUpperInvariant()}";
+        if (session == null || session.Gateway != gateway)
         {
-            await _checkout.ReopenAsync(token); // the gateway retries the event
-            throw;
+            await _issues.SaveAsync(PaymentIssues.Mismatch, gatewayPaymentId, null, $"{taken} was paid, but ROW has no order for it.", null);
+            return ConfirmResult.Unknown;
         }
+        if (!string.Equals(session.Currency, currency, StringComparison.OrdinalIgnoreCase)
+            || StripeAmounts.ToMinor(session.Amount, session.Currency) != amountMinor)
+        {
+            await _issues.SaveAsync(PaymentIssues.Mismatch, gatewayPaymentId, session,
+                $"{taken} was paid, but the order is {session.Amount:0.00} {session.Currency}. Nothing was delivered.", null);
+            return ConfirmResult.Mismatch;
+        }
+        if (session.Status is "paid" or "refunded") return ConfirmResult.AlreadyPaid;
+        await SettleAsync(session.Flow, session.FlowRef, gatewayPaymentId); // throws = the webhook answers 500 = sent again
+        await _checkout.MarkPaidAsync(token, gatewayPaymentId);
+        if (await _checkout.PaidElsewhereAsync(session))
+            await _issues.SaveAsync(PaymentIssues.Duplicate, gatewayPaymentId, session,
+                "This order was paid twice. Refund this payment in the Stripe Dashboard; the order stays paid.", null);
         return ConfirmResult.Settled;
     }
 
-    public enum ConfirmResult { Settled, AlreadyClosed, Unknown, Mismatch }
+    public enum ConfirmResult { Settled, AlreadyPaid, Unknown, Mismatch }
 
     /// <summary>Applies the outcome picked on the simulated page. Returns null when the token is not a simulated session.</summary>
     public async Task<CheckoutSessionRow?> SimulateAsync(string token, string outcome)
@@ -354,19 +408,15 @@ public sealed class PaymentSettlementService
 
         if (outcome != "paid")
         {
-            await _checkout.TryCloseAsync(token, outcome, null);
+            await _checkout.TryCloseAsync(token, outcome);
             return await _checkout.GetAsync(token);
         }
 
-        var paymentId = $"sim_{Guid.NewGuid():N}";
-        if (await _checkout.TryCloseAsync(token, "paid", paymentId))
+        if (session.Status == "open" && session.ExpiresAt > DateTime.UtcNow)
         {
-            try { await SettleAsync(session.Flow, session.FlowRef, paymentId); }
-            catch
-            {
-                await _checkout.ReopenAsync(token);
-                throw;
-            }
+            var paymentId = $"sim_{Guid.NewGuid():N}";
+            await SettleAsync(session.Flow, session.FlowRef, paymentId);
+            await _checkout.MarkPaidAsync(token, paymentId);
         }
         return await _checkout.GetAsync(token);
     }

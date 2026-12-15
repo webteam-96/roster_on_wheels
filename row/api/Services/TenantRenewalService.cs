@@ -112,7 +112,7 @@ public class TenantRenewalService
                 string subject, html;
                 using (MessageCulture.Use(await MessageCulture.ForEmailAsync(conn, address)))
                     (subject, html) = text(DbStringLocalizer.Instance);
-                await _email.SendScopedEmailAsync(address, subject, html, null, districtId);
+                await _email.SendScopedEmailAsync(address, subject, html, null, districtId, throwOnFailure: true);
                 sent++;
             }
             catch (Exception ex) { _log.LogWarning(ex, "renewal email for district {District} failed", districtId); }
@@ -145,9 +145,12 @@ public class TenantRenewalBackgroundService : BackgroundService
         {
             try
             {
-                using var scope = _scopes.CreateScope(); // IEmailService is scoped
-                var done = await scope.ServiceProvider.GetRequiredService<TenantRenewalService>().RunAsync();
-                if (done.Count > 0) _log.LogInformation("renewal reminders: {Done}", string.Join("; ", done));
+                await JobRuns.RunAsync("Renewal reminders", TimeSpan.FromHours(24), async () =>
+                {
+                    using var scope = _scopes.CreateScope(); // IEmailService is scoped
+                    var done = await scope.ServiceProvider.GetRequiredService<TenantRenewalService>().RunAsync();
+                    if (done.Count > 0) _log.LogInformation("renewal reminders: {Done}", string.Join("; ", done));
+                });
             }
             catch (Exception ex) { _log.LogError(ex, "renewal reminders failed"); }
             try { await Task.Delay(TimeSpan.FromHours(24), stoppingToken); } catch (OperationCanceledException) { return; }

@@ -34,7 +34,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 1800}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 1800}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -156,6 +156,33 @@ try:
     sql(f"UPDATE membership_dues_payments SET isdeleted=1 WHERE pk_id={pay_id}")
     call("GET", B + "/summary", t_admin)
     check("deleted dues payment is reversed", one(f"SELECT COUNT(*) FROM acct_journal_entries WHERE reverses_entry_id={dues_entry}") == 1)
+
+    # ── Donations and event payments post themselves too (2026-12-15) ──
+    def other_income():
+        call("GET", f"{B}/summary", t_admin), call("GET", f"{B}/summary", t_admin)   # two reads, one entry
+        return [tuple(x.split("\t")) for x in sql(f"SELECT e.source_type, a.system_key, l.credit, (SELECT COUNT(*) FROM acct_journal_entries r "
+            f"WHERE r.reverses_entry_id=e.pk_entry_id) FROM acct_journal_entries e JOIN acct_journal_lines l ON l.fk_entry_id=e.pk_entry_id AND l.credit>0 "
+            f"JOIN acct_accounts a ON a.pk_account_id=l.fk_account_id WHERE e.fk_club_id={CLUB} AND e.memo LIKE '%e2e-accounts-in%' AND e.source_type IS NOT NULL "
+            f"ORDER BY e.pk_entry_id").splitlines()]
+
+    def donation(scope, owner, amount, when="UTC_TIMESTAMP()"):
+        camp = one(f"INSERT INTO donation_campaigns (scope_type, scope_id, title, currency, created_by) VALUES ('{scope}', {owner}, 'e2e-accounts-in {scope}', 'USD', {ADMIN}); SELECT LAST_INSERT_ID()")
+        return one(f"INSERT INTO donations (fk_campaign_id, donor_name, donor_email, amount, currency, status, merchant_order_id, paid_date) "
+                   f"VALUES ({camp}, 'E2E Donor', 'e2e@example.invalid', {amount}, 'USD', 'paid', 'e2e-acc-{camp}', {when}); SELECT LAST_INSERT_ID()")
+
+    gift = donation("club", CLUB, 70.5)
+    donation("district", district, 80), donation("club", CLUB, 90, "'2026-11-01'")
+    link = one(f"INSERT INTO event_payment_links (fk_club_id, fk_district_master_id, Title) VALUES ({CLUB}, {district}, 'e2e-accounts-in dinner'); SELECT LAST_INSERT_ID()")
+    seat = one(f"INSERT INTO event_payment_members (fk_payment_link_id, MemberName, Amount, IsPaid, IsOnline, PaymentDate, CfOrderId) VALUES ({link}, 'E2E Guest', 25, 1, 1, UTC_TIMESTAMP(), 'e2e-order-1'); SELECT LAST_INSERT_ID()")
+    gift_row, seat_row = ("donation", "donations_income", "70.50"), ("event_payment", "event_income", "25.00")
+    check("a donation and an event payment are posted once, the district's donation and one before the start date never",
+          other_income() == [gift_row + ("0",), seat_row + ("0",)], other_income())
+    sql(f"UPDATE donations SET status='refunded' WHERE pk_donation_id={gift}; UPDATE event_payment_members SET IsPaid=0 WHERE pk_id={seat}")
+    check("refunds give one cancelling entry each", other_income() == [gift_row + ("1",), seat_row + ("1",)], other_income())
+    sql(f"UPDATE event_payment_members SET IsPaid=1, CfOrderId='e2e-order-2' WHERE pk_id={seat}")
+    check("a seat paid again after its refund is posted again", other_income() == [gift_row + ("1",), seat_row + ("1",), seat_row + ("0",)], other_income())
+    sql(f"UPDATE event_payment_members SET isdeleted=1 WHERE pk_id={seat}")
+    check("a deleted event payment is cancelled", other_income()[-1] == seat_row + ("1",), other_income())
 
     # ── Reports ─────────────────────────────────────────────────────────────────────────────────────────────────
     s, accts = call("GET", B, t_admin)
@@ -279,6 +306,10 @@ finally:
             sql(f"DELETE FROM acct_accounts WHERE fk_club_id={c} AND code IN ('1001','1002','1300')")
             sql(f"DELETE FROM acct_statement_lines WHERE fk_club_id={c} AND created_date >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY) AND (description LIKE '%e2e%' OR description IN ('Bank fee','CHQ 000123','TRANSFER opening'))")
             sql(f"DELETE FROM acct_vendors WHERE fk_club_id={c} AND name='e2e Caterers'")
+    sql("DELETE d FROM donations d JOIN donation_campaigns c ON c.pk_campaign_id=d.fk_campaign_id WHERE c.title LIKE 'e2e-accounts-in%'; "
+        "DELETE FROM donation_campaigns WHERE title LIKE 'e2e-accounts-in%'; "
+        "DELETE p FROM event_payment_members p JOIN event_payment_links l ON l.pk_id=p.fk_payment_link_id WHERE l.Title LIKE 'e2e-accounts-in%'; "
+        "DELETE FROM event_payment_links WHERE Title LIKE 'e2e-accounts-in%'")
     for d in sql("SELECT pk_membership_dues_id FROM membership_dues WHERE Purpose LIKE 'e2e-accounts%'").split():
         sql(f"DELETE FROM membership_dues_payments WHERE fk_membership_dues_id={d}")
         sql(f"DELETE FROM membership_dues_member_fees WHERE fk_membership_dues_id={d}")

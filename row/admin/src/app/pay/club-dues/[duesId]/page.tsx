@@ -13,12 +13,14 @@ import { appLocale, currencySymbol, defaultCurrency } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import { withBase } from "@/lib/basePath";
 import { sessionFrom, startCheckout } from "@/lib/checkout";
+import { OfflineOnlyNotice, useOfflineOnly } from "@/components/payments/OfflineOnly";
 declare global { interface Window { Razorpay?: any } }
 
 function PayInner() {
   const params = useParams();
   const query = useSearchParams();
   const duesId = Number(params.duesId);
+  const offlineOnly = useOfflineOnly("club_dues", duesId);
   const clubId = Number(query.get("clubId") || 0);
   const token = query.get("token") || "";
 
@@ -154,7 +156,8 @@ function PayInner() {
             )}
             {err && <p className="text-sm text-red-600 text-center">{err}</p>}
 
-            {(data.modeOfPayment === 1 || data.modeOfPayment === 3) && (
+            {offlineOnly && offlineOnly !== "loading" && <OfflineOnlyNotice message={offlineOnly} />}
+            {offlineOnly === null && (data.modeOfPayment === 1 || data.modeOfPayment === 3) && (
               <Button className="w-full" onClick={payOnline} disabled={paying}>
                 {paying && <RotaryLoader size="sm" />}Pay {cur}{Number(data.onlineAmountOwed).toLocaleString(appLocale())} online
               </Button>

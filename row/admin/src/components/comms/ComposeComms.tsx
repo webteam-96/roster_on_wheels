@@ -3,7 +3,7 @@
 /**
  * Mass email compose, while the "communication" feature is on (N5): pick a template so each member gets the version
  * in their language (the subject and body typed here stay the fallback), and see what is left of this month's
- * allowance. Sends then use the allowance instead of email credits.
+ * allowance. Sends use the allowance first, then bought credits.
  */
 
 import { useEffect, useState } from "react";
@@ -26,7 +26,7 @@ export default function ComposeComms({ scope, ownerId, templateKey, onTemplateKe
   const keys = Array.from(new Set((templates ?? []).map((t) => t.templateKey)))
     .filter((k) => !SYSTEM_TEMPLATES.some((s) => s.key === k));
   const languages = (key: string) => (templates ?? []).filter((t) => t.templateKey === key).map((t) => t.language).join(", ");
-  const short = usage?.remaining != null && needed > usage.remaining;
+  const short = usage?.remaining != null && needed > usage.remaining + usage.credits;
 
   return (
     <div className="space-y-2 rounded-lg border border-slate-200 p-3">
@@ -47,7 +47,7 @@ export default function ComposeComms({ scope, ownerId, templateKey, onTemplateKe
         <p className={`text-sm ${short ? "text-red-700" : "text-slate-600"}`}>
           {usage.remaining == null
             ? "This month's emails are not limited."
-            : `${usage.remaining.toLocaleString()} of this month's ${usage.allowance?.toLocaleString()} emails are left${short ? `; this email needs ${needed}.` : "."}`}
+            : `${usage.remaining.toLocaleString()} of this month's ${usage.allowance?.toLocaleString()} emails are left${usage.credits > 0 ? `, plus ${usage.credits.toLocaleString()} bought credits` : ""}${short ? `; this email needs ${needed}.` : "."}`}
         </p>
       )}
     </div>

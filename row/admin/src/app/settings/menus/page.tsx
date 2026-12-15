@@ -14,11 +14,17 @@ import { cx } from "@/utils/cx";
 import type { NavItem } from "@/components/dashboard/DashboardShell";
 import { CLUB_ADMIN_NAV } from "@/app/club-admin-dashboard/nav";
 import { DISTRICT_ADMIN_NAV } from "@/app/district-admin-dashboard/nav";
+import { useIsPathOff } from "@/components/FeatureGate";
+import { useComingSoonModules } from "@/hooks/useComingSoonModules";
+import { useBrand } from "@/contexts/BrandContext";
+import { isFeatureOn } from "@/lib/brand";
 import { MENU_SWITCHES_CHANGED, isMenuEntryOn, type MenuKey } from "@/lib/menuSwitches";
 
 // Super Admin > Menus (owner 10 Dec): show or hide any entry of the club and district admin side menus, so the menus
 // change without a new build. Built from the menu files themselves, so a new entry gets a switch here by itself.
-// Menu only: a hidden entry's page still opens by URL, and Modules / Features still switch modules on top.
+// The app follows the same switches for its own tiles (mobile lib/core/features/menu_switches.dart).
+// Menu only: a hidden entry's page still opens by URL, and Modules / Features still switch modules on top: an entry
+// that is shown here but held back there says so, or the switch looks broken.
 // Same card tint as Features: light green when shown, light red when hidden.
 
 const MENUS: { key: MenuKey; title: string; nav: NavItem[] }[] = [
@@ -42,6 +48,17 @@ export default function MenusPage() {
   const [switches, setSwitches] = useState<MenuSwitch[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isPathOff = useIsPathOff();
+  const { byKey: comingSoon } = useComingSoonModules();
+  const brand = useBrand();
+
+  /** Why an entry stays out of the menu although its switch is on, or null. */
+  function heldBack(n: NavItem): string | null {
+    if (n.feature && !isFeatureOn(brand, n.feature)) return "Shown, but not available on this site";
+    if (isPathOff(n.to)) return "Shown, but its module is off in Features";
+    if (n.moduleKey && comingSoon[n.moduleKey]?.isComingSoon) return "Shown, but marked Coming Soon in Modules";
+    return null;
+  }
 
   useEffect(() => {
     if (!isSuperAdmin) return;
@@ -84,7 +101,7 @@ export default function MenusPage() {
           tabs={<HeroTabs tabs={MODULES_FEATURES_TABS} label="Modules and features" />}
           swapKey="menus"
           title="Menus"
-          lead="Show or hide pages in the club and district admin menus. A hidden page still opens from its link, and Modules and Features still apply."
+          lead="Show or hide pages in the club and district admin menus. The app follows the same switches. A hidden page still opens from its link."
         >
           <HeroTile label="Shown" value={switches ? shown.toLocaleString() : "-"} sub="menu entries" />
           <HeroTile label="Hidden" value={switches ? (all.length - shown).toLocaleString() : "-"} sub="menu entries" />
@@ -106,19 +123,20 @@ export default function MenusPage() {
                     {g.items.map((n) => {
                       const on = isMenuEntryOn(m.key, n, switches);
                       const id = `${m.key}:${n.to}`;
+                      const held = on ? heldBack(n) : null;
                       return (
                         <li
                           key={n.to}
                           className={cx(
                             "flex items-center gap-4 rounded-2lg border px-4 py-3 transition-colors duration-200",
-                            on ? "border-green-500/25 bg-green-500/[0.07]" : "border-red-500/25 bg-red-500/[0.07]",
+                            held ? "border-yellow-500/40 bg-yellow-500/[0.08]" : on ? "border-green-500/25 bg-green-500/[0.07]" : "border-red-500/25 bg-red-500/[0.07]",
                             busy === id && "opacity-60",
                           )}
                         >
                           <div className="min-w-0 flex-1">
                             <p className="m-0 text-headline-semibold text-text-primary">{n.label}</p>
-                            <p className={cx("m-0 mt-1 text-caption-1-medium", on ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400")}>
-                              {busy === id ? "Saving" : on ? "Shown" : "Hidden"}
+                            <p className={cx("m-0 mt-1 text-caption-1-medium", held ? "text-text-primary" : on ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400")}>
+                              {busy === id ? "Saving" : held ?? (on ? "Shown" : "Hidden")}
                             </p>
                           </div>
                           <Switch

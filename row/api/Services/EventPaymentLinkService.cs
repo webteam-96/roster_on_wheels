@@ -14,12 +14,11 @@ public class EventPaymentLinkService : IEventPaymentLinkService
     private readonly IConfiguration _config;
     private readonly IEmailService _emailService;
     private readonly IGoogleSheetsService _googleSheetsService;
-    private readonly HttpClient _httpClient;
     private readonly ILogger<EventPaymentLinkService> _logger;
 
     private readonly PaymentCheckoutService _checkout;
 
-    public EventPaymentLinkService(IConfiguration config, IEmailService emailService, IHttpClientFactory httpClientFactory, IGoogleSheetsService googleSheetsService,
+    public EventPaymentLinkService(IConfiguration config, IEmailService emailService, IGoogleSheetsService googleSheetsService,
         PaymentCheckoutService checkout,
         ILogger<EventPaymentLinkService> logger)
     {
@@ -28,7 +27,6 @@ public class EventPaymentLinkService : IEventPaymentLinkService
         _config = config;
         _emailService = emailService;
         _googleSheetsService = googleSheetsService;
-        _httpClient = httpClientFactory.CreateClient();
         _logger = logger;
     }
 
@@ -1340,7 +1338,7 @@ public class EventPaymentLinkService : IEventPaymentLinkService
 
     public async Task<PaymentSessionResponseDto> CreatePaymentOrderAsync(int linkId, PublicPaymentSubmitDto dto)
     {
-        if (!_checkout.Enabled) throw new InvalidOperationException(LegacyGateways.NoGatewayMessage);
+        if (!_checkout.Enabled) throw new InvalidOperationException(PaymentCheckoutService.NoGatewayMessage);
         using var conn = GetConnection();
 
         // Resolve member details from profile if needed
@@ -1435,10 +1433,7 @@ public class EventPaymentLinkService : IEventPaymentLinkService
         var linkAmountType = await conn.ExecuteScalarAsync<int?>(
             "SELECT AmountType FROM event_payment_links WHERE pk_id=@Id", new { Id = linkId }) ?? 1;
 
-        // Create Cashfree order
-        var cf = _config.GetSection("CashfreePayment");
         var frontendUrl = _config["FrontendUrl"] ?? "http://localhost:3000";
-        var webhookUrl = _config["EventPaymentWebhookUrl"] ?? $"{_config["WebhookBaseUrl"] ?? _config["BackendUrl"]}/api/public/event-payment/webhook";
         var returnUrl = $"{frontendUrl}/pay/{linkId}/thank-you?order_id={orderId}&memberPaymentId={memberPaymentId}";
 
         var orderSplits = splits.Select(s => linkAmountType == 2
@@ -1446,88 +1441,13 @@ public class EventPaymentLinkService : IEventPaymentLinkService
             : new { vendor_id = (string)s.VendorId, amount = (decimal)s.SplitAmount }
         ).ToList();
 
-        var orderPayload = new
-        {
-            order_id = orderId,
-            order_amount = amount,
-            order_currency = "INR",
-            customer_details = new
-            {
-                customer_id = customerId,
-                customer_phone = dto.Mobile ?? "",
-                customer_email = dto.Email ?? "",
-                customer_name = dto.MemberName ?? ""
-            },
-            order_meta = new
-            {
-                return_url = returnUrl,
-                notify_url = webhookUrl
-            },
-            order_splits = orderSplits.Any() ? orderSplits : null
-        };
-
         var splitsJson = JsonSerializer.Serialize(orderSplits);
 
-        if (_checkout.Enabled)
-        {
-            var session = await _checkout.CreateAsync(new CheckoutRequest(PaymentSettlementService.FlowEventLink, memberPaymentId, orderId,
-                amount, Brand.DefaultCurrency, "Event payment", returnUrl, $"{frontendUrl}/pay/{linkId}"));
-            await conn.ExecuteAsync("UPDATE event_payment_members SET CfOrderId=@OrderId, PaymentStatus='ACTIVE', OrderSplitsJson=@SplitsJson WHERE pk_id=@Id",
-                new { OrderId = orderId, SplitsJson = splitsJson, Id = memberPaymentId });
-            return new PaymentSessionResponseDto { OrderId = orderId, MemberPaymentId = memberPaymentId, Checkout = session };
-        }
-
-        Console.WriteLine($"[EventPayment Payment] LinkId={linkId}, OrderId={orderId}, Amount={amount}, Splits={splitsJson}");
-
-        var json = JsonSerializer.Serialize(orderPayload, new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull });
-        var request = new HttpRequestMessage(HttpMethod.Post, $"{cf["BaseUrl"]}orders")
-        {
-            Content = new StringContent(json, Encoding.UTF8, "application/json")
-        };
-        request.Headers.Add("x-client-id", cf["ClientId"]);
-        request.Headers.Add("x-client-secret", cf["ClientSecret"]);
-        request.Headers.Add("x-api-version", cf["ApiVersion"]);
-
-        var response = await _httpClient.SendAsync(request);
-        var responseBody = await response.Content.ReadAsStringAsync();
-
-        if (!response.IsSuccessStatusCode)
-        {
-            _logger.LogError("Cashfree create order failed: {Body}", responseBody);
-            throw new Exception($"Payment gateway error: {responseBody}");
-        }
-
-        var orderResponse = JsonSerializer.Deserialize<JsonElement>(responseBody);
-        var cfOrderId = orderResponse.GetProperty("cf_order_id").ToString();
-        var paymentSessionId = orderResponse.GetProperty("payment_session_id").GetString()!;
-
-        // Save Cashfree order details. CfOrderId keeps OUR order id: the return page sends it, the webhook echoes it,
-        // and it is the only id Cashfree's REST calls accept (see the same note in MembershipDuesService).
-        await conn.ExecuteAsync(@"
-            UPDATE event_payment_members SET CfOrderId=@OrderId, PaymentSessionId=@SessionId, PaymentStatus='ACTIVE', OrderSplitsJson=@SplitsJson
-            WHERE pk_id=@Id",
-            new { OrderId = orderId, SessionId = paymentSessionId, Id = memberPaymentId, SplitsJson = splitsJson });
-
-        // Build signed proxy URL (same proxy as MembershipDuesService — shared across all payment flows).
-        var proxy = CashfreeGatewayProxy.Build(
-            _config,
-            orderId: cfOrderId,
-            sessionId: paymentSessionId,
-            amountText: amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
-            returnUrl: returnUrl,
-            customerName: dto.MemberName,
-            customerEmail: dto.Email,
-            customerPhone: dto.Mobile);
-
-        return new PaymentSessionResponseDto
-        {
-            PaymentSessionId = paymentSessionId,
-            CfOrderId = cfOrderId,
-            OrderId = orderId,
-            MemberPaymentId = memberPaymentId,
-            Environment = cf["Environment"]?.ToLower() == "sandbox" ? "sandbox" : "production",
-            GatewayProxyUrl = proxy.IsConfigured ? proxy.ProxyUrl : null
-        };
+        var session = await _checkout.CreateAsync(new CheckoutRequest(PaymentSettlementService.FlowEventLink, memberPaymentId, orderId,
+            amount, Brand.DefaultCurrency, "Event payment", returnUrl, $"{frontendUrl}/pay/{linkId}"));
+        await conn.ExecuteAsync("UPDATE event_payment_members SET CfOrderId=@OrderId, PaymentStatus='ACTIVE', OrderSplitsJson=@SplitsJson WHERE pk_id=@Id",
+            new { OrderId = orderId, SplitsJson = splitsJson, Id = memberPaymentId });
+        return new PaymentSessionResponseDto { OrderId = orderId, MemberPaymentId = memberPaymentId, Checkout = session };
     }
 
     // Gateway confirmed the money (Services/Payments). Same steps as the webhook; a repeat changes nothing.
@@ -1574,102 +1494,8 @@ public class EventPaymentLinkService : IEventPaymentLinkService
             PaymentDate = paidOn
         };
 
-        if (Convert.ToInt32(row.IsPaid) == 1) return Paid((DateTime?)row.PaymentDate);
-        // A hosted gateway settles on the server; the thank-you page only reads the result.
-        if (_checkout.Enabled || !LegacyGateways.Enabled) return unknown;
-
-        var cf = _config.GetSection("CashfreePayment");
-        var request = new HttpRequestMessage(HttpMethod.Get, $"{cf["BaseUrl"]}orders/{Uri.EscapeDataString(orderId!)}");
-        request.Headers.Add("x-client-id", cf["ClientId"]);
-        request.Headers.Add("x-client-secret", cf["ClientSecret"]);
-        request.Headers.Add("x-api-version", cf["ApiVersion"]);
-
-        var response = await _httpClient.SendAsync(request);
-        var body = await response.Content.ReadAsStringAsync();
-
-        if (!response.IsSuccessStatusCode)
-            return new VerifyPaymentResponseDto { IsSuccess = false, OrderStatus = "ERROR" };
-
-        var order = JsonSerializer.Deserialize<JsonElement>(body);
-        var status = order.GetProperty("order_status").GetString();
-        if (status != "PAID") return new VerifyPaymentResponseDto { IsSuccess = false, OrderStatus = status };
-
-        var marked = await conn.ExecuteAsync(@"
-            UPDATE event_payment_members SET IsPaid=1, IsOnline=1, PaymentStatus='PAID', PaidSource='Page', PaymentDate=NOW()
-            WHERE pk_id=@Id AND CfOrderId=@OrderId AND IsPaid=0",
-            new { Id = memberPaymentId, OrderId = orderId });
-        if (marked > 0)
-        {
-            // Send thank you email
-            try { await SendReceiptEmailAsync(memberPaymentId); } catch { /* non-critical */ }
-
-            // Append to Google Sheet (fire-and-forget)
-            _ = Task.Run(async () =>
-            {
-                try { await AppendPaymentToSheetAsync(linkId, memberPaymentId); }
-                catch (Exception ex) { _logger.LogError(ex, "Failed to append to Google Sheet for payment {Id}", memberPaymentId); }
-            });
-
-            // Auto-refresh settlement (fire-and-forget)
-            BackgroundWork.Run("RefreshEventSettlementsAsync", () => RefreshEventSettlementsAsync(linkId));
-        }
-        return Paid(DateTime.UtcNow);
-    }
-
-    public async Task HandleWebhookAsync(string payload, string? signature, string? timestamp)
-    {
-        CashfreeWebhook.CheckSignature(_config, _logger, payload, signature, timestamp);
-        // With a hosted gateway the money does not go through Cashfree, so a Cashfree webhook cannot be about a real payment.
-        if (_checkout.Enabled)
-        {
-            _logger.LogWarning("Event webhook ignored: Payments:Provider is {Gateway}, not Cashfree.", _checkout.GatewayCode);
-            return;
-        }
-        try
-        {
-            var data = JsonSerializer.Deserialize<JsonElement>(payload);
-            if (!data.TryGetProperty("data", out var orderData)) return;
-            if (!orderData.TryGetProperty("order", out var order)) return;
-
-            var orderId = order.GetProperty("order_id").GetString();
-            var status = order.GetProperty("order_status").GetString();
-
-            if (status == "PAID" && !string.IsNullOrWhiteSpace(orderId))
-            {
-                using var conn = GetConnection();
-                var memberPayment = await conn.QueryFirstOrDefaultAsync<dynamic>(
-                    "SELECT pk_id, fk_payment_link_id, Amount, IsPaid FROM event_payment_members WHERE CfOrderId=@OrderId ORDER BY pk_id DESC LIMIT 1", new { OrderId = orderId });
-                if (memberPayment == null || Convert.ToInt32(memberPayment.IsPaid) == 1) return;
-
-                // The payload proves nothing: Cashfree itself must confirm this order and amount.
-                if (!await CashfreeWebhook.OrderConfirmsAsync(_config, _httpClient, _logger, orderId!, (decimal)memberPayment.Amount)) return;
-
-                int mpId = (int)memberPayment.pk_id;
-                int mpLinkId = (int)memberPayment.fk_payment_link_id;
-                var marked = await conn.ExecuteAsync(@"
-                    UPDATE event_payment_members SET IsPaid=1, IsOnline=1, PaymentStatus='PAID', PaidSource='Webhook', PaymentDate=NOW(),
-                    IsWebhookReceived=1, WebhookReceivedDate=NOW()
-                    WHERE pk_id=@Id AND CfOrderId=@OrderId AND IsPaid=0",
-                    new { Id = mpId, OrderId = orderId });
-                if (marked > 0)
-                {
-                    try { await SendReceiptEmailAsync(mpId); } catch { }
-                    // Append to Google Sheet (fire-and-forget)
-                    _ = Task.Run(async () =>
-                    {
-                        try { await AppendPaymentToSheetAsync(mpLinkId, mpId); }
-                        catch (Exception ex) { _logger.LogError(ex, "Webhook: Failed to append to Google Sheet for payment {Id}", mpId); }
-                    });
-                    // Auto-refresh settlement (fire-and-forget)
-                    BackgroundWork.Run("RefreshEventSettlementsAsync", () => RefreshEventSettlementsAsync(mpLinkId));
-                }
-            }
-        }
-        catch (CashfreeWebhook.LookupFailedException) { throw; }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Webhook processing failed");
-        }
+        // The server settles the payment; the thank-you page only reads the result.
+        return Convert.ToInt32(row.IsPaid) == 1 ? Paid((DateTime?)row.PaymentDate) : unknown;
     }
 
     // ── Create Google Sheet for existing link ─────────────────────
@@ -2001,85 +1827,23 @@ public class EventPaymentLinkService : IEventPaymentLinkService
     {
         using var conn = GetConnection();
 
-        if (_checkout.IsSimulated)
-        {
-            // Only sessions the simulator took: a real gateway's paid rows never get made-up settlements.
-            var paid = await conn.QueryAsync<dynamic>(@"
-                SELECT p.pk_id, p.CfOrderId, p.Amount, p.OrderSplitsJson
-                FROM event_payment_members p
-                JOIN payment_checkout_sessions s ON s.merchant_order_id = p.CfOrderId AND s.gateway = 'simulated'
-                WHERE p.fk_payment_link_id=@LinkId AND p.IsPaid=1
-                  AND NOT EXISTS (SELECT 1 FROM event_payment_settlements x WHERE x.fk_member_payment_id = p.pk_id)",
-                new { LinkId = linkId });
-            foreach (var p in paid)
-                foreach (var (vendorId, splitAmount) in SimulatedSettlements.Split((string?)p.OrderSplitsJson, (decimal)p.Amount))
-                    await conn.ExecuteAsync(@"
-                        INSERT INTO event_payment_settlements (fk_payment_link_id, fk_member_payment_id, CfOrderId, VendorId, Amount,
-                            SettlementStatus, SettlementId, SettlementUtr, SettlementTime, ServiceCharge, ServiceTax)
-                        VALUES (@LinkId, @PId, @CfOrderId, @VId, @Amt, 'SUCCESS', @SId, 'SIMULATED', NOW(), 0, 0)",
-                        new { LinkId = linkId, PId = (int)p.pk_id, CfOrderId = (string)p.CfOrderId, VId = vendorId, Amt = splitAmount,
-                              SId = $"sim_{(int)p.pk_id}" });
-            return;
-        }
-        if (!LegacyGateways.Enabled) return;
-
-        var paidPayments = await conn.QueryAsync<dynamic>(@"
-            SELECT pk_id, CfOrderId FROM event_payment_members
-            WHERE fk_payment_link_id=@LinkId AND IsPaid=1 AND IsOnline=1 AND CfOrderId IS NOT NULL AND CfOrderId != '' AND isdeleted=0",
+        if (!_checkout.IsSimulated) return;
+        // Only sessions the simulator took: a real gateway's paid rows never get made-up settlements.
+        var paid = await conn.QueryAsync<dynamic>(@"
+            SELECT p.pk_id, p.CfOrderId, p.Amount, p.OrderSplitsJson
+            FROM event_payment_members p
+            JOIN payment_checkout_sessions s ON s.merchant_order_id = p.CfOrderId AND s.gateway = 'simulated'
+            WHERE p.fk_payment_link_id=@LinkId AND p.IsPaid=1
+              AND NOT EXISTS (SELECT 1 FROM event_payment_settlements x WHERE x.fk_member_payment_id = p.pk_id)",
             new { LinkId = linkId });
-
-        var cf = _config.GetSection("CashfreePayment");
-        foreach (var p in paidPayments)
-        {
-            try
-            {
-                var cfOrderId = (string)p.CfOrderId;
-                var request = new HttpRequestMessage(HttpMethod.Get, $"{cf["BaseUrl"]}orders/{cfOrderId}/settlements");
-                request.Headers.Add("x-client-id", cf["ClientId"]);
-                request.Headers.Add("x-client-secret", cf["ClientSecret"]);
-                request.Headers.Add("x-api-version", cf["ApiVersion"]);
-
-                var response = await _httpClient.SendAsync(request);
-                var body = await response.Content.ReadAsStringAsync();
-                if (!response.IsSuccessStatusCode) continue;
-
-                var settlements = JsonSerializer.Deserialize<JsonElement>(body);
-                if (!settlements.TryGetProperty("data", out var dataArr) || dataArr.ValueKind != JsonValueKind.Array) continue;
-
-                foreach (var s in dataArr.EnumerateArray())
-                {
-                    var vendorId = s.TryGetProperty("merchant_vendor_id", out var vid) ? vid.GetString() : null;
-                    var amt = s.TryGetProperty("amount", out var a) ? a.GetDouble() : 0;
-                    var sStatus = s.TryGetProperty("settled", out var ss) ? ss.GetString() : "PENDING";
-                    var sId = s.TryGetProperty("merchant_settlement_id", out var si) ? si.GetString() : null;
-                    var sUtr = s.TryGetProperty("merchant_settlement_utr", out var su) ? su.GetString() : null;
-                    var sTime = s.TryGetProperty("settlement_time", out var st) ? st.GetString() : null;
-                    var sCharge = s.TryGetProperty("pg_service_charge", out var sc) ? double.TryParse(sc.GetString(), out var scv) ? scv : 0 : 0;
-                    var sTax = s.TryGetProperty("pg_service_tax", out var stx) ? double.TryParse(stx.GetString(), out var stxv) ? stxv : 0 : 0;
-
-                    var existing = await conn.ExecuteScalarAsync<int>(
-                        "SELECT COUNT(*) FROM event_payment_settlements WHERE fk_member_payment_id=@PId AND VendorId=@VId",
-                        new { PId = (int)p.pk_id, VId = vendorId ?? "" });
-
-                    if (existing > 0)
-                    {
-                        await conn.ExecuteAsync(@"
-                            UPDATE event_payment_settlements SET SettlementStatus=@Status, SettlementId=@SId, SettlementUtr=@SUtr,
-                            SettlementTime=@STime, ServiceCharge=@SCharge, ServiceTax=@STax, modified_date=NOW()
-                            WHERE fk_member_payment_id=@PId AND VendorId=@VId",
-                            new { Status = sStatus, SId = sId, SUtr = sUtr, STime = sTime != null ? DateTime.TryParse(sTime, out var dt) ? (DateTime?)dt : null : null, SCharge = sCharge, STax = sTax, PId = (int)p.pk_id, VId = vendorId ?? "" });
-                    }
-                    else
-                    {
-                        await conn.ExecuteAsync(@"
-                            INSERT INTO event_payment_settlements (fk_payment_link_id, fk_member_payment_id, CfOrderId, VendorId, Amount, SettlementStatus, SettlementId, SettlementUtr, SettlementTime, ServiceCharge, ServiceTax)
-                            VALUES (@LinkId, @PId, @CfOrderId, @VId, @Amt, @Status, @SId, @SUtr, @STime, @SCharge, @STax)",
-                            new { LinkId = linkId, PId = (int)p.pk_id, CfOrderId = cfOrderId, VId = vendorId ?? "", Amt = amt, Status = sStatus, SId = sId, SUtr = sUtr, STime = sTime != null ? DateTime.TryParse(sTime, out var dt2) ? (DateTime?)dt2 : null : null, SCharge = sCharge, STax = sTax });
-                    }
-                }
-            }
-            catch (Exception ex) { _logger.LogError(ex, "Failed to refresh settlement for order {CfOrderId}", (string)p.CfOrderId); }
-        }
+        foreach (var p in paid)
+            foreach (var (vendorId, splitAmount) in SimulatedSettlements.Split((string?)p.OrderSplitsJson, (decimal)p.Amount))
+                await conn.ExecuteAsync(@"
+                    INSERT INTO event_payment_settlements (fk_payment_link_id, fk_member_payment_id, CfOrderId, VendorId, Amount,
+                        SettlementStatus, SettlementId, SettlementUtr, SettlementTime, ServiceCharge, ServiceTax)
+                    VALUES (@LinkId, @PId, @CfOrderId, @VId, @Amt, 'SUCCESS', @SId, 'SIMULATED', NOW(), 0, 0)",
+                    new { LinkId = linkId, PId = (int)p.pk_id, CfOrderId = (string)p.CfOrderId, VId = vendorId, Amt = splitAmount,
+                          SId = $"sim_{(int)p.pk_id}" });
     }
 
     public async Task<object> GetEventSettlementReportAsync(int linkId)

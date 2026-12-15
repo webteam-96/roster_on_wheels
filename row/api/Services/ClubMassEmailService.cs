@@ -313,10 +313,19 @@ public class ClubMassEmailService : IClubMassEmailService
         if (recipients.Count == 0)
             throw new InvalidOperationException("No recipients with valid email addresses.");
 
-        // N5 (module on): unsubscribed and suppressed members are skipped, the monthly allowance replaces credits,
+        // N5 (module on): unsubscribed and suppressed members are skipped,
         // each member gets the template version in their language with an unsubscribe link, Brevo's id is kept.
         // Merge values and attachments load before anything is reserved, so a missing file fails the send cleanly.
         var extras = await _compose.LoadSendExtrasAsync(connection, id, (int)email.ClubId, (int?)email.DistrictId, recipients);
+        // A district email is stored with club id 0: it is paid by its own district.
+        bool byDistrict = (int)email.ClubId <= 0;
+        int walletId = byDistrict ? (int?)email.DistrictId ?? 0 : (int)email.ClubId;
+        var payFor = $"Mass Email: {(string)email.Subject}";
+        async Task PayAsync(int count)
+        {
+            if (!await _creditService.TryTakeEmailsAsync(walletId, count, "MassEmail", id, payFor, userId, byDistrict))
+                throw new InvalidOperationException((await _creditService.GetEmailBalanceAsync(walletId, byDistrict)).Short(count));
+        }
         CommsService.CampaignPlan? plan = null;
         if (commsOn)
         {
@@ -329,7 +338,7 @@ public class ClubMassEmailService : IClubMassEmailService
                 var tenant = (int)email.ClubId > 0
                     ? new CommsService.Tenant((int)email.ClubId, 0)
                     : new CommsService.Tenant(0, (int?)email.DistrictId ?? 0);
-                plan = await _comms.PlanCampaignAsync(connection, tenant, (string?)email.TemplateKey, recipients);
+                plan = await _comms.PlanCampaignAsync(connection, tenant, (string?)email.TemplateKey, recipients, PayAsync);
             }
             catch
             {
@@ -337,25 +346,7 @@ public class ClubMassEmailService : IClubMassEmailService
                 throw;
             }
         }
-        else
-        {
-            // Check credits. A district email is stored with club id 0: it spends its own district's wallet only
-            // (the club-wallet lookup would match every district's wallet for id 0).
-            int clubId = (int)email.ClubId;
-            int districtId = (int?)email.DistrictId ?? 0;
-            var hasCreds = clubId > 0
-                ? await _creditService.HasSufficientCreditsAsync(clubId, "Email", recipients.Count)
-                : (await _creditService.GetDistrictCreditBalanceAsync(districtId)).EmailRemaining >= recipients.Count;
-            if (!hasCreds)
-                throw new InvalidOperationException($"Insufficient email credits. Need {recipients.Count}, check your credit balance.");
-
-            // Deduct credits upfront with history
-            var detail = $"Mass Email: {(string)email.Subject}";
-            if (clubId > 0)
-                await _creditService.DeductWithHistoryAsync(clubId, "Email", recipients.Count, "MassEmail", id, detail, userId);
-            else
-                await _creditService.DeductDistrictWithHistoryAsync(districtId, "Email", recipients.Count, "MassEmail", id, detail, userId);
-        }
+        else await PayAsync(recipients.Count);
 
         // Update status to Sending
         await connection.ExecuteAsync(
@@ -423,7 +414,7 @@ public class ClubMassEmailService : IClubMassEmailService
                     }
                 }
 
-                if (plan != null) await CommsService.ReleaseAsync(conn, plan, failedCount);
+                await EmailMeter.GiveBackAsync(conn, walletId, byDistrict, failedCount, "MassEmail", emailId, payFor, userId);
                 var finalStatus = failedCount == recipientsCopy.Count ? "Failed" : "Sent";
                 await conn.ExecuteAsync(
                     @"UPDATE club_mass_emails SET Status = @Status, SentCount = @Sent, FailedCount = @Failed,
@@ -843,30 +834,5 @@ public class ClubMassEmailService : IClubMassEmailService
         await connection.ExecuteAsync(
             "UPDATE club_mass_emails SET TotalRecipients = @Total WHERE pk_mass_email_id = @Id",
             new { Total = inserted, Id = emailId });
-    }
-
-    private static async Task DeductCreditsInternalAsync(MySqlConnection connection, int clubId, string creditType, int count)
-    {
-        var credits = (await connection.QueryAsync<dynamic>(
-            @"SELECT pk_credit_id AS Id, CreditCount, UsedCount
-              FROM club_credits
-              WHERE fk_club_id = @ClubId AND CreditType = @CreditType
-                AND IsActive = 1 AND isdeleted = 0
-                AND NOW() BETWEEN FromDate AND ToDate
-                AND (CreditCount - UsedCount) > 0
-              ORDER BY ToDate ASC",
-            new { ClubId = clubId, CreditType = creditType })).ToList();
-
-        var remaining = count;
-        foreach (var c in credits)
-        {
-            if (remaining <= 0) break;
-            var available = (int)c.CreditCount - (int)c.UsedCount;
-            var deduct = Math.Min(available, remaining);
-            await connection.ExecuteAsync(
-                "UPDATE club_credits SET UsedCount = UsedCount + @Deduct WHERE pk_credit_id = @Id",
-                new { Deduct = deduct, Id = (int)c.Id });
-            remaining -= deduct;
-        }
     }
 }

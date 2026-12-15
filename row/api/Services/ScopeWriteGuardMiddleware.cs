@@ -85,15 +85,12 @@ public class ScopeWriteGuardMiddleware
             var allowed = memberId > 0 && (write
                 ? await AllowedAsync(_connectionString, memberId, isClub, scopeId)
                   || await PlanningAccess.ElectMayWriteAsync(ctx, _connectionString, memberId, isClub, scopeId)
-                : await ReadAllowedCoreAsync(_connectionString, memberId, isClub, scopeId, !IsManagersOnlyRead(isClub, path.Substring(m.Length))));
+                : await ReadAllowedAsync(_connectionString, memberId, isClub, scopeId, !IsManagersOnlyRead(isClub, path.Substring(m.Length))));
             // N02 (QA 2026-11-30): District > Clubs opens a sister club's public page; Club Finder already shows the
             // same data to any signed-in user. Members of the club's district may read those few paths only.
             if (!allowed && !write && memberId > 0 && isClub && IsPublicClubRead(path.Substring(m.Length))
                 && !await ClosedBySubscriptionAsync(_connectionString, memberId, scopeId))
                 allowed = await MemberOfClubDistrictAsync(_connectionString, memberId, scopeId);
-            // A live cross-district grant (time-limited, audited). Writes only on its allow-listed district paths.
-            if (!allowed && memberId > 0 && !(isClub && await ClosedBySubscriptionAsync(_connectionString, memberId, scopeId)))
-                allowed = await CrossDistrictAccess.TryUseAsync(_connectionString, memberId, isClub, scopeId, write, ctx, path);
             if (!allowed)
             {
                 ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -152,14 +149,6 @@ public class ScopeWriteGuardMiddleware
     /// by controllers that read a club or district named outside api/clubs|districts/{id} (MobileCalendarController,
     /// the read review). members: false keeps the managers only (the club's managers and whoever manages its district).</summary>
     internal static async Task<bool> ReadAllowedAsync(string connectionString, int memberId, bool isClub, int scopeId, bool members = true)
-    {
-        if (await ReadAllowedCoreAsync(connectionString, memberId, isClub, scopeId, members)) return true;
-        // members: false is manager-only data, which a cross-district read grant never opens.
-        return members && !(isClub && await ClosedBySubscriptionAsync(connectionString, memberId, scopeId))
-            && await CrossDistrictAccess.TryUseAsync(connectionString, memberId, isClub, scopeId, false, null, null);
-    }
-
-    private static async Task<bool> ReadAllowedCoreAsync(string connectionString, int memberId, bool isClub, int scopeId, bool members)
     {
         if (isClub && await ClosedBySubscriptionAsync(connectionString, memberId, scopeId)) return false;
         int? district = null;

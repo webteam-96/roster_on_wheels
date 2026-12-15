@@ -199,10 +199,10 @@ public sealed class ExecutiveSignInService
 <p><a href=""{signIn}"">Sign in to {WebUtility.HtmlEncode(Brand.ProductName)}</a></p>";
                 try
                 {
-                    await _email.SendScopedEmailAsync(e.Email!, $"{name}: sign in to {Brand.ProductName}", body, clubId, null);
+                    await _email.SendScopedEmailAsync(e.Email!, $"{name}: sign in to {Brand.ProductName}", body, clubId, null, throwOnFailure: true);
                     invited++;
                 }
-                catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
+                catch (Exception ex)
                 {
                     _logger.LogWarning(ex, "Invitation to an executive of club {ClubId} failed", clubId);
                 }

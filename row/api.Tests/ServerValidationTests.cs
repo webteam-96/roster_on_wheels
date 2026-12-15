@@ -94,7 +94,7 @@ public class ServerValidationTests
     {
         new PostGoalCommentRequest(), new PostGoalDirectMessageRequest(), new PostGoalGroupMessageRequest(), new ManualDeductDto(),
         new DistrictModulesController.CitationCategoryDto(), new DistrictModulesController.CitationManualCriteriaDto(),
-        new DishaAwardsController.CategoryDto(), new CreateModuleCategoryDto(), new CreateModuleDto { ModuleLevel = "" },
+        new CreateModuleCategoryDto(), new CreateModuleDto { ModuleLevel = "" },
         new CreateThemeDto(), new CreateDistrictDto(), new CreateClubDto(), new UpdateClubDto(),
         new CreateAreaOfFocusDto(), new CreateWebsiteDataModuleDto(),
     };
@@ -124,10 +124,8 @@ public class ServerValidationTests
         Assert.False(Valid(new CreateDistrictDto { DistrictNumber = "3141", DefaultCurrency = "RUPEES" }));
         Assert.False(Valid(new CreateClubDto { ClubName = "X", Latitude = 91 }));
         Assert.False(Valid(new CreateClubDto { ClubName = "X", ClubWebsite = "javascript:alert(1)" }));
-        Assert.False(Valid(new GoalFlowController.DishaQuestionDto { QuestionText = new string('q', 501) }));
         Assert.False(Valid(new CreateAreaOfFocusDto { Name = new string('f', 201) }));
         Assert.True(Valid(new CreateWebsiteDataModuleDto { ModuleName = "Gallery", ModuleKey = "gallery" }));
-        Assert.False(Valid(new GoalFlowController.DishaAnswerDto { AnswerValue = new string('a', 2001) }));
     }
 
     [Fact]

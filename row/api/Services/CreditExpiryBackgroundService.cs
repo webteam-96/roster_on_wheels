@@ -23,7 +23,10 @@ public class CreditExpiryBackgroundService : BackgroundService
         {
             try
             {
-                await ProcessExpiryAsync();
+                await JobRuns.RunAsync("Expired credits", TimeSpan.FromHours(24), async () =>
+                {
+                    await ProcessExpiryAsync();
+                });
             }
             catch (Exception ex)
             {

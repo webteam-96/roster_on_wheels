@@ -23,6 +23,16 @@ public sealed record ChatReadDto(long MessageId);
 
 public sealed record ReportChatMessageDto(string? Reason);
 
+/// <param name="MessageId">optional: the message that led to the block, reported to the moderators at the same time</param>
+public sealed record BlockChatMemberDto(int MemberId, long? MessageId);
+
+public sealed class ChatBlockDto
+{
+    public int MemberId { get; set; }
+    public string? Name { get; set; }
+    public DateTime BlockedAt { get; set; }
+}
+
 public sealed record ResolveChatReportDto(string? Note);
 
 /// <summary>One conversation in the member's list. Title is the group name, or the other member's name in a direct chat.</summary>

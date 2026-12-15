@@ -52,12 +52,16 @@ def open_(method, path):
     return s != 404 or "feature" not in b, (s, b)
 
 
-was = sql("SELECT COALESCE(MAX(enabled), 0) FROM platform_features WHERE feature_key='ocv'")
+KEYS = ("ocv", "club_monthly_report", "sub_groups")
+was = {k: sql(f"SELECT COALESCE(MAX(enabled), 0) FROM platform_features WHERE feature_key='{k}'") for k in KEYS}
 try:
+    for k in KEYS:
+        sql(f"INSERT INTO platform_features (feature_key, enabled) VALUES ('{k}', 0) ON DUPLICATE KEY UPDATE enabled = 0")
+    time.sleep(31)  # the API caches the switches for 30 seconds
     for name, method, path, key in [
-        ("OCV is off by default", "GET", "/api/clubs/1/ocv-gov", "ocv"),
-        ("club monthly report is off by default", "GET", "/api/clubs/1/monthly-reports", "club_monthly_report"),
-        ("sub groups are off by default", "GET", "/api/clubs/1/sub-groups/available-years", "sub_groups"),
+        ("OCV closes when switched off", "GET", "/api/clubs/1/ocv-gov", "ocv"),
+        ("club monthly report closes when switched off", "GET", "/api/clubs/1/monthly-reports", "club_monthly_report"),
+        ("sub groups close when switched off", "GET", "/api/clubs/1/sub-groups/available-years", "sub_groups"),
     ]:
         ok, d = gated(method, path, key)
         check(name, ok, d)
@@ -87,7 +91,8 @@ try:
     ok, d = open_("GET", "/api/clubs/1/ocv-gov")
     check("OCV opens once switched on", ok, d)
 finally:
-    sql(f"INSERT INTO platform_features (feature_key, enabled) VALUES ('ocv', {was}) ON DUPLICATE KEY UPDATE enabled = {was}")
+    for k, v in was.items():
+        sql(f"INSERT INTO platform_features (feature_key, enabled) VALUES ('{k}', {v}) ON DUPLICATE KEY UPDATE enabled = {v}")
 
 print(f"\n{'ALL PASS' if fails == 0 else f'{fails} FAILED'}")
 sys.exit(1 if fails else 0)

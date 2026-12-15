@@ -355,7 +355,7 @@ public sealed class DonationService
     /// <summary>Creates a pending donation and its hosted checkout. Amount is checked against the campaign here.</summary>
     public async Task<DonateResult> DonateAsync(int campaignId, DonateDto dto, int? memberId)
     {
-        if (!_checkout.Enabled) return new(LegacyGateways.NoGatewayMessage);
+        if (!_checkout.Enabled) return new(PaymentCheckoutService.NoGatewayMessage);
         var c = await GetAsync(campaignId);
         if (c == null || !DonationRules.IsOpen(c, DateTime.UtcNow)) return new("This campaign is not taking donations.");
 

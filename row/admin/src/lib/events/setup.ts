@@ -78,3 +78,30 @@ export const setupHint = (key: string) => ITEMS[key]?.hint ?? "";
 /** The ROW page that fixes an item, or undefined for an unknown item. */
 export const setupHref = (key: string, eventId: string) =>
   ITEMS[key] ? `/events/${encodeURIComponent(eventId)}/${ITEMS[key].page}` : undefined;
+
+// ---- Comments on a setup item (Events ef89a01b, 14 Dec): everyone who sees the checklist reads and writes ------------
+
+export interface SetupComment {
+  id: string;
+  authorName: string;
+  text: string;
+  createdAt: string;
+  editedAt?: string | null;
+  /** The caller wrote it less than 15 minutes ago. */
+  canEdit: boolean;
+  /** As canEdit, or the caller is a super admin. */
+  canDelete: boolean;
+}
+
+const setupPath = (eventId: string) => `events/${encodeURIComponent(eventId)}/setup`;
+const itemPath = (eventId: string, key: string) => `${setupPath(eventId)}/items/${encodeURIComponent(key)}/comments`;
+const commentPath = (eventId: string, id: string) => `${setupPath(eventId)}/comments/${encodeURIComponent(id)}`;
+
+/** Comments per item key; items without comments are left out. */
+export const getSetupCommentCounts = async (eventId: string): Promise<Record<string, number>> =>
+  Object.fromEntries((await eventsFetch<{ items: { key: string; count: number }[] }>(`${setupPath(eventId)}/comments`)).items.map((i) => [i.key, i.count]));
+export const getSetupComments = async (eventId: string, key: string) =>
+  (await eventsFetch<{ comments: SetupComment[] }>(itemPath(eventId, key))).comments;
+export const addSetupComment = (eventId: string, key: string, text: string) => eventsFetch(itemPath(eventId, key), { method: "POST", body: { text } });
+export const editSetupComment = (eventId: string, id: string, text: string) => eventsFetch(commentPath(eventId, id), { method: "PUT", body: { text } });
+export const deleteSetupComment = (eventId: string, id: string) => eventsFetch(commentPath(eventId, id), { method: "DELETE" });

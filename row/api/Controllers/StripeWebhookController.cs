@@ -11,7 +11,8 @@ namespace RotaryApi.Controllers;
 /// <summary>
 /// Stripe's signed events (https://docs.stripe.com/webhooks). The only place a Stripe payment is marked paid.
 /// Register https://&lt;api&gt;/api/public/payments/stripe/webhook in the Stripe Dashboard for checkout.session.completed,
-/// checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired, and
+/// checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired,
+/// charge.refunded, refund.failed, charge.dispute.created, charge.dispute.updated, charge.dispute.closed, and
 /// (Connect, "connected accounts" scope) account.updated. Secrets: Payments:Stripe:WebhookSecret and, for a separate
 /// Connect endpoint, Payments:Stripe:ConnectWebhookSecret. Any non-2xx makes Stripe retry, so errors return 500.
 /// </summary>
@@ -23,14 +24,16 @@ public class StripeWebhookController : ControllerBase
     private readonly IConfiguration _config;
     private readonly PaymentCheckoutService _checkout;
     private readonly PaymentSettlementService _settlement;
+    private readonly PaymentRefundService _refunds;
     private readonly ILogger<StripeWebhookController> _logger;
 
     public StripeWebhookController(IConfiguration config, PaymentCheckoutService checkout, PaymentSettlementService settlement,
-        ILogger<StripeWebhookController> logger)
+        PaymentRefundService refunds, ILogger<StripeWebhookController> logger)
     {
         _config = config;
         _checkout = checkout;
         _settlement = settlement;
+        _refunds = refunds;
         _logger = logger;
     }
 
@@ -60,6 +63,23 @@ public class StripeWebhookController : ControllerBase
                 return Ok();
             case EventTypes.CheckoutSessionExpired:
                 await CloseAsync((Session)evt.Data.Object, "cancelled");
+                return Ok();
+            case EventTypes.ChargeRefunded:
+            {
+                var c = (Charge)evt.Data.Object;
+                string? order = null;
+                c.Metadata?.TryGetValue("row_order", out order);
+                // 503 = the paid event has not been handled yet; Stripe sends this one again later.
+                return c.PaymentIntentId == null || await _refunds.RefundedAsync(c.PaymentIntentId, order, c.AmountRefunded) ? Ok() : StatusCode(503);
+            }
+            case EventTypes.RefundFailed:
+                if (evt.Data.Object is Refund { PaymentIntentId: { } failed }) await _refunds.RefundFailedAsync(failed);
+                return Ok();
+            case EventTypes.ChargeDisputeCreated:
+            case EventTypes.ChargeDisputeUpdated:
+            case EventTypes.ChargeDisputeClosed:
+                if (evt.Data.Object is Dispute { PaymentIntentId: { } disputed } d)
+                    await _refunds.DisputedAsync(disputed, d.Status, d.Reason, d.Amount);
                 return Ok();
             case EventTypes.AccountUpdated:
                 await AccountUpdatedAsync((Account)evt.Data.Object);
@@ -98,7 +118,7 @@ public class StripeWebhookController : ControllerBase
     private async Task CloseAsync(Session s, string status)
     {
         if (s.Metadata != null && s.Metadata.TryGetValue("row_token", out var token))
-            await _checkout.TryCloseAsync(token, status, null, ignoreExpiry: true);
+            await _checkout.TryCloseAsync(token, status, ignoreExpiry: true);
     }
 
     /// <summary>A connected account finished (or lost) onboarding: it can take payments once charges are enabled.</summary>

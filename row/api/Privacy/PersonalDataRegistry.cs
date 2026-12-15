@@ -143,6 +143,8 @@ public static class PersonalDataRegistry
         // Chat: the member's messages stay in the other members' history with the text erased.
         Anon("chat_messages", "sender_id", new() { ["body"] = Erased }),
         Del("chat_members", "member_id"),
+        Del("chat_blocks", "blocker_id"),
+        Del("chat_blocks", "blocked_id"),
         Anon("chat_reports", "reporter_id", new() { ["reason"] = null }),
 
         // ── Tables created by the privacy work ───────────────────────────────────────────────

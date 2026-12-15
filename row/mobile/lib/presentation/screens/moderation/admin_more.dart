@@ -336,12 +336,15 @@ Widget clubGoalReportsScreen(int clubId) => ReportDownloadsScreen(title: 'Goal r
 
 Object? _k(Map? m, String key) => m == null ? null : m[key] ?? m[key[0].toUpperCase() + key.substring(1)];
 
-Widget rotarySyncScreen(int districtId) {
+/// A district's sync, or one club's own sync with that officer's own My Rotary login ([clubId] > 0). The server decides
+/// who may: canSync is true for the club's admin, current president and secretary.
+Widget rotarySyncScreen({int districtId = 0, int clubId = 0}) {
+  final scope = {'districtId': districtId, 'clubId': clubId};
   const base = '/api/goal-setting-rotary/sync';
   return ReviewQueueScreen(
     title: 'Rotary.org sync',
     filters: const [('Status', '')],
-    listUrl: (_) => '$base/status?districtId=$districtId',
+    listUrl: (_) => '$base/status?districtId=$districtId&clubId=$clubId',
     rows: (d, _) => d is Map ? [d] : const [],
     itemTitle: (s) => s['asOn'] == null ? 'Not synced yet' : 'Data as on ${queueWhen(s['asOn'])}',
     itemLines: (s) {
@@ -350,21 +353,28 @@ Widget rotarySyncScreen(int districtId) {
       final login = s['savedLogin'] as Map?;
       return [
         if (cur != null) 'Running: ${cur['status']}, ${cur['clubsDone'] ?? 0} of ${cur['clubsTotal'] ?? 0} clubs',
-        if (last != null) 'Last: ${_k(last, 'status')} ${queueWhen(_k(last, 'finishedAt'))} ${_k(last, 'errorMessage') ?? ''}'.trim(),
+        if (last != null) 'Last: ${_k(last, 'status')} ${queueWhen(_k(last, 'finishedAt'))} ${_k(last, 'error') ?? ''}'.trim(),
         if (login != null) 'Saved login: ${login['email']} (${login['status']})${login['statusMessage'] == null ? '' : ', ${login['statusMessage']}'}',
+        if (s['districtAuto'] == true) 'The district\'s weekly sync already covers this club.',
         if (s['nextSyncAt'] != null) 'Next automatic sync: ${queueWhen(s['nextSyncAt'])}',
       ];
     },
     actions: (s, _) => [
       if (s['canSync'] == true && s['current'] == null)
-        QueueAction('Start sync', '$base/start', keep: {'districtId': districtId, 'clubId': 0, 'yearId': 0}, form: const [
+        QueueAction('Start sync', '$base/start', keep: {...scope, 'yearId': 0}, form: const [
           FormFieldSpec('email', 'Rotary.org email (empty: the saved login)'),
           FormFieldSpec('password', 'Rotary.org password (empty: the saved login)', obscure: true),
           FormFieldSpec('savePassword', 'Save this login', kind: FieldKind.toggle),
           FormFieldSpec('allowNightly', 'Sync automatically', kind: FieldKind.toggle),
         ]),
       if ((s['current'] as Map?)?['canCancel'] == true)
-        QueueAction('Cancel sync', '$base/cancel', body: {'districtId': districtId}, danger: true, confirm: true),
+        QueueAction('Cancel sync', '$base/cancel', body: scope, danger: true, confirm: true),
+      if (s['canSync'] == true && s['savedLogin'] != null) ...[
+        (s['savedLogin'] as Map)['allowNightly'] == true
+            ? QueueAction('Stop automatic sync', '$base/nightly', body: {...scope, 'allowNightly': false}, confirm: true)
+            : QueueAction('Sync automatically', '$base/nightly', body: {...scope, 'allowNightly': true}),
+        QueueAction('Remove saved login', '$base/remove-login', body: scope, danger: true, confirm: true),
+      ],
     ],
     emptyText: 'Not available.',
   );

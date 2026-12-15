@@ -389,17 +389,17 @@ public class ProjectService : IProjectService
         if (dto.SendEmail && clubId > 0)
         {
             int emailMemberCount = await conn.ExecuteScalarAsync<int>(
-                $@"SELECT COUNT(*) FROM club_members cm
+                $@"SELECT COUNT(DISTINCT m.pk_member_master_profile_id) FROM club_members cm
                   JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
                   WHERE cm.fk_club_id = @Id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0 AND {HierarchyScopeSql.ClubIdLive("cm.fk_club_id")}
-                    AND m.EmailId IS NOT NULL AND m.EmailId <> ''",
+                    AND m.EmailId IS NOT NULL AND m.EmailId <> ''
+                    AND NOT {CommsTemplates.EmailBlockedSql("m.pk_member_master_profile_id", "m.EmailId", "@Id", "0")}",
                 new { Id = clubId });
             if (emailMemberCount > 0)
             {
                 using var preScope = _scopeFactory.CreateScope();
                 var creditSvc = preScope.ServiceProvider.GetRequiredService<ICreditManagementService>();
-                if (!await creditSvc.HasSufficientCreditsAsync(clubId, "Email", emailMemberCount))
-                    throw new InvalidOperationException($"Insufficient Email credits. Need {emailMemberCount} credit(s).");
+                await creditSvc.RequireEmailsAsync(clubId, emailMemberCount);
             }
         }
 
@@ -574,17 +574,17 @@ public class ProjectService : IProjectService
         if (dto.SendEmail && clubIdForCheck > 0)
         {
             int emailMemberCount = await conn.ExecuteScalarAsync<int>(
-                $@"SELECT COUNT(*) FROM club_members cm
+                $@"SELECT COUNT(DISTINCT m.pk_member_master_profile_id) FROM club_members cm
                   JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
                   WHERE cm.fk_club_id = @Id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0 AND {HierarchyScopeSql.ClubIdLive("cm.fk_club_id")}
-                    AND m.EmailId IS NOT NULL AND m.EmailId <> ''",
+                    AND m.EmailId IS NOT NULL AND m.EmailId <> ''
+                    AND NOT {CommsTemplates.EmailBlockedSql("m.pk_member_master_profile_id", "m.EmailId", "@Id", "0")}",
                 new { Id = clubIdForCheck });
             if (emailMemberCount > 0)
             {
                 using var preScope = _scopeFactory.CreateScope();
                 var creditSvc = preScope.ServiceProvider.GetRequiredService<ICreditManagementService>();
-                if (!await creditSvc.HasSufficientCreditsAsync(clubIdForCheck, "Email", emailMemberCount))
-                    throw new InvalidOperationException($"Insufficient Email credits. Need {emailMemberCount} credit(s). Please uncheck 'Send through Email' to save without email notification, or purchase more credits.");
+                await creditSvc.RequireEmailsAsync(clubIdForCheck, emailMemberCount);
             }
         }
 

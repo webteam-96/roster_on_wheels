@@ -1,5 +1,5 @@
-"""Cashfree and Razorpay are off on ROW: their routes answer 404 for everyone, whatever the settings, and online payment
-never falls back to them.
+"""Cashfree, Razorpay and Disha Goals are removed from ROW: nothing answers on their routes, whatever the settings,
+and online payment never falls back to the old gateways.
 
     python -I kb/tools/legacy_gateways_e2e.py <api_base> <mysql_port> <database>
 JWT secret from ROW_E2E_JWT_SECRET. With ROW_E2E_NO_PROVIDER=1 the API runs with Payments__Provider unset and fake Cashfree
@@ -35,7 +35,7 @@ def b64(b):
 
 def token(member_id, roles):
     body = {"memberId": str(member_id), "name": "e2e", "email": "e2e@example.org", "roles": roles,
-            "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 600}
+            "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 600}
     signing = f"{b64(json.dumps({'alg': 'HS256', 'typ': 'JWT'}).encode())}.{b64(json.dumps(body).encode())}"
     return f"{signing}.{b64(hmac.new(SECRET.encode(), signing.encode(), hashlib.sha256).digest())}"
 
@@ -74,6 +74,7 @@ admin = sql("SELECT fk_member_master_profile_id FROM member_roles WHERE fk_role_
 SA = token(admin, ["SuperAdmin"])
 print("mode:", "Payments:Provider unset" if NO_PROVIDER else "Payments:Provider set")
 
+GONE = (404, 405)  # 405: the path also fits another route, for another method
 ROUTES = [
     ("GET", "/api/cashfree-kyc"), ("POST", "/api/cashfree-kyc/send-otp"), ("POST", "/api/cashfree-kyc/verify-and-save"),
     ("DELETE", "/api/cashfree-kyc/1"), ("PUT", "/api/cashfree-kyc/1/toggle-active"), ("GET", "/api/cashfree-kyc/1/detail"),
@@ -89,7 +90,7 @@ ROUTES = [
 for method, path in ROUTES:
     for label, tok in (("anonymous", None), ("SuperAdmin", SA)):
         code, _ = call(method, path, tok, {} if method != "GET" else None)
-        check(f"{method} {path}, {label}: 404", code == 404, code)
+        check(f"{method} {path}, {label}: gone", code in GONE, code)
 
 # The forged webhook replay: an unpaid row stays unpaid.
 _year = sql("SELECT YearLabel FROM rotary_year_master WHERE IsCurrent=1 LIMIT 1")
@@ -108,9 +109,9 @@ _eoid = f"EVT{_link}_12345678901234567890"
 _epay = sql(f"INSERT INTO event_payment_members (fk_payment_link_id,fk_member_profile_id,MemberName,Amount,IsPaid,IsOnline,PaymentStatus,CfOrderId) VALUES ({_link},{_member},'x',100,0,1,'ACTIVE','{_eoid}'); SELECT LAST_INSERT_ID();")
 try:
     forged = lambda o: {"data": {"order": {"order_id": o, "order_status": "PAID"}}}
-    check("forged dues webhook: 404", call("POST", "/api/public/membership-dues/webhook", None, forged(_oid))[0] == 404)
+    check("forged dues webhook: gone", call("POST", "/api/public/membership-dues/webhook", None, forged(_oid))[0] in GONE)
     check("forged dues webhook: row stays unpaid", sql(f"SELECT IsPaid FROM membership_dues_payments WHERE pk_id={_pay}") == "0")
-    check("forged event webhook: 404", call("POST", "/api/public/event-payment/webhook", None, forged(_eoid))[0] == 404)
+    check("forged event webhook: gone", call("POST", "/api/public/event-payment/webhook", None, forged(_eoid))[0] in GONE)
     check("forged event webhook: row stays unpaid", sql(f"SELECT IsPaid FROM event_payment_members WHERE pk_id={_epay}") == "0")
 finally:
     sql(f"DELETE FROM membership_dues_payments WHERE pk_id={_pay}")
@@ -144,7 +145,9 @@ if _new:
 
 code, body = call("GET", "/api/features", SA)
 keys = {f.get("key"): f for f in json.loads(body)} if code == 200 else {}
-check("the feature list marks it skipped, so the admin hides its pages", keys.get("legacy_gateways", {}).get("kind") == "skipped", keys.get("legacy_gateways"))
+check("the module switches do not list them", code == 200 and keys and not {"legacy_gateways", "disha_goals"} & set(keys), sorted(keys))
+gone = {p: call("GET", p, SA)[0] for p in ("/api/disha-awards/categories", "/api/goal-flow/disha/districts", "/api/goal-flow/disha/1", "/api/admin/club-websites/pricing/route-account")}
+check("the Disha and Razorpay Route addresses are gone for a Super Admin too", set(gone.values()) <= set(GONE), gone)
 
 if NO_PROVIDER:
     # Every way to start an online payment refuses, before any row or gateway call.

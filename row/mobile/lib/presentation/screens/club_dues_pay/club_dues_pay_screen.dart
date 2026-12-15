@@ -8,7 +8,7 @@ import '../../../data/models/club_dues_pay_models.dart';
 import '../../widgets/common/custom_app_bar.dart';
 import '../../widgets/common/empty_state_widget.dart';
 import '../../widgets/common/loading_widget.dart';
-import '../../widgets/common/razorpay_checkout.dart';
+import '../../widgets/common/hosted_checkout.dart';
 import 'club_dues_offline_screen.dart';
 import 'package:rotary_flutter_app/core/utils/money_format.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
@@ -85,20 +85,10 @@ class _ClubDuesPayScreenState extends State<ClubDuesPayScreen> {
     try {
       final session = await _api.createPayOrder(widget.duesId, widget.clubId);
       if (!mounted) return;
-      final result = session.checkoutUrl != null
-          ? await openHostedCheckout(
-              redirectUrl: session.checkoutUrl!,
-              token: session.checkoutToken ?? '',
-              orderId: session.razorpayOrderId,
-            )
-          : await openRazorpayCheckout(
-        keyId: session.keyId,
+      final result = await openHostedCheckout(
+        redirectUrl: session.checkoutUrl,
+        token: session.checkoutToken ?? '',
         orderId: session.razorpayOrderId,
-        amountPaise: session.amountPaise,
-        name: dues.clubName ?? widget.clubName ?? 'District Dues',
-        description: dues.purpose ?? 'District Dues',
-        prefillEmail: session.customerEmail,
-        prefillContact: session.customerPhone,
       );
       if (!mounted) return;
       if (result == null) {

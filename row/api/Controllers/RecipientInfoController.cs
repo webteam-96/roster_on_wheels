@@ -42,9 +42,9 @@ public class RecipientInfoController : ControllerBase
             FROM club_members cm
             JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
             WHERE cm.fk_club_id = @Id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0
-              AND m.EmailId IS NOT NULL AND m.EmailId <> ''", new { Id = clubId });
+              AND m.EmailId IS NOT NULL AND m.EmailId <> '' AND NOT " + CommsTemplates.EmailBlockedSql("m.pk_member_master_profile_id", "m.EmailId", "@Id", "0"), new { Id = clubId });
         var balance = await _credits.GetClubCreditBalanceAsync(clubId);
-        return Ok(new { emailRecipientCount = emails, emailRemaining = balance.EmailRemaining });
+        return Ok(new { emailRecipientCount = emails, emailRemaining = balance.EmailRemaining, emailAvailable = balance.EmailAvailable });
     }
 
     [HttpGet("district/{districtId}")]
@@ -63,8 +63,8 @@ public class RecipientInfoController : ControllerBase
             JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
             WHERE c.fk_district_id = @Id AND cm.IsActive = 1 AND cm.isdeleted = 0
               AND c.isdeleted = 0 AND m.isdeleted = 0
-              AND m.EmailId IS NOT NULL AND m.EmailId <> ''", new { Id = districtId });
+              AND m.EmailId IS NOT NULL AND m.EmailId <> '' AND NOT " + CommsTemplates.EmailBlockedSql("m.pk_member_master_profile_id", "m.EmailId", "0", "@Id"), new { Id = districtId });
         var balance = await _credits.GetDistrictCreditBalanceAsync(districtId);
-        return Ok(new { emailRecipientCount = emails, emailRemaining = balance.EmailRemaining });
+        return Ok(new { emailRecipientCount = emails, emailRemaining = balance.EmailRemaining, emailAvailable = balance.EmailAvailable });
     }
 }

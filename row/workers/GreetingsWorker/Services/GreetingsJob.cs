@@ -1,3 +1,4 @@
+using RotaryApi.Services.Push;
 using RotaryApi.Services;
 using System.Globalization;
 using Dapper;
@@ -12,7 +13,7 @@ namespace GreetingsWorker.Services;
 //   • District greetings → each active district whose config is enabled greets members across its clubs.
 //   • "Send both": a member covered by an enabled club AND district gets one greeting from each.
 //   • Channels per config: Email (Brevo) and push (Firebase).
-//   • Credits: each send deducts 1 from the source's club/district credits (unless DeductCredits=false).
+//   • Credits: each send takes 1 from the club's or district's email balance, allowance first (unless DeductCredits=false).
 //   • Idempotency: greeting_send_log keys on (member, occasion, channel, sourceType, sourceId, date),
 //     so a re-run never double-sends; a prior 'failed'/'skipped' entry is retried.
 //   • Time zones (N12): the job runs every hour. Each source works out its local date and hour from its district's
@@ -57,7 +58,7 @@ public class GreetingsJob
     private const string ChPush = "Push";
 
     // Language, EmailBlocked, PushBlocked: N5 communication (blocked = unsubscribed or suppressed; 0 while the module is off).
-    private record Celebrant(int MemberId, string MemberName, string? Mobile, string? Email, string? DeviceToken,
+    private record Celebrant(int MemberId, string MemberName, string? Mobile, string? Email,
         string? Language, long EmailBlocked, long PushBlocked);
 
     // Holds one source's (club or district) enabled greeting config.
@@ -332,7 +333,7 @@ public class GreetingsJob
 
     private static string ClubMembersByDateSql(string dateCol, bool comms) => $@"
         SELECT m.pk_member_master_profile_id AS MemberId, m.MemberName,
-               m.PrimaryMobileNumber AS Mobile, m.EmailId AS Email, m.LastDeviceToken AS DeviceToken,
+               m.PrimaryMobileNumber AS Mobile, m.EmailId AS Email,
                {CommsColumns(comms, "@ClubId", "0")}
         FROM club_members cm
         JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
@@ -342,7 +343,7 @@ public class GreetingsJob
 
     private static string DistrictMembersByDateSql(string dateCol, bool comms) => $@"
         SELECT DISTINCT m.pk_member_master_profile_id AS MemberId, m.MemberName,
-               m.PrimaryMobileNumber AS Mobile, m.EmailId AS Email, m.LastDeviceToken AS DeviceToken,
+               m.PrimaryMobileNumber AS Mobile, m.EmailId AS Email,
                {CommsColumns(comms, "0", "@DistrictId")}
         FROM club_members cm
         JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND c.IsActive = 1
@@ -481,21 +482,15 @@ public class GreetingsJob
     }
 
     // All active members of the source with a usable device token (club → its members; district → members
-    // across its active clubs). Mirrors the greeting member scoping, minus the date filter. No logout filter.
-    private async Task<IReadOnlyList<string>> ResolveAllMemberTokensAsync(MySqlConnection conn, SourceConfig cfg)
+    // across its active clubs). Mirrors the greeting member scoping, minus the date filter. Only phones still signed in and members who did not switch push off.
+    private static async Task<IReadOnlyList<string>> ResolveAllMemberTokensAsync(MySqlConnection conn, SourceConfig cfg)
     {
-        var sql = cfg.IsDistrict
-            ? @"SELECT DISTINCT m.LastDeviceToken
-                FROM club_members cm
-                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND c.IsActive = 1
-                JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-                WHERE c.fk_district_id = @Id AND cm.IsActive = 1 AND cm.isdeleted = 0
-                  AND m.LastDeviceToken IS NOT NULL AND TRIM(m.LastDeviceToken) <> '' AND m.LastDeviceToken <> '0'"
-            : @"SELECT DISTINCT m.LastDeviceToken
-                FROM club_members cm
-                JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-                WHERE cm.fk_club_id = @Id AND cm.IsActive = 1 AND cm.isdeleted = 0
-                  AND m.LastDeviceToken IS NOT NULL AND TRIM(m.LastDeviceToken) <> '' AND m.LastDeviceToken <> '0'";
+        var sql = $@"SELECT DISTINCT t.FcmToken
+            FROM club_members cm
+            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND c.IsActive = 1
+            JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
+            {PushTokens.JoinSignedInPhones}
+            WHERE {(cfg.IsDistrict ? "c.fk_district_id" : "cm.fk_club_id")} = @Id AND cm.IsActive = 1 AND cm.isdeleted = 0{PushTokens.WantsPush(null)}";
         return (await conn.QueryAsync<string>(sql, new { Id = cfg.SourceId })).ToList();
     }
 
@@ -559,8 +554,8 @@ public class GreetingsJob
                 await LogAsync(conn, m.MemberId, occasion, ChEmail, sourceType, cfg.SourceId, "skipped", "unsubscribed or address suppressed", stats);
             else if (_dryRun || !await AlreadySentAsync(conn, m.MemberId, occasion, ChEmail, sourceType, cfg.SourceId))
             {
-                if (_opt.DeductCredits && await RemainingCreditsAsync(conn, cfg.SourceId, cfg.IsDistrict, ChEmail) < 1)
-                    await LogAsync(conn, m.MemberId, occasion, ChEmail, sourceType, cfg.SourceId, "skipped", "no Email credits", stats);
+                if (_opt.DeductCredits && !(await RotaryApi.Services.EmailMeter.BalanceAsync(conn, cfg.SourceId, cfg.IsDistrict)).Covers(1))
+                    await LogAsync(conn, m.MemberId, occasion, ChEmail, sourceType, cfg.SourceId, "skipped", "no emails left (allowance and credits used)", stats);
                 else if (_dryRun)
                 {
                     Console.WriteLine($"[DRY] Email {occasion} -> {m.MemberName} ({RotaryApi.Services.LogMask.Email((string?)m.Email)}) via {sourceType} '{cfg.SourceName}' [subject={emailSubject}]");
@@ -571,16 +566,17 @@ public class GreetingsJob
                     var html = BuildEmailHtml(cfg.SourceName, m.MemberName ?? "Rotarian", emailBody, cfg.GovernorNoteHtml);
                     var ok = await _email.SendAsync(m.Email!, emailSubject, html);
                     if (ok && _opt.DeductCredits)
-                        await DeductCreditAsync(conn, cfg.SourceId, cfg.IsDistrict, ChEmail, 1, $"{occasion} email to {m.MemberName} ({sourceType} {cfg.SourceName})", m.MemberId);
+                        await RotaryApi.Services.EmailMeter.TakeAsync(conn, cfg.SourceId, cfg.IsDistrict, 1, "greeting_send", m.MemberId, $"{occasion} email to {m.MemberName} ({sourceType} {cfg.SourceName})", 0);
                     await LogAsync(conn, m.MemberId, occasion, ChEmail, sourceType, cfg.SourceId, ok ? "sent" : "failed", ok ? null : "Brevo send failed", stats);
                 }
             }
         }
 
-        // Push (free — no credit check). Goes to the celebrating member's own device.
+        // Push (free — no credit check). Goes to the celebrating member's own phones.
         if (notifyOn && cfg.SendPush)
         {
-            if (string.IsNullOrWhiteSpace(m.DeviceToken) || m.DeviceToken == "0")
+            var phones = await PushTokens.ForMemberAsync(conn, m.MemberId);
+            if (m.PushBlocked == 0 && phones.Count == 0)
                 await LogAsync(conn, m.MemberId, occasion, ChPush, sourceType, cfg.SourceId, "skipped", "no device token", stats);
             else if (m.PushBlocked != 0)
                 await LogAsync(conn, m.MemberId, occasion, ChPush, sourceType, cfg.SourceId, "skipped", "push switched off by the member", stats);
@@ -601,7 +597,7 @@ public class GreetingsJob
                     {
                         ["type"] = isBirthday ? "my_birthday" : "my_anniversary",
                     };
-                    var ok = await _push.SendToTokenAsync(m.DeviceToken!, pushTitle, pushBody, data);
+                    var ok = (await _push.SendMulticastAsync(phones, pushTitle, pushBody, data)).sent > 0;
                     await LogAsync(conn, m.MemberId, occasion, ChPush, sourceType, cfg.SourceId, ok ? "sent" : "failed", ok ? null : "Firebase send failed", stats);
                 }
             }
@@ -727,7 +723,7 @@ public class GreetingsJob
             var rows = (await conn.QueryAsync<dynamic>(@"
                 SELECT DISTINCT m.pk_member_master_profile_id AS MemberId, m.MemberName,
                        m.PrimaryMobileNumber AS Mobile, m.EmailId AS Email,
-                       m.BirthDate, m.AnniversaryDate, m.LastDeviceToken AS DeviceToken
+                       m.BirthDate, m.AnniversaryDate
                 FROM member_master_profile m
                 WHERE m.MemberName LIKE @Pattern AND m.isdeleted = 0",
                 new { Pattern = $"%{memberName}%" })).ToList();
@@ -744,7 +740,7 @@ public class GreetingsJob
                 bool bdToday = bd.HasValue && bd.Value.Month == today.Month && bd.Value.Day == today.Day;
                 bool adToday = ad.HasValue && ad.Value.Month == today.Month && ad.Value.Day == today.Day;
                 Console.WriteLine($"  MemberId={m.MemberId}  {m.MemberName}");
-                Console.WriteLine($"    Mobile={(string?)m.Mobile ?? "(none)"}  Email={((string?)m.Email == null ? "(none)" : RotaryApi.Services.LogMask.Email((string?)m.Email))}  DeviceToken={(string.IsNullOrWhiteSpace((string?)m.DeviceToken) ? "(none)" : "present")}");
+                Console.WriteLine($"    Mobile={(string?)m.Mobile ?? "(none)"}  Email={((string?)m.Email == null ? "(none)" : RotaryApi.Services.LogMask.Email((string?)m.Email))}  Phones={(await PushTokens.ForMemberAsync(conn, (int)m.MemberId)).Count}");
                 Console.WriteLine($"    BirthDate={(bd.HasValue ? bd.Value.ToString("dd-MMM") : "(none)")} (today match: {bdToday})   AnniversaryDate={(ad.HasValue ? ad.Value.ToString("dd-MMM") : "(none)")} (today match: {adToday})");
                 if (!bdToday && !adToday)
                     Console.WriteLine("    NOTE: neither date matches today — this member simply isn't due a greeting today, regardless of config.");
@@ -863,17 +859,7 @@ public class GreetingsJob
             return;
         }
         Console.WriteLine($"  -> Digest: Status={row.Status}  Detail={(string?)row.Detail ?? ""}  (logged {row.created_at:yyyy-MM-dd HH:mm})");
-        var tokenCount = await conn.ExecuteScalarAsync<int>(sourceType == "District"
-            ? @"SELECT COUNT(DISTINCT m.LastDeviceToken) FROM club_members cm
-                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND c.IsActive = 1
-                JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-                WHERE c.fk_district_id = @Id AND cm.IsActive = 1 AND cm.isdeleted = 0
-                  AND m.LastDeviceToken IS NOT NULL AND TRIM(m.LastDeviceToken) <> '' AND m.LastDeviceToken <> '0'"
-            : @"SELECT COUNT(DISTINCT m.LastDeviceToken) FROM club_members cm
-                JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-                WHERE cm.fk_club_id = @Id AND cm.IsActive = 1 AND cm.isdeleted = 0
-                  AND m.LastDeviceToken IS NOT NULL AND TRIM(m.LastDeviceToken) <> '' AND m.LastDeviceToken <> '0'",
-            new { Id = sourceId });
+        var tokenCount = (await ResolveAllMemberTokensAsync(conn, new SourceConfig { SourceId = sourceId, IsDistrict = sourceType == "District" })).Count;
         Console.WriteLine($"     (members with a usable push token in this {sourceType.ToLowerInvariant()} right now: {tokenCount})");
     }
 
@@ -924,52 +910,6 @@ public class GreetingsJob
         else if (status == "failed" && channel == ChEmail) stats.EmailFailed++;
         else if (status == "failed" && channel == ChPush) stats.PushFailed++;
         else if (status == "skipped") stats.Skipped++;
-    }
-
-    private static string CreditWhere(bool isDistrict)
-        => isDistrict ? "fk_club_id = 0 AND fk_district_id = @Id" : "fk_club_id = @Id";
-
-    private async Task<int> RemainingCreditsAsync(MySqlConnection conn, int sourceId, bool isDistrict, string creditType)
-    {
-        return await conn.ExecuteScalarAsync<int?>($@"
-            SELECT COALESCE(SUM(CreditCount - UsedCount), 0) FROM club_credits
-            WHERE {CreditWhere(isDistrict)} AND CreditType=@Type
-              AND IsActive=1 AND isdeleted=0 AND NOW() <= ToDate",
-            new { Id = sourceId, Type = creditType }) ?? 0;
-    }
-
-    private async Task DeductCreditAsync(MySqlConnection conn, int sourceId, bool isDistrict, string creditType, int count, string detail, int memberId)
-    {
-        var before = await RemainingCreditsAsync(conn, sourceId, isDistrict, creditType);
-        var rows = (await conn.QueryAsync<dynamic>($@"
-            SELECT pk_credit_id AS Id, CreditCount, UsedCount FROM club_credits
-            WHERE {CreditWhere(isDistrict)} AND CreditType=@Type
-              AND IsActive=1 AND isdeleted=0 AND NOW() <= ToDate AND (CreditCount - UsedCount) > 0
-            ORDER BY ToDate ASC",
-            new { Id = sourceId, Type = creditType })).ToList();
-
-        var remaining = count;
-        foreach (var c in rows)
-        {
-            if (remaining <= 0) break;
-            var available = (int)c.CreditCount - (int)c.UsedCount;
-            var deduct = Math.Min(available, remaining);
-            await conn.ExecuteAsync("UPDATE club_credits SET UsedCount = UsedCount + @D WHERE pk_credit_id = @Id",
-                new { D = deduct, Id = (int)c.Id });
-            remaining -= deduct;
-        }
-
-        var clubIdForHistory = isDistrict ? 0 : sourceId;
-        int? districtIdForHistory = isDistrict
-            ? sourceId
-            : await conn.ExecuteScalarAsync<int?>("SELECT fk_district_id FROM club_master WHERE pk_club_id=@Id", new { Id = sourceId });
-
-        await conn.ExecuteAsync(@"
-            INSERT INTO club_credit_usage_history
-                (fk_club_id, fk_district_id, CreditType, DeductedCount, Source, SourceId, SourceDetail, BalanceBefore, BalanceAfter, created_by, created_date)
-            VALUES (@Club, @District, @Type, @Count, 'greeting_send', @MemberId, @Detail, @Before, @After, 0, NOW())",
-            new { Club = clubIdForHistory, District = districtIdForHistory, Type = creditType, Count = count,
-                  MemberId = memberId, Detail = detail, Before = before, After = before - count });
     }
 
     // "Warm regards" signed by the source's current-year officer. Falls back to the club/district

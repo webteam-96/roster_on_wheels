@@ -64,7 +64,7 @@ public class FinalApiFixTests
     {
         var member = new ViewerScope { MemberId = 9, OwnClubs = new[] { 341 }, Districts = new[] { 5 } };
         var clubAdmin = new ViewerScope { MemberId = 8, OwnClubs = new[] { 341 }, ManagedClubs = new[] { 341, 350 }, Districts = new[] { 5 } };
-        var grantHolder = new ViewerScope { MemberId = 7, OwnClubs = new[] { 12 }, Districts = new[] { 2 } };
+        var outsider = new ViewerScope { MemberId = 7, OwnClubs = new[] { 12 }, Districts = new[] { 2 } };
 
         // whoever manages the district: no narrowing
         Assert.Equal((true, null), MemberMapController.DistrictReadScope(true, true, member, 5));
@@ -75,9 +75,8 @@ public class FinalApiFixTests
         // a club admin / AG: the clubs they belong to or manage
         Assert.Equal(new[] { 341, 350 }, MemberMapController.DistrictReadScope(false, true, clubAdmin, 5).OnlyClubs!.OrderBy(x => x));
         // a member of another district: refused
-        Assert.False(MemberMapController.DistrictReadScope(false, false, grantHolder, 5).Allowed);
-        // a live cross-district grant (reads, is not of the district): the whole district, as before
-        Assert.Equal((true, null), MemberMapController.DistrictReadScope(false, true, grantHolder, 5));
+        Assert.False(MemberMapController.DistrictReadScope(false, false, outsider, 5).Allowed);
+        Assert.False(MemberMapController.DistrictReadScope(false, true, outsider, 5).Allowed);
     }
 
     [Theory]

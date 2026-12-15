@@ -25,6 +25,7 @@ export const PAYMENTS_DUES_TABS = [
   { href: "/settings/event-masters", label: "Shirt & Food" },
   { href: "/settings/membership-dues", label: "Club Dues" },
   { href: "/settings/club-dues", label: "District Dues" },
+  { href: "/settings/payment-issues", label: "Payments to check" },
 ];
 
 /** The Rotary.org sync tabs, drawn in the pages' hero (HeroTabs). */
@@ -51,7 +52,6 @@ export const DISTRICTS_TABS = [
   { href: "/settings/district-governor", label: "District Governor" },
   { href: "/settings/district-websites", label: "District Websites" },
   { href: "/settings/district-themes", label: "District themes" },
-  { href: "/settings/cross-district-access", label: "Cross-district access" },
   { href: "/settings/district-performance-report", label: "Performance Report" },
   { href: "/settings/district-subscription", label: "District subscription" },
   { href: "/settings/district-email-credits", label: "Email credits" },
@@ -60,6 +60,7 @@ export const DISTRICTS_TABS = [
 /** System (owner 8 Dec: one Settings item): logs, help centre, currency, Super Admin roles, translations. */
 export const SYSTEM_TABS = [
   { href: "/settings/audit-log", label: "Audit Log" },
+  { href: "/settings/background-jobs", label: "Background Jobs" },
   { href: "/admin/login-logs", label: "Login Logs" },
   { href: "/settings/help-centre", label: "Help centre" },
   { href: "/settings/currency", label: "Currency" },

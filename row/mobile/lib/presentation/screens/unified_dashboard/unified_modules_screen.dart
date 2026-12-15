@@ -56,7 +56,7 @@ class _UnifiedModulesScreenState extends State<UnifiedModulesScreen> {
   // email credit balances for the Payments tiles. Fetched for the
   // club scope (if a club is attached and the user admins it) else the district
   // scope; null → no badge. Website/Dues badges are club-dashboard only.
-  int? _emailRemaining;
+  int? _emailsLeft;
   _DashboardVariant _variant = _DashboardVariant.featured;
   ComingSoonRegistry _comingSoon = ComingSoonRegistry.empty();
 
@@ -88,7 +88,7 @@ class _UnifiedModulesScreenState extends State<UnifiedModulesScreen> {
       final data = res.data;
       if (data != null && mounted) {
         setState(() {
-          _emailRemaining = data['emailRemaining'] as int?;
+          _emailsLeft = data['emailAvailable'] as int?;
         });
       }
     } catch (_) {/* badge stays hidden */}
@@ -99,9 +99,9 @@ class _UnifiedModulesScreenState extends State<UnifiedModulesScreen> {
   ModuleBadge? _badgeFor(String moduleKey) {
     switch (_normKey(moduleKey)) {
       case 'email':
-        return _emailRemaining == null
+        return _emailsLeft == null
             ? null
-            : ModuleBadge.credits(_emailRemaining!);
+            : ModuleBadge.credits(_emailsLeft!);
     }
     return null;
   }

@@ -71,7 +71,7 @@ public class PublicClubDuesController : ControllerBase
         return Ok(await _service.GetOfflineAccountOptionsAsync(id, clubId));
     }
 
-    // Razorpay checkout callback — verifies the payment signature (no token needed).
+    // The result of an online payment; the server settles it (no token needed).
     [EnableRateLimiting("payment-status")]
     [HttpPost("{id}/verify-payment")]
     public async Task<ActionResult> VerifyPayment(int id, [FromBody] ClubDuesVerifyDto dto)
@@ -80,13 +80,4 @@ public class PublicClubDuesController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("webhook")]
-    public async Task<ActionResult> Webhook()
-    {
-        using var reader = new StreamReader(Request.Body);
-        var payload = await reader.ReadToEndAsync();
-        var sig = Request.Headers["X-Razorpay-Signature"].ToString();
-        try { await _service.HandleWebhookAsync(payload, sig); return Ok(); }
-        catch (UnauthorizedAccessException) { return Unauthorized(); }
-    }
 }

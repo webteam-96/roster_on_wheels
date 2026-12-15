@@ -26,8 +26,8 @@ Before you start
 | 4 | Open the club, then the member directory, then one member | core feature |
 | 5 | Open Calendar / Events and one event | core feature |
 | 6 | Open one project or meeting, then Notifications | core feature |
-| 7 | Menu > Chat: open the chat, send "Hello", then press and hold the OTHER person's message > Report > Report | user content and reporting |
-| 8 | Block that person (only if blocking is in the build, see section C) | user content and blocking |
+| 7 | Menu > Chat: open the chat, send "Hello", then press and hold the OTHER person's message > Report message > Report | user content and reporting |
+| 8 | Press and hold the same person's message again > Block this member > Block. Their messages disappear (a one-to-one chat closes). Then Chat > the block icon at the top > Unblock | user content and blocking |
 | 9 | Menu > Settings > Delete account. Read the dialog, type DELETE, tap Continue | account deletion |
 | 10 | "Request sent" > OK. The app returns to the sign-in screen. Stop recording | end of the deletion flow |
 
@@ -38,7 +38,7 @@ After recording, reject that request in the admin (Privacy requests) so the revi
 
 1. Screen recording
 Attached: recorded on a physical [FILL iPhone model] running iOS [FILL version]. It starts with launching the app and
-shows login, the main member features, chat with message reporting, and the account deletion flow.
+shows login, the main member features, chat with message reporting and blocking, and the account deletion flow.
 There is no account registration in the app: accounts are created by a club or district administrator.
 There is no paid content and no purchase for members in the app.
 Account deletion: Settings > Delete account. The member confirms by typing DELETE, the request goes to the club or
@@ -79,6 +79,6 @@ and Rotary.org data, or explain the relationship]
 None. Nothing can be purchased by members in the app.
 
 ## C. Settle before resubmitting
-- Blocking: chat is on and has "Report", but no "Block". Apple asks for both wherever people can post.
+- Blocking: built on 15 Dec 2026. The server (API) must be updated BEFORE the recording, or Block fails with an error.
 - Rotary permission: question 6 needs a document.
 - Guideline 3.2: Apple may ask if this belongs in a private channel. Say that any Rotary club can join, if that is true.

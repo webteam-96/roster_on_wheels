@@ -7,7 +7,7 @@ using RotaryApi.Services;
 
 namespace RotaryApi.Controllers;
 
-// Self-service wallet top-up: club/district admins buy Email credits via Razorpay.
+// Self-service wallet top-up: club/district admins buy Email credits.
 [ApiController]
 [Route("api/wallet")]
 [Authorize]
@@ -92,27 +92,4 @@ public class WalletController : ControllerBase
         return Ok(res);
     }
 
-    // Razorpay server-to-server webhook — no JWT; authenticity via X-Razorpay-Signature over the raw body.
-    [HttpPost("webhook")]
-    [AllowAnonymous]
-    public async Task<ActionResult> Webhook()
-    {
-        using var reader = new StreamReader(Request.Body);
-        var rawBody = await reader.ReadToEndAsync();
-        var signature = Request.Headers["X-Razorpay-Signature"].ToString();
-        try
-        {
-            await _wallet.HandleWebhookAsync(rawBody, signature);
-            return Ok(new { received = true });
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return BadRequest(new { message = "Invalid signature" });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Wallet webhook handling failed");
-            return Ok(new { received = true }); // ack so Razorpay doesn't hammer retries; we logged it
-        }
-    }
 }

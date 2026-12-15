@@ -242,13 +242,16 @@ builder.Services.AddAuthentication(options =>
                 ctx.Token = ctx.Request.Query["access_token"];
             return Task.CompletedTask;
         },
-        // A token from before a password change, or of a removed account, stops working (SEC-S-002 / SEC-S-004).
+        // A token from before a password change, of a removed account, or of a sign-in that was signed out stops working
+        // (SEC-S-002 / SEC-S-004 / BUG-054).
         OnTokenValidated = async ctx =>
         {
             var services = ctx.HttpContext.RequestServices;
-            if (ctx.Principal != null && await RotaryApi.Services.TokenFreshness.IsStaleAsync(ctx.Principal,
-                    services.GetRequiredService<IConfiguration>(),
-                    services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>()))
+            var settings = services.GetRequiredService<IConfiguration>();
+            var cache = services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>();
+            if (ctx.Principal != null && (await RotaryApi.Services.TokenFreshness.IsStaleAsync(ctx.Principal, settings, cache)
+                    || await RotaryApi.Services.SignedOutSessions.EndedAsync(ctx.Principal, ctx.SecurityToken, settings, cache,
+                        services.GetRequiredService<ILogger<Program>>())))
                 ctx.Fail("Session ended. Please sign in again.");
         }
     };
@@ -390,6 +393,7 @@ builder.Services.AddScoped<IClubAboutService, ClubAboutService>();
 builder.Services.AddScoped<IPotentialMemberService, PotentialMemberService>();
 // N3 contacts, prospects, growth, invite prompts (feature contacts_growth)
 builder.Services.AddScoped<ContactService>();
+builder.Services.AddScoped<MemberImportService>();
 builder.Services.AddScoped<GrowthService>();
 builder.Services.AddScoped<InvitePromptService>();
 // Prospect follow-up (gap agent): tasks, notification settings; the job writes reminders and emails notices.
@@ -409,6 +413,9 @@ builder.Services.AddScoped<CelebrationService>();
 builder.Services.AddScoped<IAreaOfFocusService, AreaOfFocusService>();
 builder.Services.AddScoped<IFundingService, FundingService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddScoped<RecordedMeetings>();
+builder.Logging.AddProvider(new JobRuns.LogWatcher());
+builder.Services.AddScoped<RotaryDifferences>();
 builder.Services.AddScoped<IUpcomingEventService, UpcomingEventService>();
 builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
 builder.Services.AddScoped<INewsletterService, NewsletterService>();
@@ -436,12 +443,13 @@ builder.Services.AddScoped<IDistrictPerformanceReportService, DistrictPerformanc
 builder.Services.AddHostedService<DistrictPerformanceReportBackgroundService>();
 builder.Services.AddScoped<IOcvGovService, OcvGovService>();
 builder.Services.AddScoped<ITrfContributionService, TrfContributionService>();
-builder.Services.AddScoped<ICashfreeKycService, CashfreeKycService>();
 // Hosted checkout seam (Services/Payments). Payments__Provider picks one: simulated or stripe (needs Payments__Stripe__SecretKey).
 builder.Services.AddSingleton<RotaryApi.Services.Payments.IPaymentGateway, RotaryApi.Services.Payments.SimulatedPaymentGateway>();
 builder.Services.AddSingleton<RotaryApi.Services.Payments.IPaymentGateway, RotaryApi.Services.Payments.StripePaymentGateway>();
 builder.Services.AddSingleton<RotaryApi.Services.Payments.PaymentCheckoutService>();
+builder.Services.AddSingleton<RotaryApi.Services.Payments.PaymentIssues>();
 builder.Services.AddScoped<RotaryApi.Services.Payments.PaymentSettlementService>();
+builder.Services.AddScoped<RotaryApi.Services.Payments.PaymentRefundService>();
 // Kaizen Events bridge (plan 2026-12-01): ROW is Events' only caller. Timeouts are per request (Events:TimeoutSeconds),
 // so the clients have none of their own; no redirects or cookies follow an Events answer.
 builder.Services.Configure<RotaryApi.Services.Events.EventsOptions>(builder.Configuration.GetSection("Events"));
@@ -476,8 +484,6 @@ builder.Services.AddScoped<ICreditManagementService, CreditManagementService>();
 builder.Services.AddScoped<IWalletService, WalletService>();
 builder.Services.AddScoped<IClubWebsiteActivationService, ClubWebsiteActivationService>();
 builder.Services.AddScoped<IWebsiteBillingService, WebsiteBillingService>();
-builder.Services.AddScoped<IRazorpayRouteService, RazorpayRouteService>();
-builder.Services.AddScoped<IRazorpaySettlementService, RazorpaySettlementService>();
 builder.Services.AddScoped<IWalletReportService, WalletReportService>();
 // Website provisioning runs UNCONDITIONALLY (payment-critical): it only acts on already-PAID
 // orders, so it is safe even with BackgroundJobs:Enabled=false locally.
@@ -532,11 +538,6 @@ if (enableBackgroundJobs) builder.Services.AddHostedService<InvitePromptBackgrou
 if (builder.Configuration.GetValue("Meetings:ReminderJob", enableBackgroundJobs)) builder.Services.AddHostedService<MeetingReminderBackgroundService>();
 if (enableBackgroundJobs) builder.Services.AddHostedService<RotaryYearRolloverBackgroundService>();
 if (enableBackgroundJobs) builder.Services.AddHostedService<RotaryApi.Services.Events.EventsRoleSyncBackgroundService>(); // nightly; idle while Events:Enabled=false
-if (enableBackgroundJobs && RotaryApi.Services.Payments.LegacyGateways.Enabled) builder.Services.AddHostedService<RazorpaySettlementSyncBackgroundService>();
-// Cashfree dues reconciliation — safety net for webhooks that never arrive.
-// Additionally gated by MembershipDuesReconciliation:Enabled (default false), so it is
-// safe to deploy switched off and turn on from appsettings without a code change.
-if (enableBackgroundJobs && RotaryApi.Services.Payments.LegacyGateways.Enabled) builder.Services.AddHostedService<MembershipDuesReconciliationBackgroundService>();
 if (enableBackgroundJobs) builder.Services.AddHostedService<RotaryApi.Services.RotaryOrg.ClubCacheRefreshBackgroundService>();
 
 // Firebase push notifications (announcement)
@@ -746,6 +747,12 @@ try { await app.Services.GetRequiredService<DatabaseInitializer>().EnsureGoalFlo
 catch (Exception ex) { app.Logger.LogError(ex, "Goal flow tables not ensured; District Set Goals will fail until they exist."); }
 try { await app.Services.GetRequiredService<DatabaseInitializer>().EnsureEventsTablesAsync(); }
 catch (Exception ex) { app.Logger.LogError(ex, "Events tables not ensured; the Events pages will fail until they exist."); }
+try { await RotaryApi.Services.RecordedMeetings.EnsureColumnAsync(builder.Configuration); }
+catch (Exception ex) { app.Logger.LogError(ex, "club_attendance.fk_report_entry_id not ensured; recorded meetings cannot be added to the monthly report."); }
+try { await RotaryApi.Services.JobRuns.StartAsync(builder.Configuration, app.Logger); }
+catch (Exception ex) { app.Logger.LogError(ex, "background_job_runs not ensured; background job runs are not recorded."); }
+try { await RotaryApi.Services.SignedOutSessions.EnsureTableAsync(builder.Configuration); }
+catch (Exception ex) { app.Logger.LogError(ex, "Could not create signed_out_sessions; signing out will not end sessions on the server."); }
 try { await app.Services.GetRequiredService<DatabaseInitializer>().EnsurePaymentColumnsAsync(); }
 catch (Exception ex) { app.Logger.LogError(ex, "Payment columns not ensured; online payments will fail until 2026-12-03-payment-accounts-stripe.sql is run."); }
 // QR attendance day keys fall back to a key derived from the JWT secret; rotating that secret would void every day key.

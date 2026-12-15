@@ -54,6 +54,7 @@ class ApiConstants {
   // Route Maintenance Mode — active blocked routes/tabs (SuperAdmin-controlled).
   static const String appRouteMaintenance = '/api/app/route-maintenance';
   static const String features = '/api/features';
+  static const String menuSwitches = '/api/menu-switches';
 
   static String get mediaBaseUrl => baseUrl;
 

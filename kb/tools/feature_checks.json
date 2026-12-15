@@ -1,0 +1,1042 @@
+{
+  "about": "Every ROW feature and the checks (kb/tools/<check>_e2e.py) that prove it. Read by smoke_all.py. A feature with no check fails the run.",
+  "left_out": "Cross-district access (removed 2026-12-15), SMS (ROW has none), the age report (removed by the owner on 2026-12-09), the internal design preview.",
+  "features": [
+    {
+      "from": "ROW and RIZones modules",
+      "id": "sign-in",
+      "name": "Sign in, forgot password and single sign-on",
+      "checks": [
+        "go_live_fixes",
+        "mobile_password_login"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "account-security",
+      "name": "Account security: second sign-in step, email code sign-in, club password resets",
+      "checks": [
+        "account_security"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "member-directory",
+      "name": "Directory and member records",
+      "checks": [
+        "member_scope",
+        "read_review_m_z",
+        "public_privacy_defaults",
+        "member_import"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "member-lists",
+      "name": "Member lists: tags, custom fields and smart lists",
+      "checks": [
+        "member_flex"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "member-insights",
+      "name": "Member Insights: age bands and login activity",
+      "checks": [
+        "member_map_directory"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "contacts",
+      "name": "Contacts (non-members)",
+      "checks": [
+        "contact_tools",
+        "contacts_prospects_growth"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "profile-updates",
+      "name": "Profile update requests",
+      "checks": [
+        "profile_updates_anniversaries"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "board-and-past-presidents",
+      "name": "Board of Directors and Past Presidents",
+      "checks": [
+        "officer_progression"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "district-committee",
+      "name": "District committee and leadership records",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "committees",
+      "name": "Committees",
+      "checks": [
+        "enhanced_committees"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "sub-groups-and-weblinks",
+      "name": "Sub-groups and web links",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "member-map-business-directory",
+      "name": "Member map and business directory",
+      "checks": [
+        "member_map_directory"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "greetings-anniversaries",
+      "name": "Birthday and anniversary greetings",
+      "checks": [
+        "profile_updates_anniversaries",
+        "time_zones"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "prospects",
+      "name": "Rotary network and prospective members",
+      "checks": [
+        "prospect_followup",
+        "contacts_prospects_growth"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "year-end-rollover",
+      "name": "Year-end rollover",
+      "checks": [
+        "year_rollover"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "privacy-gdpr",
+      "name": "Privacy requests and data erasure",
+      "checks": [
+        "privacy",
+        "gdpr_erase",
+        "anonymise_retention"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "attendance",
+      "name": "Attendance with QR check-in",
+      "checks": [
+        "attendance_rules",
+        "meeting_mode"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "speakers-duties",
+      "name": "Speakers and meeting duties",
+      "checks": [
+        "volunteers_speakers"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "speaker-bureau",
+      "name": "Speaker Bureau",
+      "checks": [
+        "speaker_bureau"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "ocv",
+      "name": "Governor's official club visit (OCV)",
+      "checks": [
+        "rizones_pull_1117",
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "calendar-events",
+      "name": "Club and district calendar",
+      "checks": [
+        "event_time_zone",
+        "calendar_scope"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "events-qr",
+      "name": "Events and QR (registration, tickets, check-in)",
+      "checks": [
+        "events_approvals"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "payment-links",
+      "name": "Payment links and public pay pages",
+      "checks": [
+        "pay_link_request",
+        "paid_order_guard"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "service-projects",
+      "name": "Service projects and public image",
+      "checks": [
+        "showcase_projects"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "volunteers",
+      "name": "Volunteer sign-up sheets",
+      "checks": [
+        "volunteers_speakers",
+        "volunteer_extras"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "service-hours",
+      "name": "Service hours",
+      "checks": [
+        "service_hours"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "youth-programs",
+      "name": "Youth programs",
+      "checks": [
+        "youth_programs"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "grants",
+      "name": "Grants",
+      "checks": [
+        "grants"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "job-board",
+      "name": "Job board",
+      "checks": [
+        "job_board"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "foundation",
+      "name": "The Rotary Foundation giving and designations",
+      "checks": [
+        "membership_fields"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "donations",
+      "name": "Donation campaigns and receipt letters",
+      "checks": [
+        "donation_campaigns"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "goal-setting",
+      "name": "Goal setting, targets and district-set goals",
+      "checks": [
+        "goal_module"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "rotary-org-goals",
+      "name": "Rotary.org goals",
+      "checks": [
+        "goal_module"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "rcc",
+      "name": "RCC and RCC goals",
+      "checks": [
+        "goal_module",
+        "rizones_pull_1117"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "citation-awards",
+      "name": "Citation and awards scoring",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "e-governance",
+      "name": "E-Governance: monthly club reports to the district",
+      "checks": [
+        "rizones_pull_1117",
+        "report_meetings_offline_pay"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "report-builder",
+      "name": "Report Builder",
+      "checks": [
+        "custom_reports"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "planning-mode",
+      "name": "Planning for the incoming year",
+      "checks": [
+        "planning_mode"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "dashboards",
+      "name": "Club and district dashboards",
+      "checks": [
+        "target_dashboard"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "ag-dashboard",
+      "name": "Assistant Governor dashboard",
+      "checks": [
+        "ag_credit_balance"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "engagement-spotlights",
+      "name": "Engagement spotlight cards",
+      "checks": [
+        "engagement"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "escalation-compliance",
+      "name": "Escalation alerts and meeting compliance",
+      "checks": [
+        "escalation_celebration",
+        "meetings_links_compliance"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "participation-points",
+      "name": "Participation Points",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "announcements",
+      "name": "Announcements and in-app notices",
+      "checks": [
+        "email_balance"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "mass-email",
+      "name": "Mass email, templates and email log",
+      "checks": [
+        "mass_email_compose",
+        "mass_email_scope"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "newsletters-bulletins",
+      "name": "Newsletters, bulletins and stories",
+      "checks": [
+        "bulletins",
+        "bulletin_speakers"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "documents",
+      "name": "Documents",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "surveys",
+      "name": "Surveys and polls",
+      "checks": [
+        "surveys"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "chat-moderation",
+      "name": "Chat moderation",
+      "checks": [
+        "chat"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "email-credits-wallet",
+      "name": "Wallet and email credits",
+      "checks": [
+        "email_balance",
+        "payments_simulated"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "help-centre",
+      "name": "Help centre",
+      "checks": [
+        "help_centre"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "membership-dues",
+      "name": "Club dues from members",
+      "checks": [
+        "public_dues_guard"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "district-dues",
+      "name": "District dues from clubs",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "invoices-accounts",
+      "name": "Invoices, statements and club accounts",
+      "checks": [
+        "invoices",
+        "club_accounts"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "online-payments",
+      "name": "Online payments and payout accounts (Stripe)",
+      "checks": [
+        "payments_simulated",
+        "paid_order_guard",
+        "report_meetings_offline_pay"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "legacy-india-payments",
+      "name": "Legacy India payment screens (Cashfree KYC, Razorpay Route)",
+      "checks": [
+        "legacy_gateways"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "subscriptions",
+      "name": "Subscriptions and plans",
+      "checks": [
+        "subscriptions",
+        "subscriptions_officers",
+        "trial_renewal"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "club-website",
+      "name": "Club website",
+      "checks": [
+        "website_builder",
+        "website_extras"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "district-website",
+      "name": "District website",
+      "checks": [
+        "district_site"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "rotary-org-sync",
+      "name": "Rotary.org sync and RI data tools",
+      "checks": [
+        "ri_data_tools",
+        "ri_fields",
+        "rotary_differences_jobs"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "clubs-districts",
+      "name": "Clubs and districts",
+      "checks": [
+        "rizones_pull",
+        "tenant_lifecycle"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "master-data",
+      "name": "Setup and master data",
+      "checks": [
+        "security_guards"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "module-switches",
+      "name": "Modules per club and district",
+      "checks": [
+        "feature_gate"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "tenants-editions-menus",
+      "name": "Tenants, editions, feature switches and menus",
+      "checks": [
+        "tenant_lifecycle"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "roles-and-access",
+      "name": "Admin rights and access rules",
+      "checks": [
+        "scope_read_guard",
+        "scope_write_guard",
+        "club_admin_limit"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "languages",
+      "name": "Eight languages",
+      "checks": [
+        "i18n_catalogue",
+        "localization",
+        "message_language"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "global-search",
+      "name": "Global search and member search",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "app-admin",
+      "name": "App maintenance, versions and push logs",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "audit-and-login-logs",
+      "name": "Audit log and login logs",
+      "checks": [
+        "audit_immutable"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "platform-reports",
+      "name": "Platform and district performance reports",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "booth-signups",
+      "name": "Booth sign-ups",
+      "checks": [
+        "booth_onboarding"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "public-site",
+      "name": "ROW public website",
+      "checks": [
+        "contacts_prospects_growth"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "legal-pages",
+      "name": "Legal pages",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 1,
+      "name": "Printable directory, mailing labels, name badges, table tents",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 2,
+      "name": "Member directory export (Excel + PDF)",
+      "checks": [
+        "member_export"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 3,
+      "name": "Attendance makeups, exemptions, leave of absence, rules per member type",
+      "checks": [
+        "attendance_rules"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 4,
+      "name": "Attendance: close / reopen meeting, monthly report to district from recorded attendance",
+      "checks": [
+        "attendance_rules"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 5,
+      "name": "Email: resend to non-openers, open / click / bounce tracking",
+      "checks": [
+        "communication_upgrades"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 6,
+      "name": "Bulletin builder from stories, stories approval, non-member subscribers, sub-group send",
+      "checks": [
+        "bulletins"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 7,
+      "name": "Email templates, attachments, signature",
+      "checks": [
+        "communication_upgrades",
+        "mass_email_compose"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 8,
+      "name": "Invoices and statements (printable), member balances, QuickBooks export",
+      "checks": [
+        "invoices"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 9,
+      "name": "Meal charges onto invoices",
+      "checks": [
+        "invoices"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 10,
+      "name": "Club accounts ledger",
+      "checks": [
+        "club_accounts"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 11,
+      "name": "Ledger extras: payees, bank reconciliation, payment voucher PDF, aged balances",
+      "checks": [
+        "club_accounts"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 12,
+      "name": "Grants lifecycle: budgets, approval, interim and final reports, documents",
+      "checks": [
+        "grants"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 13,
+      "name": "Grants extras: qualified clubs, monthly cash flow, editable email templates",
+      "checks": [
+        "grants"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 14,
+      "name": "Surveys and polls",
+      "checks": [
+        "surveys"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 15,
+      "name": "Website donations with campaigns, tax receipt letters",
+      "checks": [
+        "donation_campaigns"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 16,
+      "name": "District speaker bureau with ratings",
+      "checks": [
+        "speaker_bureau"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 17,
+      "name": "Youth programs: RYLA, RLI, Youth Protection",
+      "checks": [
+        "youth_programs"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 18,
+      "name": "Ask members by email to update their profile (profile update requests)",
+      "checks": [
+        "profile_updates_anniversaries"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 19,
+      "name": "Years of service and anniversaries report",
+      "checks": [
+        "profile_updates_anniversaries"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 20,
+      "name": "Carry committees to next year, nested subcommittees, private committee documents",
+      "checks": [
+        "enhanced_committees"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 21,
+      "name": "Contacts export and merge",
+      "checks": [
+        "contact_tools"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 22,
+      "name": "Friends of the club (non-member type)",
+      "checks": [
+        "contact_tools"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 23,
+      "name": "Prospect tasks assigned to members, new-prospect notifications",
+      "checks": [
+        "prospect_followup"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 24,
+      "name": "One-click GDPR erase / anonymise, with second approval",
+      "checks": [
+        "gdpr_erase"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 25,
+      "name": "Officer progression auto-filled (PN to PE to P to IPP)",
+      "checks": [
+        "officer_progression"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 26,
+      "name": "Year-end rollover",
+      "checks": [
+        "year_rollover"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 27,
+      "name": "Tags on members and contacts",
+      "checks": [
+        "member_flex"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 28,
+      "name": "Custom profile fields",
+      "checks": [
+        "member_flex"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 29,
+      "name": "Smart lists (saved filters reused in email and reports)",
+      "checks": [
+        "member_flex"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 30,
+      "name": "Custom report builder, scheduled send",
+      "checks": [
+        "custom_reports"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 31,
+      "name": "Member map and business directory",
+      "checks": [
+        "member_map_directory"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 32,
+      "name": "Second sign-in step (MFA) and email code sign-in",
+      "checks": [
+        "account_security"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 33,
+      "name": "Club admin limit (max 3 per club)",
+      "checks": [
+        "club_admin_limit"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 35,
+      "name": "Website page builder, members-only pages and files",
+      "checks": [
+        "website_builder"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 36,
+      "name": "Website extras: SEO, social cards, QR, search, sitemap",
+      "checks": [
+        "website_extras"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 37,
+      "name": "WordPress connector (API keys + plugin with shortcodes)",
+      "checks": [
+        "wordpress_connector"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 38,
+      "name": "Service hours and engagement (members log hours with photo)",
+      "checks": [
+        "service_hours"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 39,
+      "name": "Volunteer sign-up sheets with confirmation and follow-up emails",
+      "checks": [
+        "volunteer_extras"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 40,
+      "name": "Mobile leader tools (leaders send reset link, etc.)",
+      "checks": [
+        "mobile_extras"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 41,
+      "name": "RI data tools: officer compare, transfer-in wizard",
+      "checks": [
+        "ri_data_tools"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 42,
+      "name": "Job board (jobs + B2B offers)",
+      "checks": [
+        "job_board"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 43,
+      "name": "Help centre",
+      "checks": [
+        "help_centre"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 44,
+      "name": "Meeting duty roster (speakers and duties)",
+      "checks": [
+        "volunteers_speakers"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 45,
+      "name": "Participation points with leaderboard",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 47,
+      "name": "Member login activity report",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 48,
+      "name": "Event types, event templates, recurring events",
+      "checks": [
+        "calendar_scope"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 49,
+      "name": "Image library",
+      "checks": [
+        "website_builder"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 50,
+      "name": "Real payments (Stripe Checkout + Connect)",
+      "checks": [
+        "payments_simulated",
+        "paid_order_guard",
+        "payments_stripe"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 51,
+      "name": "Rotary.org sync on the server",
+      "checks": [
+        "ri_data_tools"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 52,
+      "name": "Club website hosting on own address",
+      "checks": [
+        "everyday_features"
+      ]
+    },
+    {
+      "from": "ClubRunner and DACdb features",
+      "id": 53,
+      "name": "Event registration forms (Events + QR)",
+      "checks": [
+        "events_approvals"
+      ]
+    },
+    {
+      "from": "ROW and RIZones modules",
+      "id": "background-jobs",
+      "name": "Record of background job runs",
+      "checks": [
+        "rotary_differences_jobs"
+      ]
+    }
+  ]
+}

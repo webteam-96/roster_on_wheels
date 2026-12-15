@@ -53,7 +53,7 @@ def check(name, ok, detail=""):
 sa = sql("SELECT mr.fk_member_master_profile_id FROM member_roles mr JOIN roles r ON r.pk_role_id=mr.fk_role_id "
          "WHERE r.RoleName='SuperAdmin' AND mr.IsActive=1 AND mr.isdeleted=0 LIMIT 1")
 SA = signed(b64(b'{"alg":"HS256","typ":"JWT"}'), {"memberId": sa, "name": "e2e", "email": "e2e@example.org", "roles": "SuperAdmin",
-                                                "iss": "JwtIssuer", "aud": "JwtAudience", "exp": int(time.time()) + 900})
+                                                "iss": "JwtIssuer", "aud": "JwtAudience", "iat": int(time.time()), "exp": int(time.time()) + 900})
 inside = sql(f"SELECT c.pk_club_id FROM club_master c JOIN district_master d ON d.pk_district_id=c.fk_district_id WHERE d.DistrictNumber='{ALLOWED}' "
              "AND c.isdeleted=0 AND c.IsActive=1 AND (SELECT COUNT(*) FROM club_members m WHERE m.fk_club_id=c.pk_club_id AND m.isdeleted=0)>0 ORDER BY c.pk_club_id LIMIT 1")
 inside_district = sql(f"SELECT fk_district_id FROM club_master WHERE pk_club_id={inside}")

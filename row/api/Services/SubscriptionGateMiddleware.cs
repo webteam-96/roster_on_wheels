@@ -72,7 +72,7 @@ public class SubscriptionGateMiddleware
     private static readonly string[] FullMemberPrefixes =
     {
         "/api/chat", "/api/wallet", "/api/admin/wallet", "/api/website-billing", "/api/admin/club-websites",
-        "/api/cashfree-kyc", "/api/training-appointments", "/api/assistant", "/api/mass-email", "/api/mass-emails",
+        "/api/training-appointments", "/api/assistant", "/api/mass-email", "/api/mass-emails",
         "/api/email-log", "/api/admin/push-logs",
     };
 

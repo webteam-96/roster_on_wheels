@@ -92,6 +92,8 @@ public class CommUsageDto
     public int? Allowance { get; set; }
     public int Used { get; set; }
     public int? Remaining { get; set; }
+    /// <summary>Bought credits, used once the allowance is spent.</summary>
+    public int Credits { get; set; }
     public List<CommUsageCampaignDto> Campaigns { get; set; } = new();
 }
 

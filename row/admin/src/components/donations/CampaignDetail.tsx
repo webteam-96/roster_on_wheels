@@ -195,7 +195,7 @@ export default function CampaignDetail({ scope, scopeId, campaignId, basePath }:
                           <span className="block text-xs text-muted-foreground">{d.donorEmail}</span>
                         </td>
                         <td className="p-3 text-right tabular-nums">{fmt.money(d.amount, d.currency)}</td>
-                        <td className="p-3">{d.status === "paid" ? "Paid" : "Not completed"}</td>
+                        <td className="p-3">{d.status === "paid" ? "Paid" : d.status === "refunded" ? "Refunded" : "Not completed"}</td>
                         <td className="max-w-xs p-3 text-muted-foreground">{d.message}</td>
                         <td className="p-3 text-right">
                           {d.status === "paid" && (

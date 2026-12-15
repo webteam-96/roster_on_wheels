@@ -227,11 +227,14 @@ public class InvitePromptBackgroundService : BackgroundService
         {
             try
             {
-                if (await FeatureGate.IsOnAsync("contacts_growth", _connectionString))
+                await JobRuns.RunAsync("Invite prompts", TimeSpan.FromHours(1), async () =>
                 {
-                    using var scope = _scopes.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<InvitePromptService>().SendDueAsync(stoppingToken);
-                }
+                    if (await FeatureGate.IsOnAsync("contacts_growth", _connectionString))
+                    {
+                        using var scope = _scopes.CreateScope();
+                        await scope.ServiceProvider.GetRequiredService<InvitePromptService>().SendDueAsync(stoppingToken);
+                    }
+                });
             }
             catch (Exception ex) { _logger.LogError(ex, "Invite prompt run failed."); }
             await Task.Delay(TimeSpan.FromHours(1), stoppingToken);

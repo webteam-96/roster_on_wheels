@@ -48,7 +48,10 @@ public class VolunteerReminderBackgroundService : BackgroundService
         {
             try
             {
-                if ((await FeatureGate.OnAsync(_cs)).Contains("volunteers")) await RemindAsync(stoppingToken);
+                await JobRuns.RunAsync("Volunteer reminders", TimeSpan.FromMinutes(1), async () =>
+                {
+                    if ((await FeatureGate.OnAsync(_cs)).Contains("volunteers")) await RemindAsync(stoppingToken);
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "Volunteer reminder tick failed"); }
             try { await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken); }

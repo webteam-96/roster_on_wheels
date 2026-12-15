@@ -55,31 +55,6 @@ public class FirebasePushSender
         }
     }
 
-    // Send to one device token. Returns true on success. Never throws.
-    public async Task<bool> SendToTokenAsync(string token, string title, string body, IDictionary<string, string>? data, CancellationToken ct = default)
-    {
-        if (_messaging == null || string.IsNullOrWhiteSpace(token)) return false;
-        try
-        {
-            var msg = new Message
-            {
-                Token = token,
-                Notification = new Notification { Title = title, Body = body },
-                Data = data != null ? new Dictionary<string, string>(data) : new Dictionary<string, string>(),
-                // EventTimestamp: FirebaseAdmin defaults event_time to year 1 (Android showed "2032y"); stamp the send time.
-                Android = new AndroidConfig { Priority = Priority.High, Notification = new AndroidNotification { ChannelId = "high_importance_channel_sound", Sound = "notification", EventTimestamp = DateTime.UtcNow } },
-                Apns = new ApnsConfig { Aps = new Aps { Sound = "notification.caf", ContentAvailable = true } },
-            };
-            await _messaging.SendAsync(msg, ct);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _log.LogWarning(ex, "Greeting push failed to token");
-            return false;
-        }
-    }
-
     // Broadcast the same notification to many tokens (batched at Firebase's 500-per-call limit).
     // Returns (sent, failed) device counts. Never throws.
     public async Task<(int sent, int failed)> SendMulticastAsync(IReadOnlyList<string> tokens, string title, string body, IDictionary<string, string>? data, CancellationToken ct = default)
@@ -109,7 +84,7 @@ public class FirebasePushSender
             }
             catch (Exception ex)
             {
-                _log.LogWarning(ex, "Digest multicast batch failed");
+                _log.LogWarning(ex, "Push batch failed");
                 failed += batch.Count;
             }
         }

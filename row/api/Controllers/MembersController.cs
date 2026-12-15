@@ -167,58 +167,39 @@ public class MembersController : ControllerBase
         return Ok(member);
     }
 
-    // ── Device token (FCM push) ────────────────────────────────────────────
-    // GET returns the token currently stored for the member (null if none).
+    // ── Phone for push notifications (PushTokens: one row per phone) ────────
+    // GET returns the phone that registered last (null if none): the app registers again when it is not its own.
     [HttpGet("{id}/device-token")]
     public async Task<ActionResult> GetDeviceToken(int id)
     {
         // the app reads only its own token; SuperAdmin for support
         if (id != GetCurrentMemberId() && !UserPermissionHelper.IsSuperAdmin(User))
             return StatusCode(403, new { message = "You do not have access to this member." });
-        await using var conn = new MySqlConnector.MySqlConnection(_connectionString);
+        await using var conn = RowDb.Connect(_connectionString);
         await conn.OpenAsync();
-
-        var exists = await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn,
-            "SELECT COUNT(*) FROM member_master_profile WHERE pk_member_master_profile_id = @Id AND IFNULL(isdeleted, 0) = 0",
-            new { Id = id });
-        if (exists == 0) return NotFound(new { message = "Member not found" });
-
-        var token = await Dapper.SqlMapper.ExecuteScalarAsync<string?>(conn,
-            "SELECT LastDeviceToken FROM member_master_profile WHERE pk_member_master_profile_id = @Id",
-            new { Id = id });
-        return Ok(new { memberId = id, deviceToken = token });
+        if (!await MemberExistsAsync(conn, id)) return NotFound(new { message = "Member not found" });
+        return Ok(new { memberId = id, deviceToken = await RotaryApi.Services.Push.PushTokens.LatestAsync(conn, id) });
     }
 
-    // POST registers/updates the member's device token.
-    // GUARD (per requirement): if the incoming token is null/blank AND the DB already
-    // holds a value, DO NOT overwrite it. COALESCE(NULLIF(TRIM(@Token),''), LastDeviceToken)
-    // keeps the existing token whenever the request supplies nothing usable — so a
-    // tokenless call can never wipe a live device.
+    // A blank token changes nothing, so a call without one can never silence a phone.
     [HttpPost("{id}/device-token")]
     public async Task<ActionResult> SetDeviceToken(int id, [FromBody] DeviceTokenRequest? request)
     {
         // a member registers only their own device; SuperAdmin for support (else anyone could take over another member's pushes)
-        if (id != GetCurrentMemberId() && !UserPermissionHelper.IsSuperAdmin(User))
+        var self = id == GetCurrentMemberId();
+        if (!self && !UserPermissionHelper.IsSuperAdmin(User))
             return StatusCode(403, new { message = "You do not have access to this member." });
-        await using var conn = new MySqlConnector.MySqlConnection(_connectionString);
+        await using var conn = RowDb.Connect(_connectionString);
         await conn.OpenAsync();
-
-        var exists = await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn,
-            "SELECT COUNT(*) FROM member_master_profile WHERE pk_member_master_profile_id = @Id AND IFNULL(isdeleted, 0) = 0",
-            new { Id = id });
-        if (exists == 0) return NotFound(new { message = "Member not found" });
-
-        await Dapper.SqlMapper.ExecuteAsync(conn,
-            @"UPDATE member_master_profile
-              SET LastDeviceToken = COALESCE(NULLIF(TRIM(@Token), ''), LastDeviceToken)
-              WHERE pk_member_master_profile_id = @Id",
-            new { Id = id, Token = request?.DeviceToken });
-
-        var stored = await Dapper.SqlMapper.ExecuteScalarAsync<string?>(conn,
-            "SELECT LastDeviceToken FROM member_master_profile WHERE pk_member_master_profile_id = @Id",
-            new { Id = id });
-        return Ok(new { memberId = id, deviceToken = stored });
+        if (!await MemberExistsAsync(conn, id)) return NotFound(new { message = "Member not found" });
+        // The app's session says which phone this is.
+        await RotaryApi.Services.Push.PushTokens.RegisterAsync(conn, id, request?.DeviceToken, self ? User.FindFirst("imei")?.Value : null);
+        return Ok(new { memberId = id, deviceToken = await RotaryApi.Services.Push.PushTokens.LatestAsync(conn, id) });
     }
+
+    private static async Task<bool> MemberExistsAsync(MySqlConnector.MySqlConnection conn, int id) =>
+        await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn,
+            "SELECT COUNT(*) FROM member_master_profile WHERE pk_member_master_profile_id = @Id AND IFNULL(isdeleted, 0) = 0", new { Id = id }) > 0;
 
     [HttpPost]
     public async Task<ActionResult<object>> Create([FromBody] CreateMemberDto dto)

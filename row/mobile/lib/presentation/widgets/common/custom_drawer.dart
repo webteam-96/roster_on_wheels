@@ -50,7 +50,6 @@ const _meItems = [
   (feature: 'service_hours', item: _DrawerItem('My service hours', Icons.handshake_outlined, RouteNames.serviceHours, push: true)),
   (feature: 'participation_points', item: _DrawerItem('My participation points', Icons.emoji_events_outlined, RouteNames.participationPoints, push: true)),
   (feature: 'contacts_growth', item: _DrawerItem('Invite a guest', Icons.group_add_outlined, RouteNames.inviteGuest, push: true)),
-  (feature: 'cross_district_access', item: _DrawerItem('Other districts', Icons.map_outlined, RouteNames.myDistrictAccess, push: true)),
   (feature: 'donations', item: _DrawerItem('Donations', Icons.savings_outlined, RouteNames.donations, push: true)),
   (feature: 'contacts_growth', item: _DrawerItem('My prospect follow-ups', Icons.checklist_rounded, RouteNames.prospectTasks, push: true)),
   // Member map + business directory (gap agent): no platform switch, so the keys count as on.
@@ -59,6 +58,10 @@ const _meItems = [
   (feature: 'website_extras', item: _DrawerItem('Share our website', Icons.qr_code_2_outlined, RouteNames.shareWebsite, push: true)),
   (feature: 'job_board', item: _DrawerItem('Jobs and offers', Icons.work_outline, RouteNames.jobBoard, push: true)),
 ];
+
+// "My meeting duties" shares the volunteers module but belongs to the Speakers & Duties menu entry.
+bool _isOn(FeatureController features, ({String feature, _DrawerItem item}) m) =>
+    features.isOn(m.feature) && features.isMemberItemOn(m.item.route == RouteNames.myDuties ? 'duties' : m.feature);
 
 const _supportItems = [
   _DrawerItem('Helpline', Icons.support_agent_rounded, RouteNames.helpline, push: true),
@@ -210,10 +213,10 @@ class CustomDrawer extends StatelessWidget {
                 _buildSectionLabel('Preferences'),
                 ..._settingsItems
                     .map((item) => _buildItem(context, item, currentRoute)),
-                if (_meItems.any((m) => features.isOn(m.feature))) ...[
+                if (_meItems.any((m) => _isOn(features, m))) ...[
                   _buildSectionLabel('Me'),
                   for (final m in _meItems)
-                    if (features.isOn(m.feature) &&
+                    if (_isOn(features, m) &&
                         (m.feature != 'donations' || kMemberPaymentsEnabled || auth.isAdmin))
                       _buildItem(context, m.item, currentRoute),
                   // Friends of the club: the club's managers only (the API refuses everyone else)
