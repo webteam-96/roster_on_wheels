@@ -134,7 +134,7 @@ export default function FundingPage() {
           actions={<>
             <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(items, "funding", [
               { key: "name", label: "Funding Name" }, { key: "sortOrder", label: "Sort Order", numeric: true }, { key: "isActive", label: "Active" },
-            ])} disabled={items.length === 0}>Export CSV</BButton>
+            ])} disabled={items.length === 0}>Export Excel</BButton>
             <BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add Funding</BButton>
           </>} />
 

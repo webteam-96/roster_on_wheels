@@ -192,9 +192,12 @@ export function ButtonLink({
   href,
   ...props
 }: ButtonLinkProps) {
+  // A new-tab link leaves the admin (website help articles, uploads, other sites): a plain <a>, because
+  // Next's Link would put the /admin base path in front of a root path like /help/<slug> (404 on the live site).
+  const Anchor = (props as { target?: string }).target === "_blank" ? "a" : Link;
   return (
     // ROW: Next.js Link so in-app links navigate client-side (external URLs still work).
-    <Link
+    <Anchor
       ref={ref}
       href={href ?? "#"}
       className={cx(
@@ -213,7 +216,7 @@ export function ButtonLink({
       {!iconOnly && Trailing ? (
         <Trailing className={cx(styles.icon[size], directionalIconClass(Trailing))} aria-hidden />
       ) : null}
-    </Link>
+    </Anchor>
   );
 }
 

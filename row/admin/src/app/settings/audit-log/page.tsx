@@ -173,7 +173,7 @@ export default function AuditLogPage() {
               <div className="w-full sm:w-36"><DatePicker aria-label="To date" value={toCal(toDate)} onChange={(v) => setToDate(v ? v.toString() : "")} /></div>
               <Button type="submit" size="small" leadingIcon={RiSearchLine} disabled={loading} aria-label="Apply filters">Apply</Button>
               <Button type="button" variant="secondary" size="small" leadingIcon={RiResetLeftLine} onClick={resetFilters} disabled={loading}>Reset</Button>
-              <Button type="button" variant="secondary" size="small" leadingIcon={RiDownload2Line} onClick={exportCsv} disabled={items.length === 0 || exporting}>{exporting ? "Exporting..." : "Export CSV"}</Button>
+              <Button type="button" variant="secondary" size="small" leadingIcon={RiDownload2Line} onClick={exportCsv} disabled={items.length === 0 || exporting}>{exporting ? "Exporting..." : "Export Excel"}</Button>
             </form>
           } />
           {loading ? (

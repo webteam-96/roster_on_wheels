@@ -23,7 +23,9 @@ import { useFeatureOn } from "@/components/FeatureGate";
 // The old Goal Setting reports (District / Club Goal Setting) - hidden (user 2026-11-19); true shows them again.
 const SHOW_OLD_GOAL_REPORTS = false;
 
-export default function DistrictGoalReports({ districtId, yearId, mode = "both" }: { districtId?: number | null; yearId?: number | null; mode?: "both" | "district" | "club" }) {
+// forAg: the AG's Reports page. The RCC Goals report is for district managers only (the API refuses an AG, as in
+// RIZones), so the AG gets no card rather than a button that always fails (live QA 14 Dec).
+export default function DistrictGoalReports({ districtId, yearId, mode = "both", forAg = false }: { districtId?: number | null; yearId?: number | null; mode?: "both" | "district" | "club"; forAg?: boolean }) {
   const [clubs, setClubs] = useState<Array<{ clubId: number; clubName: string }>>([]);
   const [clubId, setClubId] = useState<number | null>(null); // null = All
   const ownDl = useDownloadProgress();
@@ -140,7 +142,7 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
           </CardContent>
         </Card>
       )}
-      {mode !== "district" && districtId && rccOn && (
+      {mode !== "district" && districtId && rccOn && !forAg && (
         <Card>
           <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">

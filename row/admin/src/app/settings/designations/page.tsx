@@ -160,7 +160,7 @@ export default function DesignationsPage() {
                 { key: "srNo", label: "Sr No" },
                 { key: "designationName", label: "Designation Name" },
               ]
-            )}>Export CSV</BButton>
+            )}>Export Excel</BButton>
             <BButton variant="secondary" leadingIcon={RiAddLine} onClick={openAddDialog}>Add Designation</BButton>
           </>}
         />

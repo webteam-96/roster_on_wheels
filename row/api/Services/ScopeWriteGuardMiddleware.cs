@@ -48,10 +48,17 @@ public class ScopeWriteGuardMiddleware
         ("/api/celebration/run", new[] { 3 }),
     };
 
+    private static readonly System.Text.RegularExpressions.Regex ReadOnlyPost = new(
+        @"^/api/clubs/\d+/monthly-reports/word-v2/\d+/\d+$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     public async Task InvokeAsync(HttpContext ctx)
     {
-        var write = !(HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method) || HttpMethods.IsOptions(ctx.Request.Method));
         var path = ctx.Request.Path.Value ?? "";
+        // A POST that only builds a file (the CMR Word export sends the screen's tables) is a read: a District Admin
+        // who may read the club downloads it, as in RIZones (live QA 14 Dec: 403 "You do not manage this club").
+        var write = !(HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method) || HttpMethods.IsOptions(ctx.Request.Method))
+            && !ReadOnlyPost.IsMatch(path);
         if (write && ctx.User.Identity?.IsAuthenticated == true)
         {
             var rule = RoleOnly.FirstOrDefault(r => path.Equals(r.Prefix, StringComparison.OrdinalIgnoreCase)

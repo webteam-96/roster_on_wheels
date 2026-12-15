@@ -331,3 +331,20 @@ To confirm in code before calling them gaps or decisions:
     to Super Admin only (and the app has no Super Admin): canManageClubs / canManageDistricts -> isSuperAdmin.
   - Not bugs: website quote 400 "price not set" (pending owner price), AG screens 403 for a non-AG, image 404s (no files).
   flutter test 264/264, analyze 0 errors.
+- LIVE round (owner 14 Dec "test everything" on the live test site, QA_TEST_ records on 5656 only):
+  - Settings writes: liveA 64/67, liveB 43/45. FIXED (admin, live 15 Dec): Help Centre article links (ButtonLink
+    new-tab = plain <a>, no /admin base path), email log Reset (fetchLogs cleared flag), Settings club dues list
+    Members button, "Export CSV" labels on Excel exports. Left on live: 2 inactive event-master rows (no delete in app).
+  - Logins: SA / DA / CA sign in; AG works with the password the owner gave (qa/.env updated, gitignored).
+  - Live page crawl DA 446: 21 flagged = SA-only / AG-only refusals and the AllClubsAccess club pages (as local).
+  - lmCA (club admin, test club): 342 checks, 328 pass, 10 not run, 4 = one open owner question (kept outside the repo).
+  - OWNER COMPLAINT 14 Dec: "Goals & Awards should show RCC goals only" + "things removed on Friday are back".
+    Likely cause (not proven, no script found): the 11 Dec QA run switched ON 46 hidden menu entries in
+    Super Admin > Menus (audit log 11 Dec 13:21-13:23 UTC, 18 district + 28 club, all defaultOff in code) to test
+    hidden modules, and never switched them back. Fixed on live 14 Dec: all 46 PUT visible=false (46/46 204, none left
+    on). Checked as DA: Goals & Awards = RCC Goals only; as CA: Goals = RCC only. Rule: QA restores every switch it flips.
+  - lmDA (district admin): 25/27 pass; FIXED CMR Word download from the district view (POST word-v2 now a read in
+    ScopeWriteGuardMiddleware; test added, 1630 pass). Note: district About shows a new row only after an edit
+    (ORDER BY modified_date) - minor, open.
+  - lmAG: AG 31/33, members 26/26 each. FIXED: AG Reports > RCC Goals Excel gave 403 (district managers only,
+    as in the RIZones code) -> the card is hidden for the AG.

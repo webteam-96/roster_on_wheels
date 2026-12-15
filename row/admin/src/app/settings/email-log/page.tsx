@@ -60,15 +60,18 @@ export default function EmailLogPage() {
   const [detail, setDetail] = useState<EmailLogDetail | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const fetchLogs = useCallback(async (pg: number = 1) => {
+  // cleared: load with no filters (Reset; the state setters have not applied yet when it runs).
+  const fetchLogs = useCallback(async (pg: number = 1, cleared = false) => {
     setLoading(true);
     try {
       const filter: EmailLogFilter = { page: pg, pageSize };
+      if (!cleared) {
       if (recipient.trim()) filter.recipient = recipient.trim();
       if (subject.trim()) filter.subject = subject.trim();
       if (status && status !== "all") filter.status = status;
       if (fromDate) filter.from = fromDate;
       if (toDate) filter.to = toDate;
+      }
       const result = await getEmailLog(filter);
       setItems(result.items || []);
       setTotal(result.total || 0);
@@ -101,7 +104,7 @@ export default function EmailLogPage() {
 
   const resetFilters = () => {
     setRecipient(""); setSubject(""); setStatus("all"); setFromDate(""); setToDate("");
-    setTimeout(() => fetchLogs(1), 0);
+    fetchLogs(1, true);
   };
 
   const [exporting, setExporting] = useState(false);

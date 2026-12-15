@@ -173,7 +173,7 @@ export default function AreaOfFocusPage() {
             <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(items, "area_of_focus", [
               { key: "name", label: "Name" }, { key: "moduleName", label: "Module" },
               { key: "isActive", label: "Active" },
-            ])} disabled={items.length === 0}>Export CSV</BButton>
+            ])} disabled={items.length === 0}>Export Excel</BButton>
             <BButton leadingIcon={RiAddLine} onClick={openAddDialog} disabled={!selectedModuleId}>Add Area of Focus</BButton>
           </>} />
 

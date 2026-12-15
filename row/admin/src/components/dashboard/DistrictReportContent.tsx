@@ -1676,7 +1676,7 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
             />
 
             {/* Club Goal Setting — pick a club (or District all), download its month-wise/till-date goals. */}
-            <DistrictGoalReports mode="club" districtId={effectiveDistrictId} yearId={Number(selectedYearId) || undefined} />
+            <DistrictGoalReports mode="club" districtId={effectiveDistrictId} yearId={Number(selectedYearId) || undefined} forAg={!!agMemberId} />
 
             {/* 8. Club Monthly Report (Project Details) — per (club, month) aggregate,
                 same columns as the club-admin club report; All Clubs or one club. */}

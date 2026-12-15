@@ -39,7 +39,7 @@ import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import { RowMenu } from "@/app/club-admin-dashboard/communication/commsUi";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { cx } from "@/utils/cx";
-import { RiAddLine, RiExternalLinkLine, RiLinkM, RiPencilLine } from "@remixicon/react";
+import { RiAddLine, RiExternalLinkLine, RiLinkM, RiPencilLine, RiTeamLine } from "@remixicon/react";
 interface MembershipDuesItem {
   id: number;
   districtNumber?: string;
@@ -298,6 +298,7 @@ export default function MembershipDuesPage() {
                         <div className="flex items-center justify-end gap-1">
                           {busy && <RotaryLoader size="sm" />}
                           <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label="Edit" title="Edit" onClick={() => router.push(`/settings/membership-dues/create?editId=${item.id}`)} />
+                          <BButton variant="ghost" size="small" iconOnly leadingIcon={RiTeamLine} aria-label="Members" title="Members" onClick={() => router.push(`/settings/membership-dues/${item.id}/members`)} />
                           <BButton variant="ghost" size="small" iconOnly leadingIcon={RiExternalLinkLine} aria-label="View payment page" title="View payment page" onClick={() => window.open(withBase(duesPayPath(item)), "_blank")} />
                           <BButton variant="ghost" size="small" iconOnly leadingIcon={RiLinkM} aria-label="Copy payment URL" title="Copy payment URL" onClick={() => handleCopyUrl(item)} />
                           <RowMenu label={`More actions: ${item.purpose || item.id}`} items={[

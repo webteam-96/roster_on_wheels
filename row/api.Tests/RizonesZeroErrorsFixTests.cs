@@ -70,4 +70,14 @@ public class RizonesZeroErrorsFixTests
         Assert.DoesNotContain("\"Email send failed.\"", src);
         Assert.Contains("emailSent = false", src);
     }
+
+    // Live QA 14 Dec: the CMR Word export is a POST that only builds a file; the middleware called it a write, so a
+    // District Admin who reads the club got 403. Only that exact path is treated as a read.
+    [Fact]
+    public void Cmr_word_export_post_is_a_read_for_the_scope_guard()
+    {
+        var src = Source("Services/ScopeWriteGuardMiddleware.cs");
+        Assert.Contains("@\"^/api/clubs/\\d+/monthly-reports/word-v2/\\d+/\\d+$\"", src);
+        Assert.Contains("&& !ReadOnlyPost.IsMatch(path);", src);
+    }
 }
