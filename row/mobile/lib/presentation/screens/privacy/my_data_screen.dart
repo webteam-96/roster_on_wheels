@@ -115,6 +115,11 @@ class _MyDataScreenState extends State<MyDataScreen> {
           actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
         ),
       );
+      if (!mounted) return;
+      // The request is with the admins; the member leaves the app until it is processed.
+      final router = GoRouter.of(context);
+      await context.read<AuthProvider>().logout();
+      router.go(RouteNames.login);
     }
   }
 

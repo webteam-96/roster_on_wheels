@@ -4,7 +4,12 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
-**2026-12-15 (committed, NOT DEPLOYED): the page routes skipped on 14 Dec are tested.** All 158 opened: 125 on the test
+**2026-12-15: iOS app sent back by App Review (Guideline 2.1, information needed).** Recording script, reply text and open points:
+`docs/app-store/apple-review-reply.md` (for the iOS developer). App change: after a deletion request the member is signed out
+to the sign-in screen (the request is real; admins approve it). Flutter tests 264 passed; not tried on a phone. Open: chat has
+Report but no Block.
+
+**2026-12-15 (committed, LIVE on the test site, checked): the page routes skipped on 14 Dec are tested.** All 158 opened: 125 on the test
 site, 33 (events, grants, offline payment) on a local copy. Fixes are in `deploy/`: see the top of
 `deploy/README.txt`. Local only finding: the Events database must be created with `utf8mb4_0900_ai_ci`, otherwise
 Engagement, Analytics and the CCT dashboard answer 500 (check in `deploy/events/README.txt`). Not checked: AG login on the 33 local

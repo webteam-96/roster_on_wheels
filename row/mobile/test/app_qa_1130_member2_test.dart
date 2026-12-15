@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:rotary_flutter_app/core/network/api_exceptions.dart';
+import 'package:rotary_flutter_app/core/routing/route_names.dart';
 import 'package:rotary_flutter_app/core/services/privacy_api.dart';
 import 'package:rotary_flutter_app/core/utils/date_formatter.dart';
 import 'package:rotary_flutter_app/core/utils/phone_display.dart';
+import 'package:rotary_flutter_app/presentation/providers/auth_provider.dart';
 import 'package:rotary_flutter_app/presentation/screens/clubs/modules/attendance/my_attendance_screen.dart';
 import 'package:rotary_flutter_app/presentation/screens/privacy/my_data_screen.dart';
 
@@ -32,6 +35,14 @@ class _FakePrivacy implements PrivacyApi {
   Future<bool> withdrawConsent() async => true;
   @override
   Future<String?> exportMyData(int memberId) async => null;
+}
+
+class _FakeAuth extends ChangeNotifier implements AuthProvider {
+  int logouts = 0;
+  @override
+  Future<void> logout() async => logouts++;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 void main() {
@@ -104,8 +115,13 @@ void main() {
       expect(results, [true]);
     });
 
-    Widget screen(PrivacyApi api) => MaterialApp.router(
-        routerConfig: GoRouter(routes: [GoRoute(path: '/', builder: (_, __) => MyDataScreen(api: api))]));
+    Widget screen(PrivacyApi api, [AuthProvider? auth]) => ChangeNotifierProvider<AuthProvider>(
+        create: (_) => auth ?? _FakeAuth(),
+        child: MaterialApp.router(
+            routerConfig: GoRouter(routes: [
+          GoRoute(path: '/', builder: (_, __) => MyDataScreen(api: api)),
+          GoRoute(path: RouteNames.login, builder: (_, __) => const Text('sign-in screen')),
+        ])));
 
     Future<void> deleteFlow(WidgetTester tester) async {
       await tester.tap(find.text('Delete my account'));
@@ -116,16 +132,18 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Continue sends the request to the API and says what happens next', (tester) async {
+    testWidgets('Continue sends the request, says what happens next, then signs out', (tester) async {
       final api = _FakePrivacy();
-      await tester.pumpWidget(screen(api));
+      final auth = _FakeAuth();
+      await tester.pumpWidget(screen(api, auth));
       await tester.pumpAndSettle();
       await deleteFlow(tester);
       expect(api.requests, 1);
       expect(find.textContaining('Request sent. Your club or district admin will process it'), findsOneWidget);
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Deletion requested on'), findsOneWidget);
+      expect(auth.logouts, 1);
+      expect(find.text('sign-in screen'), findsOneWidget);
     });
 
     testWidgets('an open request shows on My data', (tester) async {
