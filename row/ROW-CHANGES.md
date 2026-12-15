@@ -2059,3 +2059,8 @@ Full log: docs/plans/2026-12-14-rizones-zero-errors.md; coverage: docs/rizones-c
 every feature (the 54 from ClubRunner and DACdb and ROW's own modules from RIZones) and the checks that cover it.
 **Run it after every change; a new feature needs a line there.** Reason: the owner asked how the features are kept from
 breaking; a list nobody runs does not do that.
+
+## 2026-12-15: Booth sign-ups off, testing switch for the menus
+
+- Booth sign-ups has its own switch (`booth_signup`, Settings > Features), off by default: Settings card, admin API and public page are closed.
+- Super Admin > Menus has one Testing switch. It shows every entry hidden by default (47) to all club and district admins. It is kept as `test:` rows in `menu_switches` over the saved choices, so off restores them exactly. Check: `kb/tools/menu_testing_e2e.py`.

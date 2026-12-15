@@ -3,7 +3,7 @@
 import HeroTabs from "@/components/ag/HeroTabs";
 import { MODULES_FEATURES_TABS } from "@/components/superadmin/superAdminNav";
 import { useEffect, useState } from "react";
-import { getMenuSwitches, setMenuSwitch, type MenuSwitch } from "@/services/api";
+import { getMenuSwitches, getMenuTesting, setMenuSwitch, setMenuTesting, type MenuSwitch } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Switch } from "@/components/base/switch/switch";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
@@ -23,6 +23,8 @@ import { MENU_SWITCHES_CHANGED, isMenuEntryOn, type MenuKey } from "@/lib/menuSw
 // Super Admin > Menus (owner 10 Dec): show or hide any entry of the club and district admin side menus, so the menus
 // change without a new build. Built from the menu files themselves, so a new entry gets a switch here by itself.
 // The app follows the same switches for its own tiles (mobile lib/core/features/menu_switches.dart).
+// Testing switch (owner 15 Dec): shows every entry hidden by default at once; off brings the saved choices back. While it
+// is on those entries cannot be switched one by one, because it would not show.
 // Menu only: a hidden entry's page still opens by URL, and Modules / Features still switch modules on top: an entry
 // that is shown here but held back there says so, or the switch looks broken.
 // Same card tint as Features: light green when shown, light red when hidden.
@@ -43,9 +45,12 @@ function bySection(nav: NavItem[]): { section: string; items: NavItem[] }[] {
   return groups;
 }
 
+const HIDDEN_BY_DEFAULT = MENUS.flatMap((m) => m.nav.filter((n) => n.defaultOff).map((n) => ({ menu: m.key, path: n.to })));
+
 export default function MenusPage() {
   const { isSuperAdmin } = useAuth();
   const [switches, setSwitches] = useState<MenuSwitch[] | null>(null);
+  const [testing, setTesting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const isPathOff = useIsPathOff();
@@ -62,7 +67,7 @@ export default function MenusPage() {
 
   useEffect(() => {
     if (!isSuperAdmin) return;
-    getMenuSwitches().then(setSwitches).catch(() => setErrorMessage("Could not load the menu settings."));
+    Promise.all([getMenuSwitches(), getMenuTesting()]).then(([s, t]) => { setTesting(t); setSwitches(s); }).catch(() => setErrorMessage("Could not load the menu settings."));
   }, [isSuperAdmin]);
 
   async function toggle(menu: MenuKey, path: string, visible: boolean) {
@@ -75,6 +80,21 @@ export default function MenusPage() {
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setErrorMessage(message || "Could not change the menu.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function toggleTesting(on: boolean) {
+    setBusy("testing");
+    try {
+      await setMenuTesting(on, on ? HIDDEN_BY_DEFAULT : []);
+      setTesting(on);
+      setSwitches(await getMenuSwitches());
+      window.dispatchEvent(new Event(MENU_SWITCHES_CHANGED));
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setErrorMessage(message || "Could not change the menus.");
     } finally {
       setBusy(null);
     }
@@ -113,7 +133,19 @@ export default function MenusPage() {
             {Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-[64px] rounded-2lg" />)}
           </div>
         ) : (
-          MENUS.map((m) => (
+          <>
+          <div className={cx("flex items-center gap-4 rounded-2lg border px-4 py-3", testing ? "border-yellow-500/40 bg-yellow-500/[0.08]" : "border-border-primary", busy === "testing" && "opacity-60")}>
+            <div className="min-w-0 flex-1">
+              <p className="m-0 text-headline-semibold text-text-primary">Testing: show all ClubRunner and DACdb pages</p>
+              <p className="m-0 mt-1 text-caption-1-medium text-text-primary">
+                {busy === "testing" ? "Saving" : testing
+                  ? `On. ${HIDDEN_BY_DEFAULT.length} hidden pages are shown to every club and district admin. Switch off to go back to your own choices.`
+                  : `Off. Switch on to show all ${HIDDEN_BY_DEFAULT.length} hidden pages to every club and district admin.`}
+              </p>
+            </div>
+            <Switch aria-label={`Testing, show all ClubRunner and DACdb pages: ${testing ? "on" : "off"}`} isSelected={testing} isDisabled={busy !== null} onChange={toggleTesting} className="shrink-0" />
+          </div>
+          {MENUS.map((m) => (
             <section key={m.key} aria-labelledby={`menu-${m.key}`} className="flex flex-col gap-4">
               <h2 id={`menu-${m.key}`} className="m-0 text-title-3-semibold text-text-primary">{m.title}</h2>
               {bySection(m.nav).map((g) => (
@@ -142,7 +174,7 @@ export default function MenusPage() {
                           <Switch
                             aria-label={`${m.title}, ${n.label}: ${on ? "shown" : "hidden"}`}
                             isSelected={on}
-                            isDisabled={busy === id}
+                            isDisabled={busy === id || busy === "testing" || (testing && !!n.defaultOff)}
                             onChange={(v) => toggle(m.key, n.to, v)}
                             className="shrink-0"
                           />
@@ -153,7 +185,8 @@ export default function MenusPage() {
                 </div>
               ))}
             </section>
-          ))
+          ))}
+          </>
         )}
 
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />

@@ -532,7 +532,8 @@
       "id": "module-switches",
       "name": "Modules per club and district",
       "checks": [
-        "feature_gate"
+        "feature_gate",
+        "menu_testing"
       ]
     },
     {

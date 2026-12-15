@@ -7021,6 +7021,15 @@ export async function setMenuSwitch(s: MenuSwitch) {
   await api.put("/api/menu-switches", s);
 }
 
+/** Testing switch: every menu entry that is hidden by default, shown at once. */
+export async function getMenuTesting(): Promise<boolean> {
+  return (await api.get("/api/menu-switches/testing")).data.on;
+}
+
+export async function setMenuTesting(on: boolean, entries: Pick<MenuSwitch, "menu" | "path">[]) {
+  await api.put("/api/menu-switches/testing", { on, entries });
+}
+
 // ─── Grants (api/Controllers/GrantsController.cs; flagged module "grants") ───
 import type {
   GrantApplication, GrantApplicationListItem, GrantActionBody, GrantAttachment, GrantCashFlow, GrantClubOverview,
