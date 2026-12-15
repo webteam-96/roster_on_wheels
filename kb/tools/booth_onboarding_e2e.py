@@ -93,9 +93,13 @@ district, dge, email = sql("""SELECT c.fk_district_id, m.pk_member_master_profil
     LIMIT 1""").split("\t")
 district, dge = int(district), int(dge)
 edition = sql("SELECT code FROM edition_catalogue WHERE code <> 'club_basic' ORDER BY code LIMIT 1")
-was = sql("SELECT COALESCE(MAX(enabled), 0) FROM platform_features WHERE feature_key='planning_mode'")
+was, booth_was = (sql(f"SELECT COALESCE(MAX(enabled), 0) FROM platform_features WHERE feature_key='{k}'") for k in ("planning_mode", "booth_signup"))
 sid = None
 try:
+    call("PUT", "/api/features/booth_signup", sa, {"enabled": False})
+    check("switched off, the sign-up list and the public page's data are closed",
+          [call("GET", p, sa)[0] for p in ("/api/booth/signups", "/api/public/booth/options")] == [404, 404])
+    call("PUT", "/api/features/booth_signup", sa, {"enabled": True})
     call("PUT", "/api/features/planning_mode", sa, {"enabled": False})
     s, b = call("GET", "/api/public/booth/options")
     check("sign-ups are closed while planning mode is off", s == 200 and b.get("open") is False, b)
@@ -145,6 +149,7 @@ finally:
     if sid:
         sql(f"DELETE FROM booth_signups WHERE pk_signup_id={sid}")
     call("PUT", "/api/features/planning_mode", sa, {"enabled": was == "1"})
+    call("PUT", "/api/features/booth_signup", sa, {"enabled": booth_was == "1"})
     brevo.shutdown()
 
 print(f"\n{'ALL PASS' if fails == 0 else f'{fails} FAILED'}")

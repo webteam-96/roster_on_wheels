@@ -142,6 +142,10 @@ public static class FeatureGate
         new("job_board", "Job postings and business offers", Kind.Flagged,
             new[] { @"^/api/mobile/job-board(/|$)", @"^/api/districts/\d+/job-board(/|$)" },
             new[] { @"/job-board(/|$)" }),
+        // Booth sign-ups: hidden by the owner (15 Dec) until switched on. Off: the public page says sign-ups are not open.
+        new("booth_signup", "Booth sign-ups (governors-elect)", Kind.Flagged,
+            new[] { @"^/api/booth(/|$)", @"^/api/public/booth(/|$)" },
+            new[] { @"^/settings/booth-signups(/|$)" }),
     };
 
     private static readonly (Feature F, Regex Re, bool WritesOnly)[] Rules = All

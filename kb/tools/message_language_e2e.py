@@ -124,6 +124,8 @@ try:
     check("the email's texts were translated into Spanish (server_strings)",
           sql(f"SELECT text FROM server_strings WHERE language = 'es' AND english = '{key}'") == "ES:" + key)
 
+    # One reset email per member every few minutes: make the first one look older.
+    sql(f"UPDATE password_reset_tokens SET ExpiryDate = ExpiryDate - INTERVAL 1 HOUR WHERE fk_member_master_profile_id = {member} AND created_date > UTC_TIMESTAMP() - INTERVAL 1 HOUR")
     second = reset_mail()
     html = (second or {}).get("htmlContent", "")
     check("the second reset email is in the member's language", "ES:" + key in html, html[:300])
@@ -139,7 +141,7 @@ try:
 finally:
     restore = "NULL" if was_lang == "NULL" else "'" + was_lang.replace("'", "''") + "'"
     sql(f"UPDATE member_master_profile SET PrimaryLanguage = {restore} WHERE pk_member_master_profile_id = {member}")
-    sql(f"DELETE FROM password_reset_tokens WHERE fk_member_master_profile_id = {member} AND created_date > NOW() - INTERVAL 1 HOUR")
+    sql(f"DELETE FROM password_reset_tokens WHERE fk_member_master_profile_id = {member} AND created_date > UTC_TIMESTAMP() - INTERVAL 1 HOUR")
     sql("DELETE FROM server_strings WHERE text LIKE 'ES:%'")
 
 print(f"\n{'ALL PASS' if fails == 0 else f'{fails} FAILED'}")
