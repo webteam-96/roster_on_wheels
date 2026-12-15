@@ -275,7 +275,7 @@ function CreateEditMembershipDuesPage() {
   const [previewReminder, setPreviewReminder] = useState(false);
 
   // Section 8: Google Sheet Email
-  const [googleSheetEmail, setGoogleSheetEmail] = useState("support@example.org");
+  const [googleSheetEmail, setGoogleSheetEmail] = useState("");
 
   // Section 9 (Super Admin only, RIZones 2026-11-09, ROW form): whether this dues emails members, and the
   // currency its amounts show in. ROW has no WhatsApp. savedNotify = what the server has now, so the
@@ -572,7 +572,7 @@ function CreateEditMembershipDuesPage() {
         setEmailBody(detail.emailBody || "");
         setEmailReminderSubject(detail.emailReminderSubject || "Payment Reminder");
         setEmailReminderBody(detail.emailReminderBody || "");
-        setGoogleSheetEmail(detail.googleSheetEmail || "support@example.org");
+        setGoogleSheetEmail(detail.googleSheetEmail || "");
         setNotifyEmail(detail.notifyEmail ?? true);
         setCurrency(detail.currency || defaultCurrency());
         setSavedNotify({ email: detail.notifyEmail ?? true });

@@ -131,6 +131,18 @@ public partial class EventsBridgeTests
         return JsonDocument.Parse(ctx.Response.Body).RootElement.GetProperty("error").GetProperty("code").GetString()!;
     }
 
+    [Theory]
+    [InlineData("platform/deleted-events", true, 200)]   // the recycle bin does not need the payments flag
+    [InlineData("platform/deleted-events", false, 403)]
+    [InlineData("platform/fee-rules", true, 403)]        // money stays shut with the flag off
+    public async Task Super_admin_reaches_the_recycle_bin_with_payments_off(string path, bool superAdmin, int expected)
+    {
+        var rig = Make((_, _, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") }), superAdmin: superAdmin);
+        var ctx = Ctx("GET");
+        await rig.Bridge.ForwardAsync(ctx, path, 7);
+        Assert.Equal(expected, ctx.Response.StatusCode);
+    }
+
     [Fact]
     public async Task Allowed_route_is_forwarded_with_the_events_token_and_without_row_credentials()
     {

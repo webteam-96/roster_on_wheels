@@ -7,6 +7,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createMassEmail, updateMassEmail, sendMassEmail, getMassEmailDetail, getClub, getSubGroups, getSubGroupClubMembers, getClubSubGroupAvailableYears, getMassEmailRecipientCount, getClubCreditBalance } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button, Input, Label, Textarea, Card, CardContent, CardHeader, CardTitle, Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
+import { useMassEmailSender } from "@/hooks/useMassEmailSender";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { Save, Send, Loader2, X, Search } from "@/components/icons";
@@ -36,6 +37,7 @@ export default function ComposeMassEmailPage() {
   const [recipientType, setRecipientType] = useState("1");
   const [selectedSubgroupIds, setSelectedSubgroupIds] = useState<Set<number>>(new Set());
   const [selectedMemberIds, setSelectedMemberIds] = useState<Set<number>>(new Set());
+  const senderEmail = useMassEmailSender();
   const [fromName, setFromName] = useState("");
   const [replyName, setReplyName] = useState("");
   const [replyEmail, setReplyEmail] = useState("");
@@ -250,10 +252,10 @@ export default function ComposeMassEmailPage() {
                 <Label>From Name *</Label>
                 <Input value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder="e.g. Rotary Club of..." />
               </div>
-              <div className="flex flex-col gap-1.5">
+              {senderEmail && <div className="flex flex-col gap-1.5">
                 <Label>Sender Email</Label>
-                <Input value="support@example.org" disabled className="bg-background-tertiary-default" />
-              </div>
+                <Input value={senderEmail} disabled className="bg-background-tertiary-default" />
+              </div>}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">

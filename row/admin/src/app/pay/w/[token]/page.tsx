@@ -292,7 +292,7 @@ export default function PublicWalletPayPage() {
         <h1 className="text-lg font-bold text-red-800">This link doesn&apos;t work</h1>
         <p className="mt-2 text-sm text-red-700">{loadError}</p>
         <p className="mt-4 text-xs text-red-600">
-          Ask your district team for a fresh link, {supportPhone() ? <> or call {supportPhone()}</> : null}.
+          Ask your district team for a fresh link{supportPhone() ? <> or call {supportPhone()}</> : null}.
         </p>
       </div>
     );

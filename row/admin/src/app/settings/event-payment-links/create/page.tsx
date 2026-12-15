@@ -140,7 +140,7 @@ function CreateEditPaymentLinkPage() {
   const [emailReminderBody, setEmailReminderBody] = useState("");
   const [previewReceipt, setPreviewReceipt] = useState(false);
   const [previewReminder, setPreviewReminder] = useState(false);
-  const [googleSheetEmail, setGoogleSheetEmail] = useState("support@example.org");
+  const [googleSheetEmail, setGoogleSheetEmail] = useState("");
 
   // Files
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -302,7 +302,7 @@ function CreateEditPaymentLinkPage() {
         setEmailBody(detail.emailBody || "");
         setEmailReminderSubject(detail.emailReminderSubject || "");
         setEmailReminderBody(detail.emailReminderBody || "");
-        setGoogleSheetEmail(detail.googleSheetEmail || "support@example.org");
+        setGoogleSheetEmail(detail.googleSheetEmail || "");
 
         // Load registrations with tempId = actual id for edit mode
         const regs: Registration[] = (detail.registrations || []).map((r: any) => ({

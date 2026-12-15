@@ -29,6 +29,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { RiArrowLeftLine, RiCloseLine, RiSave3Line, RiSendPlaneLine } from "@remixicon/react";
 import { Busy } from "../../commsUi";
 import RichTextEditor from "@/components/RichTextEditor";
+import { useMassEmailSender } from "@/hooks/useMassEmailSender";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -77,6 +78,7 @@ export default function ClubAdminComposeMassEmailPage() {
   // Recipient type 4: contact groups (non-members), while the contacts_growth feature is on.
   const contactsOn = useFeatureOn(CONTACTS_FEATURE);
   const [selectedContactGroupIds, setSelectedContactGroupIds] = useState<Set<number>>(new Set());
+  const senderEmail = useMassEmailSender();
   const [fromName, setFromName] = useState("");
   const [replyName, setReplyName] = useState("");
   const [replyEmail, setReplyEmail] = useState("");
@@ -325,7 +327,7 @@ export default function ClubAdminComposeMassEmailPage() {
             <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input label="From Name *" value={fromName} onChange={setFromName} placeholder="e.g. Rotary Club of..." />
-              <Input label="Sender Email" value="support@example.org" isDisabled />
+              {senderEmail && <Input label="Sender Email" value={senderEmail} isDisabled />}
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Input label="Reply Name" value={replyName} onChange={setReplyName} placeholder="Optional" />

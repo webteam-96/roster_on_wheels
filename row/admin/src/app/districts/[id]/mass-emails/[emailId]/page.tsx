@@ -1,5 +1,6 @@
 "use client";
 
+import DOMPurify from "dompurify";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getDistrictMassEmailDetail, sendDistrictMassEmail, getDistrict } from "@/services/api";
@@ -84,7 +85,11 @@ export default function DistrictMassEmailViewPage() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <AgCard className="lg:col-span-2">
             <AgSectionHead title="Message" hint={`From ${detail.fromName}${detail.replyEmail ? `, replies to ${detail.replyName || detail.replyEmail} <${detail.replyEmail}>` : ""}`} />
-            {detail.emailBody ? <div className="whitespace-pre-wrap rounded-lg bg-background-secondary-default p-4 text-body-regular text-text-primary">{detail.emailBody}</div> : <p className="m-0 text-body-regular text-text-secondary">This email has no body text.</p>}
+            {detail.emailBody ? <div
+              className="prose prose-sm max-w-none wrap-anywhere rounded-lg bg-background-secondary-default p-4 text-body-regular text-text-primary [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+              // The body is the HTML the email was sent with; sanitized before rendering.
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detail.emailBody) }}
+            /> : <p className="m-0 text-body-regular text-text-secondary">This email has no body text.</p>}
           </AgCard>
           <AgCard>
             <AgSectionHead title="Delivery" hint={detail.status === "Draft" ? "Shown once the email is sent" : "Share of recipients reached"} />

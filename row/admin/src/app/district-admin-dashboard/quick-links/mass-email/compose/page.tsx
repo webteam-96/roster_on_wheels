@@ -23,11 +23,12 @@ import {
   createDistrictMassEmail, updateDistrictMassEmail, sendDistrictMassEmail,
   getDistrictMassEmailDetail, getDistrict, getDistrictClubs, getDistrictSubGroups,
   getDistrictSubGroupAvailableYears, getDistrictMassEmailRecipientCount,
-  getDistrictCreditBalance, getRotaryYears, getMassEmailSenderInfo,
+  getDistrictCreditBalance, getRotaryYears,
 } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
+import { useMassEmailSender } from "@/hooks/useMassEmailSender";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -122,9 +123,7 @@ export default function DistrictAdminMassEmailComposePage() {
   // Email credit balance — Send is blocked when membersWithEmail exceeds emailRemaining.
   // Save Draft still works because the backend only deducts credits at send-time.
   const [emailRemaining, setEmailRemaining] = useState<number | null>(null);
-  // Sender email fetched from API so the compose UI always shows the exact
-  // From-address Brevo will use (configured server-side, not hardcoded).
-  const [senderEmail, setSenderEmail] = useState<string>("support@example.org");
+  const senderEmail = useMassEmailSender();
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -172,12 +171,6 @@ export default function DistrictAdminMassEmailComposePage() {
       .then((b: any) => setEmailRemaining(Number(b.emailRemaining ?? 0)))
       .catch(() => setEmailRemaining(null));
   }, [districtId]);
-
-  useEffect(() => {
-    getMassEmailSenderInfo()
-      .then((r) => { if (r?.senderEmail) setSenderEmail(r.senderEmail); })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!districtId || !selectedYearId) return;
@@ -342,7 +335,7 @@ export default function DistrictAdminMassEmailComposePage() {
             <AgSectionHead title="Email" hint="Sent from the address below. Replies go to the reply email when you give one." />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <BInput label="From name" isRequired value={fromName} onChange={setFromName} placeholder="For example Rotary District 3141" />
-              <BInput label="Sender email" value={senderEmail} isDisabled />
+              {senderEmail && <BInput label="Sender email" value={senderEmail} isDisabled />}
               <BInput label="Reply name" value={replyName} onChange={setReplyName} placeholder="Optional" />
               <BInput label="Reply email" type="email" value={replyEmail} onChange={setReplyEmail} placeholder="Optional" />
               <BInput className="sm:col-span-2" label="Subject" isRequired value={subject} onChange={setSubject} placeholder="Email subject" />

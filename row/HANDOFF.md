@@ -4,6 +4,12 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-15 (committed, NOT DEPLOYED): the page routes skipped on 14 Dec are tested.** All 158 opened: 125 on the test
+site, 33 (events, grants, offline payment) on a local copy. Fixes are in `deploy/`: see the top of
+`deploy/README.txt`. Local only finding: the Events database must be created with `utf8mb4_0900_ai_ci`, otherwise
+Engagement, Analytics and the CCT dashboard answer 500 (check in `deploy/events/README.txt`). Not checked: AG login on the 33 local
+pages, real email sending, form saves by tapping in the app.
+
 **2026-12-14 (UNCOMMITTED, NOT DEPLOYED): Events catch-up to kaizen_events_merge 9bcc0d37** (`docs/plans/2026-12-14-events-catchup.md`).
 Event setup checklist (Overview) + My setup card (Events start page), registration / operations leads on the Team page,
 sponsor tier order, delete any CCT session. Bug found and fixed: the bridge never forwarded `X-Cct-Passkey`, so CCT

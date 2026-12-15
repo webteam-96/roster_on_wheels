@@ -165,7 +165,7 @@ export default function MassEmailViewPage() {
           <AgCard className="lg:col-span-1">
             <AgSectionHead title="Details" action={getStatusBadge(detail.status)} />
             <dl className="m-0 grid gap-4">
-              <SaField label="From">{detail.fromName} <span className="text-text-tertiary">&lt;support@example.org&gt;</span></SaField>
+              <SaField label="From">{detail.fromName}</SaField>
               {detail.replyEmail && <SaField label="Reply to">{detail.replyName || detail.replyEmail} <span className="text-text-tertiary">&lt;{detail.replyEmail}&gt;</span></SaField>}
               <SaField label="Recipients">{detail.totalRecipients} ({getRecipientTypeLabel(detail.recipientType)}{detail.subgroupName ? ` - ${detail.subgroupName}` : ""})</SaField>
               <SaField label={detail.sentDate ? "Sent" : "Created"}>

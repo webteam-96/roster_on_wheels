@@ -900,14 +900,13 @@ public class DistrictModulesController : ControllerBase
 
     // Sender identity used for the actual Brevo dispatch of mass emails.
     // The compose form calls this so admins see the EXACT address that will
-    // appear in recipient inboxes. Single source of truth: the hardcoded
-    // constant EmailService.MASS_EMAIL_SENDER_EMAIL — change it there and
-    // BOTH the send path and this UI display update together.
+    // appear in recipient inboxes. Single source of truth: EmailService.MassEmailSender,
+    // which the send path uses too (a tenant's own verified sender replaces it at send time).
     [HttpGet("api/mass-emails/sender-info")]
     [AllowAnonymous]
     public ActionResult GetMassEmailSenderInfo()
     {
-        return Ok(new { senderEmail = RotaryApi.Services.EmailService.MASS_EMAIL_SENDER_EMAIL });
+        return Ok(new { senderEmail = RotaryApi.Services.EmailService.MassEmailSender(_configuration) ?? "" });
     }
 
     [HttpGet("api/districts/{districtId}/mass-emails/recipient-count")]

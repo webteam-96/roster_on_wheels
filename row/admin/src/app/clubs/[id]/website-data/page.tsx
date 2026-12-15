@@ -10,6 +10,7 @@ import RotaryLoader from "@/components/RotaryLoader";
 import ModuleIcon from "@/components/ModuleIcon";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
+import { useBrand } from "@/contexts/BrandContext";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import type { ReactNode } from "react";
 import { RiArrowRightSLine } from "@remixicon/react";
@@ -22,6 +23,7 @@ export default function ClubWebsiteDataPage() {
   const clubId = Number(params.id);
   const router = useRouter();
   const { isSuperAdmin } = useAuth();
+  const support = useBrand().support;
   const [club, setClub] = useState<Club | null>(null);
   const [modules, setModules] = useState<WebsiteDataModule[]>([]);
   const [hasWebsite, setHasWebsite] = useState(false);
@@ -101,7 +103,7 @@ export default function ClubWebsiteDataPage() {
               ) : (
                 <div className="mt-1 flex flex-col gap-1 text-body-regular">
                   <p className="m-0">These sections are inactive until a club website is created for your club.</p>
-                  <p className="m-0">For assistance, email <a href="mailto:support@example.org" className="underline">support@example.org</a> (Mon to Fri, 10:00 AM to 6:30 PM).</p>
+                  {support.email && <p className="m-0">For assistance, email <a href={`mailto:${support.email}`} className="underline">{support.email}</a>{support.hours && ` (${support.hours})`}.</p>}
                 </div>
               )}
             </div>

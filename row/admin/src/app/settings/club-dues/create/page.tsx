@@ -131,7 +131,7 @@ function CreateClubDuesInner() {
   const [emailReminderSubject, setEmailReminderSubject] = useState("");
   const [emailReminderBody, setEmailReminderBody] = useState("");
   const [reminderButtonText, setReminderButtonText] = useState("");
-  const [googleSheetEmail, setGoogleSheetEmail] = useState("support@example.org");
+  const [googleSheetEmail, setGoogleSheetEmail] = useState("");
   // Super Admin only (RIZones 2026-11-09, ROW form): whether this dues emails members, and the currency its
   // amounts show in. ROW has no WhatsApp.
   const [notifyEmail, setNotifyEmail] = useState(true);
@@ -297,7 +297,7 @@ function CreateClubDuesInner() {
           setEmailReminderSubject(det.emailReminderSubject || "");
           setEmailReminderBody(det.emailReminderBody || "");
           setReminderButtonText(det.reminderButtonText || "");
-          setGoogleSheetEmail(det.googleSheetEmail || "support@example.org");
+          setGoogleSheetEmail(det.googleSheetEmail || "");
           setNotifyEmail(det.notifyEmail !== false);
           setCurrency(det.currency || defaultCurrency());
           setExistingLogo(det.purposeLogo || "");
@@ -1194,7 +1194,7 @@ function CreateClubDuesInner() {
               </div>
               <div className="space-y-1">
                 <Label>Google Sheet share email</Label>
-                <Input type="email" value={googleSheetEmail} onChange={(e) => setGoogleSheetEmail(e.target.value)} placeholder="support@example.org" />
+                <Input type="email" value={googleSheetEmail} onChange={(e) => setGoogleSheetEmail(e.target.value)} placeholder="name@example.org" />
                 <p className="text-xs text-text-secondary">A Google Sheet can be created for this campaign from the District Dues list: enter an email to share editor access.</p>
               </div>
             </div>

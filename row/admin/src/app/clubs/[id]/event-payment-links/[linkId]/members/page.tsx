@@ -66,7 +66,7 @@ export default function ClubEventMembersPage() {
     finally { setUnpaidLoading(false); }
   }, [linkId, search]);
 
-  useEffect(() => { if (activeTab === "paid") fetchPaid(); else fetchUnpaid(); }, [activeTab, fetchPaid, fetchUnpaid]);
+  useEffect(() => { fetchPaid(); fetchUnpaid(); }, [fetchPaid, fetchUnpaid]);
 
   const handleExport = async () => {
     try {

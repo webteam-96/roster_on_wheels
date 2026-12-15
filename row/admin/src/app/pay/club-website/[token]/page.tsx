@@ -172,7 +172,7 @@ export default function PublicClubWebsitePayPage() {
       <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-red-50 p-8 text-center shadow-sm">
         <h1 className="text-lg font-bold text-red-800">This link doesn&apos;t work</h1>
         <p className="mt-2 text-sm text-red-700">{loadError}</p>
-        <p className="mt-4 text-xs text-red-600">Ask your district team for a fresh link, {supportPhone() ? <> or call {supportPhone()}</> : null}.</p>
+        <p className="mt-4 text-xs text-red-600">Ask your district team for a fresh link{supportPhone() ? <> or call {supportPhone()}</> : null}.</p>
       </div>
     </PayPageShell>
   );

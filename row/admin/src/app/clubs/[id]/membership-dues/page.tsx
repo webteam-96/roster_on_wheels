@@ -132,7 +132,6 @@ export default function ClubMembershipDuesPage() {
           <SaEmpty
             title="Club dues collection is not set up yet"
             body="Once dues collection is set up, each collection is listed here with paid and unpaid members, a pay link and a report."
-            action={<BaseButton onClick={() => window.open("https://club.example.org/", "_blank")}>Learn more</BaseButton>}
           />
         ) : filtered.length === 0 ? (
           <SaEmpty title="No club dues found" body="Nothing matches the year or filter. Try another year or clear the filter." action={<BaseButton variant="secondary" onClick={() => { setSearch(""); setYearFilter(""); }}>Clear filters</BaseButton>} />

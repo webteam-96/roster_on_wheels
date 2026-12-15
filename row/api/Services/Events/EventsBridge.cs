@@ -221,7 +221,7 @@ public class EventsBridge(HttpClient http, IOptions<EventsOptions> options, Even
         if (!isPublic && rowUserId == null) return await FailAsync(ctx, 403, "EVENTS_ROUTE_BLOCKED", "Sign in to use Events.");
         var method = ctx.Request.Method;
         // SuperAdmin is looked up only for platform/** (the one place it matters), so other routes cost no query.
-        var superAdmin = !isPublic && _opt.PaymentsEnabled && rowUserId is int sa
+        var superAdmin = !isPublic && rowUserId is int sa
             && path.StartsWith("platform/", StringComparison.OrdinalIgnoreCase) && await links.IsSuperAdminAsync(sa);
         var route = EventsRoutes.Check(path, method, isPublic, _opt.PaymentsEnabled, signedIn: rowUserId != null, superAdmin);
         if (!route.Allowed) return await FailAsync(ctx, 403, "EVENTS_ROUTE_BLOCKED", "This Events feature is not available in ROW.");

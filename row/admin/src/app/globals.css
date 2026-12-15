@@ -1079,6 +1079,8 @@
     font-family: var(--font-display), "Bricolage Grotesque", system-ui, sans-serif;
     letter-spacing: -0.015em;
   }
+  /* The component reset gives every heading the dark text colour; inside a white-on-dark panel it follows the panel. */
+  .text-white :is(h1, h2, h3, h4, h5, h6) { color: inherit; }
 }
 
 @keyframes loading-bar {

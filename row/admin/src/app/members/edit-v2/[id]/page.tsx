@@ -397,7 +397,7 @@ function EditMemberV2Form() {
     field: "fkPrimaryCountryId" | "fkSecondaryCountryId",
     countryId: string
   ) => {
-    const id = parseInt(countryId);
+    const id = parseInt(countryId) || 0; // the empty choice
     const country = countries.find((c) => c.id === id);
     if (field === "fkPrimaryCountryId") {
       setFormData((prev) => ({
@@ -429,7 +429,7 @@ function EditMemberV2Form() {
   };
 
   const handleAddrCountryChange = (type: "Residential" | "Business", countryId: string) => {
-    const id = parseInt(countryId);
+    const id = parseInt(countryId) || 0; // the empty choice
     const country = countries.find((c) => c.id === id);
     const addresses = [...(formData.addresses || [])] as MemberAddress[];
     const idx = addresses.findIndex((a) => sameAddressType(a.addressType, type));
@@ -467,7 +467,7 @@ function EditMemberV2Form() {
   };
 
   const handleFamilyCountryChange = (index: number, countryId: string) => {
-    const id = parseInt(countryId);
+    const id = parseInt(countryId) || 0; // the empty choice
     const country = countries.find((c) => c.id === id);
     const members = [...(formData.familyMembers || [])];
     members[index] = {
@@ -669,6 +669,7 @@ function EditMemberV2Form() {
           disabled={locked}
           className={locked ? lockedInputCls : inputCls}
         >
+          <option value="">Select country</option>
           {countries.map((c) => (
             <option key={c.id} value={String(c.id)}>{c.countryName}</option>
           ))}
@@ -732,6 +733,7 @@ function EditMemberV2Form() {
         onChange={(e) => handleAddrCountryChange(type, e.target.value)}
         className={inputCls}
       >
+        <option value="">Select country</option>
         {countries.map((c) => (
           <option key={c.id} value={String(c.id)}>{c.countryName}</option>
         ))}
@@ -1249,6 +1251,7 @@ function EditMemberV2Form() {
                       onChange={(e) => handleFamilyCountryChange(index, e.target.value)}
                       className={inputCls}
                     >
+                      <option value="">Select country</option>
                       {countries.map((c) => (
                         <option key={c.id} value={String(c.id)}>{c.countryName}</option>
                       ))}

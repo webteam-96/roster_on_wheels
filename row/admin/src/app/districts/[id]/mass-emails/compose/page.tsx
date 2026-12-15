@@ -9,6 +9,7 @@ import { Label } from "@/components/sa/SaUi";
 import { Textarea } from "@/components/sa/SaUi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/sa/SaUi";
 import { Checkbox } from "@/components/sa/SaUi";
+import { useMassEmailSender } from "@/hooks/useMassEmailSender";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft, Save, Send, Loader2 } from "@/components/icons";
@@ -38,6 +39,7 @@ function DistrictComposeContent() {
   const [selectedSubgroupIds, setSelectedSubgroupIds] = useState<Set<number>>(new Set());
 
   // Email fields
+  const senderEmail = useMassEmailSender();
   const [fromName, setFromName] = useState("");
   const [replyName, setReplyName] = useState("");
   const [replyEmail, setReplyEmail] = useState("");
@@ -260,10 +262,10 @@ function DistrictComposeContent() {
               <Label>From Name *</Label>
               <Input value={fromName} onChange={e => setFromName(e.target.value)} placeholder="e.g. Rotary District..." />
             </div>
-            <div className="space-y-2">
+            {senderEmail && <div className="space-y-2">
               <Label>Sender Email</Label>
-              <Input value="support@example.org" disabled className="bg-background-secondary-default" />
-            </div>
+              <Input value={senderEmail} disabled className="bg-background-secondary-default" />
+            </div>}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">

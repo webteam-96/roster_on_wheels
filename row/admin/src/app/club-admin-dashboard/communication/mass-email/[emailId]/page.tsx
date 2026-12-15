@@ -135,7 +135,7 @@ export default function ClubAdminMassEmailViewPage() {
             <dl className="m-0 mt-5 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
               <div className="min-w-0">
                 <dt className="text-caption-1-medium text-text-secondary">From</dt>
-                <dd className="m-0 truncate text-body-medium text-text-primary">{detail.fromName} <span className="text-text-secondary">&lt;support@example.org&gt;</span></dd>
+                <dd className="m-0 truncate text-body-medium text-text-primary">{detail.fromName}</dd>
               </div>
               {detail.replyEmail && (
                 <div className="min-w-0">

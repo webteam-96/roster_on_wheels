@@ -1,5 +1,4 @@
 "use client";
-import { Button } from "@/components/base/buttons/button";
 
 /**
  * Club Dues v2 listing — Club Admin facing.
@@ -204,14 +203,9 @@ export default function ClubMembershipDuesV2Page() {
                   Collect 100% of Your Club Dues Without a Single Follow-up Call
                 </h3>
                 <p className="text-sm text-text-secondary">
-                  Club dues collection has not been set up for this club yet. Click below
-                  to learn more about our automated dues collection system.
+                  Club dues collection has not been set up for this club yet.
                 </p>
               </div>
-              <Button
-                type="button"
-                onClick={() => window.open("https://club.example.org/", "_blank")}
-              >Learn More</Button>
             </div>
           )}
 

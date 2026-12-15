@@ -216,6 +216,11 @@ public class EmailService : IEmailService
     // just reference this constant from both, which we do).
     public static string MASS_EMAIL_SENDER_EMAIL => RotaryApi.Services.Brand.CommunicationEmail;
 
+    /// <summary>The From address a mass email goes out with; the compose screens show the same one.</summary>
+    public static string? MassEmailSender(IConfiguration config, string? tenantSender = null) =>
+        new[] { tenantSender, MASS_EMAIL_SENDER_EMAIL, config["Brevo:SenderEmail"], RotaryApi.Services.Brand.NoReplyEmail }
+            .FirstOrDefault(e => !string.IsNullOrWhiteSpace(e));
+
     // fromEmail: a tenant address on a verified sender domain (N5), else the platform sender above.
     // headers: extra mail headers (N5: List-Unsubscribe). Returns Brevo's message id, which its webhook events carry.
     public async Task<string?> SendMassEmailAsync(string toEmail, string subject, string htmlBody,
@@ -228,8 +233,7 @@ public class EmailService : IEmailService
         var apiUrl = brevo["ApiUrl"] ?? "https://api.brevo.com/v3/smtp/email";
         // No tenant sender and no Brand:CommunicationEmail set: use the transactional sender, or Brevo refuses the
         // send with "sender email is missing" (found on the live test host 2026-11-23).
-        var senderEmail = new[] { fromEmail, MASS_EMAIL_SENDER_EMAIL, brevo["SenderEmail"], RotaryApi.Services.Brand.NoReplyEmail }
-            .FirstOrDefault(e => !string.IsNullOrWhiteSpace(e));
+        var senderEmail = MassEmailSender(_configuration, fromEmail);
         var defaultSenderName = brevo["SenderName"] ?? "ROW";
         var effectiveFromName = !string.IsNullOrWhiteSpace(fromName) ? fromName!.Trim() : defaultSenderName;
 

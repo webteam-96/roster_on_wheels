@@ -343,7 +343,7 @@ export default function PublicProjectPage() {
 
       <footer className="w-full mt-10 py-5 border-t border-slate-200 bg-card">
         <div className="max-w-5xl mx-auto px-4 text-center text-xs text-slate-500">
-          ROW &mdash; portal.example.org
+          ROW
         </div>
       </footer>
 
