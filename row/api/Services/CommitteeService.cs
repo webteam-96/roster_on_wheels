@@ -8,8 +8,10 @@ namespace RotaryApi.Services;
 
 /// <summary>
 /// Enhanced committees (gap agent, beats ClubRunner Enhanced Committees). A committee is a club sub group
-/// (kind "club", sub_groups) or a district committee (kind "district", district_committee_group).
-/// Committees nest to any depth (parent column on each table, same club or district and year, no cycles).
+/// (kind "club", sub_groups), a district committee group (kind "district", district_committee_group) or one of its
+/// sub-groups (kind "subgroup", district_committee_sub_group).
+/// Club committees nest to any depth (parent column, same club and year, no cycles). District committees have the two
+/// levels of the District Committee page, where both are edited (owner 2026-12-16: one page, one structure).
 /// Each committee has private documents (App_Data, served after the access check) and a message archive: a member
 /// writes to the committee, the message goes out through the mass email pipeline and is kept here.
 /// Access: the committee's own members (while still members of that club / a club of that district) and the
@@ -17,7 +19,7 @@ namespace RotaryApi.Services;
 /// </summary>
 public class CommitteeService
 {
-    public const string Club = "club", District = "district";
+    public const string Club = "club", District = "district", SubGroup = "subgroup";
     public const int MaxFileBytes = 20 * 1024 * 1024;
     public const int MaxMessagesPerDay = 10;
 
@@ -38,21 +40,34 @@ public class CommitteeService
     public sealed record Committee(string Kind, int Id, string Name, int ScopeId, int YearId, int? ParentId);
     public sealed record Access(Committee Committee, bool IsMember, bool CanManage);
 
-    public static bool ValidKind(string kind) => kind is Club or District;
+    public static bool ValidKind(string kind) => kind is Club or District or SubGroup;
 
     // ===== Lookup and access =====
 
-    private static string CommitteeSql(string kind) => kind == Club
-        ? @"SELECT 'club' AS Kind, pk_sub_group_id AS Id, GroupName AS Name, fk_club_id AS ScopeId, fk_year_id AS YearId,
+    private static string CommitteeSql(string kind) => kind switch
+    {
+        Club => @"SELECT 'club' AS Kind, pk_sub_group_id AS Id, GroupName AS Name, fk_club_id AS ScopeId, fk_year_id AS YearId,
                    fk_parent_sub_group_id AS ParentId
-            FROM sub_groups WHERE pk_sub_group_id = @Id AND fk_club_id > 0 AND IFNULL(isdeleted, 0) = 0"
-        : @"SELECT 'district' AS Kind, id AS Id, group_name AS Name, fk_district_id AS ScopeId, fk_year_id AS YearId,
-                   fk_parent_group_id AS ParentId
-            FROM district_committee_group WHERE id = @Id AND IFNULL(isdeleted, 0) = 0";
+            FROM sub_groups WHERE pk_sub_group_id = @Id AND fk_club_id > 0 AND IFNULL(isdeleted, 0) = 0",
+        SubGroup => @"SELECT 'subgroup' AS Kind, s.id AS Id, s.sub_group_name AS Name, g.fk_district_id AS ScopeId, g.fk_year_id AS YearId,
+                   g.id AS ParentId
+            FROM district_committee_sub_group s
+            JOIN district_committee_group g ON g.id = s.fk_group_id AND IFNULL(g.isdeleted, 0) = 0
+            WHERE s.id = @Id AND IFNULL(s.isdeleted, 0) = 0",
+        _ => @"SELECT 'district' AS Kind, id AS Id, group_name AS Name, fk_district_id AS ScopeId, fk_year_id AS YearId,
+                   IF(FALSE, id, NULL) AS ParentId
+            FROM district_committee_group WHERE id = @Id AND IFNULL(isdeleted, 0) = 0",
+    };
+
+    /// <summary>The active members of a district committee group or sub-group (@Id), as FROM ... WHERE with alias gm.</summary>
+    private static string DistrictMembersSql(string kind) =>
+        (kind == SubGroup ? "FROM district_committee_sub_group_member gm WHERE gm.fk_sub_group_id = @Id"
+                          : "FROM district_committee_group_member gm WHERE gm.fk_group_id = @Id")
+        + " AND IFNULL(gm.isdeleted, 0) = 0 AND IFNULL(gm.is_active, 1) = 1";
 
     private static string MemberSql(string kind) => kind == Club
         ? "SELECT COUNT(*) FROM sub_group_members WHERE fk_sub_group_id = @Id AND fk_member_master_profile_id = @M AND IFNULL(isdeleted, 0) = 0"
-        : "SELECT COUNT(*) FROM district_committee_group_member WHERE fk_group_id = @Id AND fk_member_id = @M AND IFNULL(isdeleted, 0) = 0 AND IFNULL(is_active, 1) = 1";
+        : $"SELECT COUNT(*) {DistrictMembersSql(kind)} AND gm.fk_member_id = @M";
 
     public async Task<Committee?> FindAsync(string kind, int id)
     {
@@ -114,12 +129,23 @@ public class CommitteeService
             WHERE sgm.fk_member_master_profile_id = @M AND IFNULL(sgm.isdeleted, 0) = 0
             UNION
             SELECT 'district', g.id, g.group_name, g.fk_district_id, CONCAT('District ', d.DistrictNumber), g.fk_year_id,
-                   y.YearLabel, p.id, p.group_name
+                   y.YearLabel, NULL, NULL
             FROM district_committee_group_member gm
             JOIN district_committee_group g ON g.id = gm.fk_group_id AND IFNULL(g.isdeleted, 0) = 0
             JOIN district_master d ON d.pk_district_id = g.fk_district_id
             LEFT JOIN rotary_year_master y ON y.pk_year_id = g.fk_year_id
-            LEFT JOIN district_committee_group p ON p.id = g.fk_parent_group_id AND IFNULL(p.isdeleted, 0) = 0
+            WHERE gm.fk_member_id = @M AND IFNULL(gm.isdeleted, 0) = 0 AND IFNULL(gm.is_active, 1) = 1
+              AND EXISTS (SELECT 1 FROM club_members cm JOIN club_master c2 ON c2.pk_club_id = cm.fk_club_id
+                          WHERE cm.fk_member_master_profile_id = @M AND c2.fk_district_id = g.fk_district_id
+                            AND cm.IsActive = 1 AND IFNULL(cm.isdeleted, 0) = 0)
+            UNION
+            SELECT 'subgroup', s.id, s.sub_group_name, g.fk_district_id, CONCAT('District ', d.DistrictNumber), g.fk_year_id,
+                   y.YearLabel, g.id, g.group_name
+            FROM district_committee_sub_group_member gm
+            JOIN district_committee_sub_group s ON s.id = gm.fk_sub_group_id AND IFNULL(s.isdeleted, 0) = 0
+            JOIN district_committee_group g ON g.id = s.fk_group_id AND IFNULL(g.isdeleted, 0) = 0
+            JOIN district_master d ON d.pk_district_id = g.fk_district_id
+            LEFT JOIN rotary_year_master y ON y.pk_year_id = g.fk_year_id
             WHERE gm.fk_member_id = @M AND IFNULL(gm.isdeleted, 0) = 0 AND IFNULL(gm.is_active, 1) = 1
               AND EXISTS (SELECT 1 FROM club_members cm JOIN club_master c2 ON c2.pk_club_id = cm.fk_club_id
                           WHERE cm.fk_member_master_profile_id = @M AND c2.fk_district_id = g.fk_district_id
@@ -131,6 +157,7 @@ public class CommitteeService
 
     public sealed class TreeNode
     {
+        public string Kind { get; set; } = "";
         public int Id { get; set; }
         public string Name { get; set; } = "";
         public int? ParentId { get; set; }
@@ -140,12 +167,12 @@ public class CommitteeService
     }
 
     /// <summary>Every committee of a club or district in one year, flat with parent ids (a parent that was deleted
-    /// reads as no parent).</summary>
+    /// reads as no parent). For a district: each group followed by its sub-groups. Ids are unique per kind only.</summary>
     public async Task<List<TreeNode>> TreeAsync(string kind, int scopeId, int yearId)
     {
         await using var c = RowDb.Connect(_cs);
         var sql = kind == Club
-            ? @"SELECT g.pk_sub_group_id AS Id, g.GroupName AS Name, p.pk_sub_group_id AS ParentId,
+            ? @"SELECT 'club' AS Kind, g.pk_sub_group_id AS Id, g.GroupName AS Name, p.pk_sub_group_id AS ParentId,
                        (SELECT COUNT(*) FROM sub_group_members m WHERE m.fk_sub_group_id = g.pk_sub_group_id AND IFNULL(m.isdeleted, 0) = 0) AS MemberCount,
                        (SELECT COUNT(*) FROM committee_documents d WHERE d.committee_kind = 'club' AND d.fk_committee_id = g.pk_sub_group_id AND d.isdeleted = 0) AS DocumentCount,
                        (SELECT COUNT(*) FROM committee_messages x WHERE x.committee_kind = 'club' AND x.fk_committee_id = g.pk_sub_group_id) AS MessageCount
@@ -153,19 +180,29 @@ public class CommitteeService
                 LEFT JOIN sub_groups p ON p.pk_sub_group_id = g.fk_parent_sub_group_id AND IFNULL(p.isdeleted, 0) = 0
                 WHERE g.fk_club_id = @S AND g.fk_year_id = @Y AND IFNULL(g.isdeleted, 0) = 0
                 ORDER BY g.GroupName"
-            : @"SELECT g.id AS Id, g.group_name AS Name, p.id AS ParentId,
-                       (SELECT COUNT(*) FROM district_committee_group_member m WHERE m.fk_group_id = g.id AND IFNULL(m.isdeleted, 0) = 0) AS MemberCount,
+            : @"SELECT Kind, Id, Name, ParentId, MemberCount, DocumentCount, MessageCount FROM (
+                SELECT 'district' AS Kind, g.id AS Id, g.group_name AS Name, NULL AS ParentId,
+                       (SELECT COUNT(*) FROM district_committee_group_member m WHERE m.fk_group_id = g.id AND IFNULL(m.isdeleted, 0) = 0 AND IFNULL(m.is_active, 1) = 1) AS MemberCount,
                        (SELECT COUNT(*) FROM committee_documents d WHERE d.committee_kind = 'district' AND d.fk_committee_id = g.id AND d.isdeleted = 0) AS DocumentCount,
-                       (SELECT COUNT(*) FROM committee_messages x WHERE x.committee_kind = 'district' AND x.fk_committee_id = g.id) AS MessageCount
+                       (SELECT COUNT(*) FROM committee_messages x WHERE x.committee_kind = 'district' AND x.fk_committee_id = g.id) AS MessageCount,
+                       g.sort_order AS GroupSort, g.id AS GroupId, 0 AS Level, 0 AS SubSort
                 FROM district_committee_group g
-                LEFT JOIN district_committee_group p ON p.id = g.fk_parent_group_id AND IFNULL(p.isdeleted, 0) = 0
                 WHERE g.fk_district_id = @S AND g.fk_year_id = @Y AND IFNULL(g.isdeleted, 0) = 0
-                ORDER BY g.sort_order, g.group_name";
+                UNION ALL
+                SELECT 'subgroup', s.id, s.sub_group_name, g.id,
+                       (SELECT COUNT(*) FROM district_committee_sub_group_member m WHERE m.fk_sub_group_id = s.id AND IFNULL(m.isdeleted, 0) = 0 AND IFNULL(m.is_active, 1) = 1) AS MemberCount,
+                       (SELECT COUNT(*) FROM committee_documents d WHERE d.committee_kind = 'subgroup' AND d.fk_committee_id = s.id AND d.isdeleted = 0) AS DocumentCount,
+                       (SELECT COUNT(*) FROM committee_messages x WHERE x.committee_kind = 'subgroup' AND x.fk_committee_id = s.id) AS MessageCount,
+                       g.sort_order, g.id, 1, s.sort_order
+                FROM district_committee_sub_group s
+                JOIN district_committee_group g ON g.id = s.fk_group_id AND IFNULL(g.isdeleted, 0) = 0
+                WHERE g.fk_district_id = @S AND g.fk_year_id = @Y AND IFNULL(s.isdeleted, 0) = 0) t
+                ORDER BY GroupSort, GroupId, Level, SubSort, Name";
         return (await c.QueryAsync<TreeNode>(sql, new { S = scopeId, Y = yearId })).ToList();
     }
 
-    /// <summary>Sets (or clears, with null) a committee's parent committee. The parent must be another committee of
-    /// the same club or district and year, and the move must not make a loop. Runs under row locks on that year's
+    /// <summary>Sets (or clears, with null) a club committee's parent committee. The parent must be another committee of
+    /// the same club and year, and the move must not make a loop. Runs under row locks on that year's
     /// committees so two moves at once cannot build a loop between them. Returns an error message or null.</summary>
     public async Task<string?> SetParentAsync(Committee committee, int? parentId, int memberId, HttpContext http)
     {
@@ -173,20 +210,16 @@ public class CommitteeService
         await using var c = RowDb.Connect(_cs);
         await c.OpenAsync();
         await using var tx = await c.BeginTransactionAsync(IsolationLevel.ReadCommitted);
-        var rows = await c.QueryAsync<(int Id, int? Parent)>(committee.Kind == Club
-            ? @"SELECT pk_sub_group_id, fk_parent_sub_group_id FROM sub_groups
-                WHERE fk_club_id = @S AND fk_year_id = @Y AND IFNULL(isdeleted, 0) = 0 FOR UPDATE"
-            : @"SELECT id, fk_parent_group_id FROM district_committee_group
-                WHERE fk_district_id = @S AND fk_year_id = @Y AND IFNULL(isdeleted, 0) = 0 FOR UPDATE",
+        var rows = await c.QueryAsync<(int Id, int? Parent)>(@"
+            SELECT pk_sub_group_id, fk_parent_sub_group_id FROM sub_groups
+            WHERE fk_club_id = @S AND fk_year_id = @Y AND IFNULL(isdeleted, 0) = 0 FOR UPDATE",
             new { S = committee.ScopeId, Y = committee.YearId }, tx);
         var parents = rows.ToDictionary(r => r.Id, r => r.Parent);
         if (parentId.HasValue && !parents.ContainsKey(parentId.Value))
-            return "The parent committee must be another committee of the same club or district and year.";
+            return "The parent committee must be another committee of the same club and year.";
         if (CommitteeTree.CreatesCycle(committee.Id, parentId, parents))
             return "A committee cannot sit under itself or under one of its own subcommittees.";
-        await c.ExecuteAsync(committee.Kind == Club
-            ? "UPDATE sub_groups SET fk_parent_sub_group_id = @P, modified_by = @U WHERE pk_sub_group_id = @Id"
-            : "UPDATE district_committee_group SET fk_parent_group_id = @P, modified_by = @U WHERE id = @Id",
+        await c.ExecuteAsync("UPDATE sub_groups SET fk_parent_sub_group_id = @P, modified_by = @U WHERE pk_sub_group_id = @Id",
             new { P = parentId, U = memberId, committee.Id }, tx);
         await tx.CommitAsync();
         await _audit.LogAsync(memberId, "UPDATE", "committee_parent", committee.Id, committee.Name,
@@ -203,7 +236,7 @@ public class CommitteeService
         public string? Designation { get; set; }
     }
 
-    public sealed record Crumb(int Id, string Name);
+    public sealed record Crumb(string Kind, int Id, string Name);
 
     public async Task<object> DetailAsync(Access access)
     {
@@ -214,15 +247,25 @@ public class CommitteeService
                 FROM sub_group_members s JOIN member_master_profile m ON m.pk_member_master_profile_id = s.fk_member_master_profile_id
                 WHERE s.fk_sub_group_id = @Id AND IFNULL(s.isdeleted, 0) = 0 AND IFNULL(m.isdeleted, 0) = 0
                 ORDER BY m.MemberName"
-            : @"SELECT fk_member_id AS MemberId, name AS Name, district_designation AS Designation
-                FROM district_committee_group_member
-                WHERE fk_group_id = @Id AND IFNULL(isdeleted, 0) = 0 AND IFNULL(is_active, 1) = 1
-                ORDER BY sort_order, name", new { k.Id })).ToList();
+            : $@"SELECT gm.fk_member_id AS MemberId, gm.name AS Name, gm.district_designation AS Designation
+                {DistrictMembersSql(k.Kind)}
+                ORDER BY gm.sort_order, gm.name", new { k.Id })).ToList();
         var all = await TreeAsync(k.Kind, k.ScopeId, k.YearId);
-        var byId = all.ToDictionary(n => n.Id);
-        var path = CommitteeTree.PathTo(k.Id, all.ToDictionary(n => n.Id, n => n.ParentId))
-            .Where(byId.ContainsKey).Select(id => new Crumb(id, byId[id].Name)).ToList();
-        var children = all.Where(n => n.ParentId == k.Id).Select(n => new Crumb(n.Id, n.Name)).ToList();
+        static Crumb ToCrumb(TreeNode n) => new(n.Kind, n.Id, n.Name);
+        List<Crumb> path, children;
+        if (k.Kind == Club)
+        {
+            var byId = all.ToDictionary(n => n.Id);
+            path = CommitteeTree.PathTo(k.Id, all.ToDictionary(n => n.Id, n => n.ParentId))
+                .Where(byId.ContainsKey).Select(id => ToCrumb(byId[id])).ToList();
+            children = all.Where(n => n.ParentId == k.Id).Select(ToCrumb).ToList();
+        }
+        else
+        {
+            path = all.Where(n => n.Kind == District && n.Id == k.ParentId).Select(ToCrumb)
+                .Append(new Crumb(k.Kind, k.Id, k.Name)).ToList();
+            children = all.Where(n => k.Kind == District && n.Kind == SubGroup && n.ParentId == k.Id).Select(ToCrumb).ToList();
+        }
         return new
         {
             kind = k.Kind, id = k.Id, name = k.Name, scopeId = k.ScopeId, yearId = k.YearId,
@@ -419,11 +462,10 @@ public class CommitteeService
         {
             // District committee members that are current members of a club in the district (the pipeline's own rule).
             dto.RecipientType = 3;
-            dto.MemberIds = (await c.QueryAsync<int>(@"
-                SELECT DISTINCT gm.fk_member_id FROM district_committee_group_member gm
-                JOIN club_members cm ON cm.fk_member_master_profile_id = gm.fk_member_id AND cm.IsActive = 1 AND cm.isdeleted = 0
-                JOIN club_master cl ON cl.pk_club_id = cm.fk_club_id AND cl.fk_district_id = @D
-                WHERE gm.fk_group_id = @Id AND gm.fk_member_id IS NOT NULL AND IFNULL(gm.isdeleted, 0) = 0 AND IFNULL(gm.is_active, 1) = 1",
+            dto.MemberIds = (await c.QueryAsync<int>($@"
+                SELECT DISTINCT gm.fk_member_id {DistrictMembersSql(k.Kind)}
+                  AND EXISTS (SELECT 1 FROM club_members cm JOIN club_master cl ON cl.pk_club_id = cm.fk_club_id AND cl.fk_district_id = @D
+                              WHERE cm.fk_member_master_profile_id = gm.fk_member_id AND cm.IsActive = 1 AND cm.isdeleted = 0)",
                 new { D = k.ScopeId, k.Id })).ToList();
             if (dto.MemberIds.Count == 0) return (0, "This committee has no members with an email address.");
             districtId = k.ScopeId;

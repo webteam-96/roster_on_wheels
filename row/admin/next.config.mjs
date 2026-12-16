@@ -29,6 +29,8 @@ const nextConfig = {
       ...["board-of-directors", "past-presidents", "anniversaries", "profile-updates", "rollover"].map((p) => (
         { source: `${c}/dashboard/${p}`, destination: `${c}/${p}`, permanent: false })),
       { source: `${c}/e-governance`, has: [{ type: "query", key: "tab", value: "attendance" }], destination: `${c}/attendance`, permanent: false },
+      // 16 Dec: district Committees is part of District Committee (files and email sit on each group and sub-group).
+      { source: "/district-admin-dashboard/committees", destination: "/district-admin-dashboard/district-committee", permanent: false },
       // 16 Dec: Friends is a contact type on the Contacts page, no longer a page of its own.
       ...[c, "/district-admin-dashboard"].map((d) => ({ source: `${d}/contacts/friends`, destination: `${d}/contacts`, permanent: false })),
     ];

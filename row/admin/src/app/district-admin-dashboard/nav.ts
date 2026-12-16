@@ -16,7 +16,6 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Members & Clubs", to: `${B}/district-committee`, label: "District Committee" },
   { section: "Members & Clubs", to: `${B}/ag`, label: "Assistant Governors" },
   { section: "Members & Clubs", to: `${B}/clubs`, label: "Clubs" },
-  { section: "Members & Clubs", to: `${B}/committees`, label: "Committees", defaultOff: true },
   { section: "Members & Clubs", to: `${B}/contacts`, label: "Contacts", defaultOff: true },
 
   { section: "Goals & Awards", to: `${B}/goal-setting`, label: "Goal Setting", moduleKey: "goal_setting", defaultOff: true },
@@ -88,7 +87,6 @@ export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/district-admin-dashboard/rotary-network": "Rotary Network",
   "/district-admin-dashboard/foundation":    "Projects / Events",
   "/district-admin-dashboard/communication": "Communication",
-  "/district-admin-dashboard/committees":    "Committees",
   "/district-admin-dashboard/comms-settings": "Email Settings",
   "/district-admin-dashboard/chat-moderation": "Chat Moderation",
   "/district-admin-dashboard/egovernance":   "E-Governance & Reporting",

@@ -73,7 +73,7 @@ class _MyCommitteesScreenState extends State<MyCommitteesScreen> {
                         final parent = r['parentName']?.toString();
                         final scope = [r['scopeName'], r['yearLabel']].where((x) => x != null && '$x'.isNotEmpty).join(', ');
                         return ListTile(
-                          leading: Icon(r['kind'] == 'district' ? Icons.account_tree_outlined : Icons.groups_outlined),
+                          leading: Icon(r['kind'] != 'club' ? Icons.account_tree_outlined : Icons.groups_outlined),
                           title: Text(r['name']?.toString() ?? ''),
                           subtitle: Text(parent != null && parent.isNotEmpty ? '$scope\nUnder $parent' : scope),
                           isThreeLine: parent != null && parent.isNotEmpty,

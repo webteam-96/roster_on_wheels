@@ -127,7 +127,7 @@ public static class FeatureGate
         // Enhanced committees (gap agent): subcommittee tree, committee-private documents and committee email.
         new("committees", "Enhanced committees: subcommittees, private documents, committee email", Kind.Flagged,
             new[] { @"^/api/committees(/|$)" },
-            new[] { @"^/(club|district)-admin-dashboard/committees(/|$)" }),
+            new[] { @"^/club-admin-dashboard/committees(/|$)" }),
         new(PlanningAccess.FeatureKey,"Planning mode: elect access, launchpad, cut-over, trials", Kind.Flagged,
             new[] { @"^/api/planning(/|$)", @"^/api/tenants/\d+/(trial|convert-trial)$" },
             new[] { @"^/planning(/|$)" }),

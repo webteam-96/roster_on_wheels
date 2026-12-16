@@ -27,6 +27,8 @@ import AlertModal from "@/components/AlertModal";
 import { AlertTriangle, Upload } from "@/components/icons";
 import NonSyncRemovedCommitteeMembers from "@/components/dashboard/NonSyncRemovedCommitteeMembers";
 import CommitteeDocumentsCard from "@/components/membership/CommitteeDocumentsCard";
+import CommitteeFilesAndEmail from "@/components/committees/CommitteeFilesAndEmail";
+import { useFeatureLoadedOn } from "@/components/FeatureGate";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiDraggable, RiPencilLine } from "@remixicon/react";
@@ -63,6 +65,7 @@ export default function DistrictAdminDashboardSubGroupDetailPage() {
   const searchParams = useSearchParams();
   const { selectedDistrictId, isSuperAdmin, isAdmin, user } = useAuth();
   const districtId = selectedDistrictId ?? 0;
+  const filesAndEmailOn = useFeatureLoadedOn("committees");
 
   const returnTo = searchParams.get("returnTo");
   const currentYearId = searchParams.get("yearId");
@@ -392,6 +395,7 @@ export default function DistrictAdminDashboardSubGroupDetailPage() {
           onSave={handlePhotoCropSave}
         />
 
+        {filesAndEmailOn && <CommitteeFilesAndEmail kind="subgroup" id={subGroupId} readOnly={!canManage} />}
         <CommitteeDocumentsCard districtId={districtId} subGroupId={subGroupId} />
 
         <AlertModal open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete Member" description="Are you sure? This action cannot be undone." confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setDeleteTarget(null)} />

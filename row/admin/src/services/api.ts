@@ -9159,9 +9159,11 @@ export async function emailVolunteerCoordinators(clubId: number, id: number): Pr
 }
 
 // ===== Enhanced committees (gap agent) =====
-// Club committees (sub groups) and district committees: subcommittee tree, private documents, committee email.
+// Club committees (sub groups), district committee groups and their sub-groups: private documents, committee email; club
+// committees also nest (subcommittee tree).
 // Every route checks the caller against the committee itself; platform switch "committees".
-export type CommitteeKind = "club" | "district";
+/** "district" = a district committee group, "subgroup" = one of its sub-groups. */
+export type CommitteeKind = "club" | "district" | "subgroup";
 export interface CommitteeNode { id: number; name: string; parentId: number | null; memberCount: number; documentCount: number; messageCount: number }
 export interface CommitteeCrumb { id: number; name: string }
 export interface CommitteeDetail {

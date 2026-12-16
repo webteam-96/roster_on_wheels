@@ -2071,3 +2071,16 @@ breaking; a list nobody runs does not do that.
   the "Friends of the club / district" email group. The app's Friends screen is unchanged.
 - **Report Builder** is opened from the button on E-Governance > Reports only (owner 9 Dec). Its menu entry had come back as a
   `defaultOff` entry on 10 Dec, so the testing switch showed it as a tab. The entry is deleted from both `nav.ts` files.
+
+## 2026-12-16: district Committees merged into District Committee
+
+- Owner: one page. Each committee group and sub-group on District Committee has its private documents and committee email.
+  The separate Committees entry is gone; `/district-admin-dashboard/committees` redirects.
+- Sub-groups are a third committee type (`subgroup`) in `CommitteeService`. No schema change: `committee_kind` holds it.
+- "Sits under" is gone for districts, sub-groups replace it. The API refuses a move of a district committee (400).
+  `district_committee_group.fk_parent_group_id` is no longer read; its values are kept.
+- For a Rotary year the admin does not hold, the upload and compose forms are hidden.
+- Club Committees behaves as before and shares the two cards (`components/committees/CommitteeFilesAndEmail.tsx`).
+- App: "Committee files and email" (district quick link) and "My committees" follow the `committees` feature only, not the
+  club menu switch, so a district committee member can open the files. Both lists include sub-groups.
+- Check: `kb/tools/enhanced_committees_e2e.py`.

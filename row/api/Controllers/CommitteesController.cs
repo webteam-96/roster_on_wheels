@@ -6,7 +6,7 @@ namespace RotaryApi.Controllers;
 
 /// <summary>
 /// Enhanced committees (gap agent): subcommittee tree, committee-private documents and committee email.
-/// {kind} is "club" (sub group) or "district" (district committee). Kept outside api/clubs|districts/{id} on purpose:
+/// {kind} is "club" (club sub group), "district" (district committee group) or "subgroup" (its sub-group). Kept outside api/clubs|districts/{id} on purpose:
 /// committee members who are not club managers write here (documents, messages), so every action checks the caller
 /// against the committee itself (CommitteeService.AccessAsync); no access and no such committee both answer 404.
 /// Platform switch "committees" (FeatureGate).
@@ -32,7 +32,7 @@ public class CommitteesController : ControllerBase
     [HttpGet("tree")]
     public async Task<IActionResult> Tree([FromQuery] string kind, [FromQuery] int scopeId, [FromQuery] int yearId)
     {
-        if (!CommitteeService.ValidKind(kind) || scopeId <= 0 || yearId <= 0)
+        if (kind is not (CommitteeService.Club or CommitteeService.District) || scopeId <= 0 || yearId <= 0)
             return BadRequest(new { message = "kind (club or district), scopeId and yearId are required." });
         if (!await _service.ManagesAsync(kind, scopeId, CallerId()))
             return StatusCode(403, new { message = "You do not manage this club or district." });
@@ -51,12 +51,15 @@ public class CommitteesController : ControllerBase
         public int? ParentId { get; set; }
     }
 
+    /// <summary>Club committees only: district sub-groups are made on the District Committee page.</summary>
     [HttpPut("{kind}/{id:int}/parent")]
     public async Task<IActionResult> SetParent(string kind, int id, [FromBody] ParentBody body)
     {
         var access = await _service.AccessAsync(kind, id, CallerId());
         if (access == null) return Missing();
         if (!access.CanManage) return StatusCode(403, new { message = "Only the club's or district's managers can move committees." });
+        if (kind != CommitteeService.Club)
+            return BadRequest(new { message = "District committees are arranged on the District Committee page, with sub-groups." });
         var error = await _service.SetParentAsync(access.Committee, body.ParentId, CallerId(), HttpContext);
         return error == null ? Ok(new { message = "Committee moved." }) : BadRequest(new { message = error });
     }

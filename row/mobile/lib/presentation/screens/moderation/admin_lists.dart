@@ -429,7 +429,7 @@ class _YearsGateState extends State<YearsGate> {
 }
 
 /// Every committee of a club or district per Rotary year, for its managers: open one (documents, messages,
-/// members) or move it under another committee.
+/// members). Club committees can move under another one; a district's sub-groups are made on its District Committee.
 Widget committeesAdminScreen({required bool isDistrict, required int id}) {
   final kind = isDistrict ? 'district' : 'club';
   String tree(String year) => '/api/committees/tree?kind=$kind&scopeId=$id&yearId=$year';
@@ -441,12 +441,12 @@ Widget committeesAdminScreen({required bool isDistrict, required int id}) {
       listUrl: tree,
       itemTitle: (r) => (r['name'] ?? '') as String,
       itemLines: (r) => [
-        if (r['parentId'] != null) 'Subcommittee',
+        if (r['parentId'] != null) isDistrict ? 'Sub-group' : 'Subcommittee',
         'Members: ${r['memberCount'] ?? 0}, documents: ${r['documentCount'] ?? 0}, messages: ${r['messageCount'] ?? 0}',
       ],
       actions: (r, year) => [
-        QueueAction('Open', '', open: (c) => _push(c, CommitteeDetailScreen(kind: kind, id: r['id'] as int))),
-        QueueAction('Move', '/api/committees/$kind/${r['id']}/parent', put: true, initial: r, form: [
+        QueueAction('Open', '', open: (c) => _push(c, CommitteeDetailScreen(kind: (r['kind'] ?? kind) as String, id: r['id'] as int))),
+        if (!isDistrict) QueueAction('Move', '/api/committees/$kind/${r['id']}/parent', put: true, initial: r, form: [
           FormFieldSpec('parentId', 'Under', kind: FieldKind.choice, options: const [('Top level', null)], optionsUrl: tree(year)),
         ]),
       ],

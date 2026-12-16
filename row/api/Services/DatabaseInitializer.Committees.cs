@@ -14,9 +14,10 @@ public partial class DatabaseInitializer
     private static async Task EnsureCommitteeTablesAsync(MySqlConnection connection)
     {
         await AddColumnIfNotExists(connection, "sub_groups", "fk_parent_sub_group_id", "INT NULL");
-        await AddColumnIfNotExists(connection, "district_committee_group", "fk_parent_group_id", "INT NULL");
+        await AddColumnIfNotExists(connection, "district_committee_group", "fk_parent_group_id", "INT NULL"); // unused since 2026-12-16, kept for its data
 
-        // committee_kind: 'club' = sub_groups.pk_sub_group_id, 'district' = district_committee_group.id.
+        // committee_kind: 'club' = sub_groups.pk_sub_group_id, 'district' = district_committee_group.id,
+        // 'subgroup' = district_committee_sub_group.id.
         // Files live under App_Data/committee-files (outside wwwroot) and are served only by CommitteesController.
         await connection.ExecuteAsync(@"
             CREATE TABLE IF NOT EXISTS committee_documents (

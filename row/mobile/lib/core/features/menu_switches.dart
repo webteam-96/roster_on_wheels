@@ -55,7 +55,6 @@ const districtTileEntry = <String, String>{
   'meeting-compliance': 'meeting-compliance',
   'escalation-alerts': 'escalation',
   'escalation-settings': 'escalation',
-  'committees-admin': 'committees',
   'service-hours-report': 'service-hours',
   'rotary-sync': 'goal-setting-rotary',
   'speaker-bureau-admin': 'speaker-bureau',
@@ -64,9 +63,9 @@ const districtTileEntry = <String, String>{
 };
 
 /// The member's own drawer items: a member cannot use a feature whose officers have no screen for it.
-/// Chat is not here: only its moderation page is a menu entry.
+/// Chat is not here: only its moderation page is a menu entry. Nor are committees: files and email of the district ones
+/// are part of the District Committee page, which is always in the menu (owner 2026-12-16).
 const memberItemEntry = <String, ({String menu, String entry})>{
-  'committees': (menu: 'club', entry: 'committees'),
   'volunteers': (menu: 'club', entry: 'volunteers'),
   'duties': (menu: 'club', entry: 'speakers'),
   'surveys': (menu: 'club', entry: 'surveys'),

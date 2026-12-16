@@ -1,6 +1,7 @@
 """Enhanced committees (gap agent, port 5127): any-depth subcommittees with no loops, committee-private documents
 served only after an access check, and committee email through the mass email pipeline with a private archive.
-Club committees are sub_groups (club 341), district committees district_committee_group (district 5).
+Club committees are sub_groups (club 341); district committees are district_committee_group (district 5) and their
+sub-groups, district_committee_sub_group (kind "subgroup"), both edited on the District Committee page.
 
     python -I kb/tools/enhanced_committees_e2e.py <api_base> <mysql_port> <database>
 
@@ -136,9 +137,13 @@ def district_groups():
     return sql(f"SELECT GROUP_CONCAT(id) FROM district_committee_group WHERE group_name LIKE '{TAG}%'")
 
 
+def district_sub_groups():
+    return sql(f"SELECT GROUP_CONCAT(id) FROM district_committee_sub_group WHERE sub_group_name LIKE '{TAG}%'")
+
+
 def cleanup():
-    cg, dg = club_groups(), district_groups()
-    for kind, ids in (("club", cg), ("district", dg)):
+    cg, dg, sg = club_groups(), district_groups(), district_sub_groups()
+    for kind, ids in (("club", cg), ("district", dg), ("subgroup", sg)):
         for i in (ids.split(",") if ids and ids != "NULL" else []):
             shutil.rmtree(os.path.join(API_DIR, "App_Data", "committee-files", f"{kind}-{i}"), ignore_errors=True)
     conds = []
@@ -146,6 +151,8 @@ def cleanup():
         conds.append(f"(committee_kind = 'club' AND fk_committee_id IN ({cg}))")
     if dg and dg != "NULL":
         conds.append(f"(committee_kind = 'district' AND fk_committee_id IN ({dg}))")
+    if sg and sg != "NULL":
+        conds.append(f"(committee_kind = 'subgroup' AND fk_committee_id IN ({sg}))")
     if conds:
         where = " OR ".join(conds)
         emails = sql(f"SELECT GROUP_CONCAT(fk_mass_email_id) FROM committee_messages WHERE fk_mass_email_id > 0 AND ({where})")
@@ -161,6 +168,8 @@ def cleanup():
         sql(f"DELETE FROM sub_group_members WHERE fk_sub_group_id IN ({cg}); DELETE FROM sub_groups WHERE pk_sub_group_id IN ({cg})")
     if dg and dg != "NULL":
         sql(f"DELETE FROM district_committee_group_member WHERE fk_group_id IN ({dg}); DELETE FROM district_committee_group WHERE id IN ({dg})")
+    if sg and sg != "NULL":
+        sql(f"DELETE FROM district_committee_sub_group_member WHERE fk_sub_group_id IN ({sg}); DELETE FROM district_committee_sub_group WHERE id IN ({sg})")
     if wallets:
         sql(f"DELETE FROM club_credits WHERE pk_credit_id IN ({','.join(map(str, wallets))})")
 
@@ -194,7 +203,12 @@ try:
     sql(f"UPDATE member_master_profile SET EmailId = 'e2e-{MEMBER}@example.invalid' WHERE pk_member_master_profile_id = {MEMBER}")
     P, C, G = club_group("parent"), club_group("child"), club_group("grandchild")
     sql(f"INSERT INTO sub_group_members (fk_sub_group_id, fk_member_master_profile_id, created_by, isdeleted) VALUES ({P}, {MEMBER}, {ADMIN}, 0)")
-    DP, DC = district_group("parent"), district_group("child")
+    DP, DC = district_group("parent"), district_group("other")
+    # S: sub-group of DP with the member in it; S2: sub-group of DP without members
+    S, S2 = (one(f"INSERT INTO district_committee_sub_group (fk_group_id, sub_group_name, sort_order, isdeleted) "
+                 f"VALUES ({DP}, '{TAG} {n}', {i}, 0); SELECT LAST_INSERT_ID();") for i, n in enumerate(("sub", "sub two")))
+    sql(f"INSERT INTO district_committee_sub_group_member (fk_sub_group_id, fk_member_id, is_member, name, fk_club_id, isdeleted) "
+        f"VALUES ({S}, {MEMBER}, 1, 'e2e member', {CLUB}, 0)")
     sql(f"INSERT INTO district_committee_group_member (fk_group_id, fk_member_id, is_member, name, fk_club_id, isdeleted) "
         f"VALUES ({DP}, {MEMBER}, 1, 'e2e member', {CLUB}, 0)")
 
@@ -210,7 +224,10 @@ try:
     s, mine = call("GET", "/api/committees/mine", t_member)
     keys = {(m["kind"], m["id"]) for m in mine} if s == 200 else set()
     check("member sees his club and district committees", ("club", P) in keys and ("district", DP) in keys, (s, mine))
-    check("member does not see committees he is not in", ("club", C) not in keys and ("club", G) not in keys, keys)
+    check("member sees his district sub-group, under its group",
+          [m["parentId"] for m in mine if (m["kind"], m["id"]) == ("subgroup", S)] == [DP] if s == 200 else False, mine)
+    check("member does not see committees he is not in",
+          not keys & {("club", C), ("club", G), ("district", DC), ("subgroup", S2)}, keys)
 
     # ── Subcommittee tree ─────────────────────────────────────────────────────────────────────────────────────
     check("ordinary member cannot read the club's committee tree",
@@ -233,11 +250,25 @@ try:
     check("member reads his committee: children listed, cannot manage",
           s == 200 and [x["id"] for x in d["children"]] == [C] and d["isMember"] and not d["canManage"], (s, d))
     check("outsider cannot read the committee (404)", call("GET", f"/api/committees/club/{P}", t_out)[0] == 404)
-    check("district child under parent (district manager)", call("PUT", f"/api/committees/district/{DC}/parent", t_sa, {"parentId": DP})[0] == 200)
+    check("district committees cannot be moved (sub-groups do that)",
+          call("PUT", f"/api/committees/district/{DC}/parent", t_sa, {"parentId": DP})[0] == 400
+          and call("PUT", f"/api/committees/subgroup/{S}/parent", t_sa, {"parentId": None})[0] == 400)
     check("club admin is no district manager (404 on a district committee he is not in)",
           call("PUT", f"/api/committees/district/{DC}/parent", t_admin, {"parentId": None})[0] == 404)
     s, tree = call("GET", f"/api/committees/tree?kind=district&scopeId={DISTRICT}&yearId={year}", t_sa)
-    check("district tree shows the subcommittee", s == 200 and {n["id"]: n["parentId"] for n in tree}.get(DC) == DP, (s, tree))
+    mine_in_tree = [(n["kind"], n["id"], n["parentId"], n["memberCount"]) for n in tree if n["name"].startswith(TAG)] if s == 200 else tree
+    check("district tree lists each group followed by its sub-groups",
+          sorted(mine_in_tree) == sorted([("district", DP, None, 1), ("subgroup", S, DP, 1), ("subgroup", S2, DP, 0), ("district", DC, None, 0)])
+          and [x[:2] for x in mine_in_tree if x[1] in (DP, S, S2) and x[0] != "district" or x[:2] == ("district", DP)]
+          == [("district", DP), ("subgroup", S), ("subgroup", S2)], mine_in_tree)
+    s, d = call("GET", f"/api/committees/district/{DP}", t_member)
+    check("group detail lists its sub-groups", s == 200 and [(x["kind"], x["id"]) for x in d["children"]] == [("subgroup", S), ("subgroup", S2)], (s, d))
+    s, d = call("GET", f"/api/committees/subgroup/{S}", t_member)
+    check("sub-group detail: path through its group, its members",
+          s == 200 and [(x["kind"], x["id"]) for x in d["path"]] == [("district", DP), ("subgroup", S)]
+          and [m["memberId"] for m in d["members"]] == [MEMBER] and not d["canManage"], (s, d))
+    check("member of the group cannot open a sub-group he is not in (404)", call("GET", f"/api/committees/subgroup/{S2}", t_member)[0] == 404)
+    check("club admin cannot open a district sub-group he is not in (404)", call("GET", f"/api/committees/subgroup/{S}", t_admin)[0] == 404)
 
     # ── Documents ─────────────────────────────────────────────────────────────────────────────────────────────
     s, b = call("POST", f"/api/committees/club/{P}/documents", t_member, files={"title": f"{TAG} minutes", "file": ("minutes.pdf", PDF)})
@@ -278,6 +309,18 @@ try:
     check("district committee member uploads", s == 200, (s, b))
     s, docs = call("GET", f"/api/committees/district/{DP}/documents", t_sa)
     check("district manager sees it", s == 200 and len(docs) == 1, (s, docs))
+    s, b = call("POST", f"/api/committees/subgroup/{S}/documents", t_sa, files={"title": f"{TAG} sub plan", "file": ("sub.pdf", PDF)})
+    sub_doc = b.get("id") if s == 200 else 0
+    check("district manager uploads to a sub-group", s == 200 and sub_doc, (s, b))
+    s, (content, _) = call("GET", f"/api/committees/subgroup/{S}/documents/{sub_doc}/file", t_member, raw=True)
+    check("sub-group member downloads it", s == 200 and content == PDF, s)
+    s, docs = call("GET", f"/api/committees/district/{DP}/documents", t_sa)
+    check("a sub-group's document is not listed in its group", s == 200 and len(docs) == 1, (s, docs))
+    check("sub-group document id under the group answers 404",
+          call("GET", f"/api/committees/district/{DP}/documents/{sub_doc}/file", t_sa, raw=True)[0] == 404)
+    check("outsider and club admin cannot list the sub-group's documents (404)",
+          call("GET", f"/api/committees/subgroup/{S}/documents", t_out)[0] == 404
+          and call("GET", f"/api/committees/subgroup/{S}/documents", t_admin)[0] == 404)
 
     # ── Committee email ───────────────────────────────────────────────────────────────────────────────────────
     wallet(CLUB, DISTRICT)
@@ -307,6 +350,13 @@ try:
           s == 200 and wait_sent(d_email) == "Sent" and d_recips == str(MEMBER), (s, b, d_recips))
     s, arch = call("GET", f"/api/committees/district/{DP}/messages", t_member)
     check("district committee member sees the district archive", s == 200 and len(arch) == 1, (s, arch))
+    s, b = call("POST", f"/api/committees/subgroup/{S}/messages", t_sa, {"subject": f"{TAG} sub note", "body": "hello team"})
+    s_email = one(f"SELECT fk_mass_email_id FROM committee_messages WHERE pk_id = {b.get('id', 0)}") if s == 200 else 0
+    s_recips = sql(f"SELECT GROUP_CONCAT(fk_member_id) FROM club_mass_email_recipients WHERE fk_mass_email_id = {s_email or 0} AND isdeleted = 0")
+    check("district manager emails a sub-group (its members only)",
+          s == 200 and wait_sent(s_email) == "Sent" and s_recips == str(MEMBER), (s, b, s_recips))
+    s, b = call("POST", f"/api/committees/subgroup/{S2}/messages", t_sa, {"subject": f"{TAG} nobody", "body": "x"})
+    check("sub-group without members: refused with a reason", s == 400 and "no members" in b.get("message", ""), (s, b))
     sql(f"INSERT INTO committee_messages (committee_kind, fk_committee_id, fk_mass_email_id, sent_by, subject, body, created_date) "
         + "SELECT 'club', " + str(P) + f", 0, {MEMBER}, '{TAG} filler', 'x', UTC_TIMESTAMP() FROM "
         + "(SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) n")
@@ -321,6 +371,7 @@ finally:
     server.shutdown()
     left = one(f"SELECT (SELECT COUNT(*) FROM sub_groups WHERE GroupName LIKE '{TAG}%') + "
                f"(SELECT COUNT(*) FROM district_committee_group WHERE group_name LIKE '{TAG}%') + "
+               f"(SELECT COUNT(*) FROM district_committee_sub_group WHERE sub_group_name LIKE '{TAG}%') + "
                f"(SELECT COUNT(*) FROM committee_documents WHERE title LIKE '{TAG}%') + "
                f"(SELECT COUNT(*) FROM committee_messages WHERE subject LIKE '{TAG}%') + "
                f"(SELECT COUNT(*) FROM club_mass_emails WHERE Subject LIKE '{TAG}%')")

@@ -112,6 +112,13 @@ void main() {
     expect(s.shape!({'milestoneYears': ['1', '5', 'x'], 'governorMessage': null}), {'milestoneYears': [1, 5], 'governorMessage': null});
   });
 
+  test('district committees: sub-groups open as sub-groups, no Move', () {
+    final q = (committeesAdminScreen(isDistrict: true, id: 5656) as YearsGate).child(const [('2026-27', '47')]) as ReviewQueueScreen;
+    final row = {'kind': 'subgroup', 'id': 7, 'name': 'Team', 'parentId': 3};
+    expect(q.actions(row, '47').map((a) => a.label), ['Open']);
+    expect(q.itemLines(row).first, 'Sub-group');
+  });
+
   test('committee move lists the same year', () {
     final q = (committeesAdminScreen(isDistrict: false, id: 31753) as YearsGate).child(const [('2026-27', '47')]) as ReviewQueueScreen;
     expect(q.listUrl('47'), '/api/committees/tree?kind=club&scopeId=31753&yearId=47');

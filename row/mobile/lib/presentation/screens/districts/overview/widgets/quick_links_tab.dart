@@ -145,8 +145,8 @@ class QuickLinksTab extends StatelessWidget {
         _QuickLink(
           icon: Icons.account_tree_outlined,
           color: AppColors.accentBlue,
-          title: 'Committees',
-          subtitle: 'Every district committee per year: documents, messages, move under another',
+          title: 'Committee files and email',
+          subtitle: 'Private documents and email of each committee group and sub-group',
           route: '/districts/$districtId/committees-admin',
         ),
       if (context.watch<FeatureController>().isOn('service_hours'))
