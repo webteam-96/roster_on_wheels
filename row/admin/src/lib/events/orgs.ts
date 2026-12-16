@@ -8,7 +8,7 @@ export interface EventsLink {
   scopeType: ScopeType;
   scopeId: number;
   name: string;
-  /** null when Events could not be reached to create or read the link: retry with getEventsLink. */
+  /** null until its Events page is opened for the first time (getEventsLink). */
   eventsOrgId: string | null;
   enabled: boolean | null;
 }
@@ -30,10 +30,14 @@ export interface OrgDashboard {
   totalRegistrations: number;
 }
 
-/** Only the scopes the caller manages where the events_qr module is on, each linked to Events on the way (plan E12). */
-export const getEventsLinks = (): Promise<EventsLink[]> => requestEnvelope<EventsLink[]>("/api/events-links");
+/** The districts and clubs the caller manages (a Super Admin: all of them). `linkedOnly`: those whose Events was opened before. */
+export const getEventsLinks = (linkedOnly = false): Promise<EventsLink[]> =>
+  requestEnvelope<EventsLink[]>(`/api/events-links${linkedOnly ? "?linkedOnly=true" : ""}`);
 
-/** One scope; links it to Events when it is not linked yet (the hub's Retry). */
+/** Events needs unique org names, so ROW adds its own id there ("District 5656 (ROW district 1)"); people do not need it. */
+export const orgName = (name: string | null | undefined): string => (name ?? "").replace(/ \(ROW (?:district|club) \d+\)$/, "");
+
+/** One scope; links it to Events when it is not linked yet (its Events page). */
 export const getEventsLink = (scopeType: ScopeType, scopeId: number): Promise<EventsLink> =>
   requestEnvelope<EventsLink>(`/api/events-links/${scopeType}/${scopeId}`);
 

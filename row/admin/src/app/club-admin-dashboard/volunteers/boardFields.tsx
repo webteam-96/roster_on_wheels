@@ -1,6 +1,6 @@
 "use client";
 
-// BoardUI form fields the club grants, volunteers, service-hours and speaker pages share: a Select over plain string
+// BoardUI form fields the club grants, volunteers and speaker pages share: a Select over plain string
 // values (native-select semantics, "" allowed), a TextArea in the Input recipe, and an Input that passes min/max/step.
 import { useId, type ReactNode } from "react";
 import { parseDate } from "@internationalized/date";

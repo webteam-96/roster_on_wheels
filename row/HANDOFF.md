@@ -4,6 +4,13 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-16 (NOT BUILT, NOT DEPLOYED): Service Hours module removed** from web, API and app (`ROW-CHANGES.md`). API + admin + app
+need a rebuild. API 1645 and admin 336 tests passed; not opened in a browser or on a phone.
+
+**2026-12-16 (NOT DEPLOYED): Events and QR on everywhere with one switch, inside the own dashboard** (`ROW-CHANGES.md`, last
+entry). Not built, not committed. The test site's Events answers "unavailable": reproduced locally by taking away the columns
+of the two newest Events migrations, so the server needs `cli\Kaizen.Cli.exe migrate` (`deploy/events/README.txt`).
+
 **2026-12-15 (UNCOMMITTED, NOT DEPLOYED): Block in chat, and Super Admin > Menus controls the app too** (`ROW-CHANGES.md`, last
 entry). API + admin + app all need a rebuild. Checks: API 1633, admin 330, Flutter 268, `kb/tools/chat_e2e.py` 104/104 and a
 browser pass on a local copy. Not tried on a phone.

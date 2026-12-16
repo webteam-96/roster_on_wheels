@@ -70,11 +70,7 @@ public static class FeatureGate
         new("youth_programs", "Youth programs (RYLA, RLI, Youth Protection)", Kind.Flagged,
             new[] { @"^/api/youth(/|$)" },
             new[] { @"/youth-programs(/|$)" }),
-        // Service hours and contributions (gap agent): members log hours in the app, officers approve, reports per year.
-        new("service_hours", "Service hours: member hours, officer approval, contributions, reports", Kind.Flagged,
-            new[] { @"^/api/(clubs|districts)/\d+/service-hours(/|$)", @"^/api/mobile/service-hours(/|$)" },
-            new[] { @"/service-hours(/|$)" }),
-        // ClubRunner gap (2026-12-03): points from attendance, duties, volunteering, service hours and manual awards.
+        // ClubRunner gap (2026-12-03): points from attendance, duties, volunteering and manual awards.
         new("participation_points", "Participation points: weights, leaderboard, manual awards, my points in the app", Kind.Flagged,
             new[] { @"^/api/clubs/\d+/participation-points(/|$)", @"^/api/mobile/participation-points(/|$)" },
             new[] { @"/participation-points(/|$)" }),

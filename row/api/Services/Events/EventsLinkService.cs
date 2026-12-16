@@ -50,8 +50,8 @@ public static class EventsRoleMap
 
 /// <summary>
 /// Events and QR as a ROW module (owner 2026-12-01, plan E12). The one place that decides Events access: the platform
-/// feature events_qr (FeatureGateMiddleware answers 404 while off), the events_qr module per district / club
-/// (district_modules, club_modules), who may manage a scope (<see cref="ManagesAsync"/>) and who may use Events at all
+/// feature events_qr (FeatureGateMiddleware answers 404 while off), on for every district and club unless its plan
+/// switched the module off (district_modules, club_modules), who may manage a scope (<see cref="ManagesAsync"/>) and who may use Events at all
 /// (<see cref="CanUseEventsAsync"/>). Now: ROW SuperAdmin everything; a district's admins the district; a club's admins
 /// (or a district admin with all-clubs access) the club; members the member side where the module is on. Finer
 /// permissions go here later.
@@ -68,14 +68,17 @@ public class EventsLinkService(IEventsIdentityClient identity, EventsTokenServic
 
     public static bool ValidScope(string scopeType) => scopeType is District or Club;
 
-    /// <summary>SQL: the events_qr module is assigned and enabled for the club <paramref name="clubId"/> (an SQL expression).</summary>
-    public static string ClubModuleOnSql(string clubId) => $@"EXISTS (SELECT 1 FROM club_modules ecm
-        JOIN module_master em ON em.pk_module_id = ecm.fk_module_id AND em.ModuleKey = '{FeatureKey}' AND em.isdeleted = 0 AND em.IsActive = 1
-        WHERE ecm.fk_club_id = {clubId} AND ecm.IsEnabled = 1)";
+    // Owner 2026-12-16: the platform switch (Settings > Features) turns Events on for every district and club. A
+    // district or club is left out only by its plan: a module row an edition switched off.
+    private static string ModuleOnSql(string table, string column, string id) => $@"(EXISTS (SELECT 1 FROM module_master em
+        WHERE em.ModuleKey = '{FeatureKey}' AND em.isdeleted = 0 AND em.IsActive = 1)
+        AND NOT EXISTS (SELECT 1 FROM {table} eoff JOIN module_master eom ON eom.pk_module_id = eoff.fk_module_id AND eom.ModuleKey = '{FeatureKey}'
+        WHERE eoff.{column} = {id} AND eoff.IsEnabled = 0))";
 
-    public static string DistrictModuleOnSql(string districtId) => $@"EXISTS (SELECT 1 FROM district_modules edm
-        JOIN module_master em ON em.pk_module_id = edm.fk_module_id AND em.ModuleKey = '{FeatureKey}' AND em.isdeleted = 0 AND em.IsActive = 1
-        WHERE edm.fk_district_id = {districtId} AND edm.IsEnabled = 1)";
+    /// <summary>SQL: Events and QR is on for the club <paramref name="clubId"/> (an SQL expression).</summary>
+    public static string ClubModuleOnSql(string clubId) => ModuleOnSql("club_modules", "fk_club_id", clubId);
+
+    public static string DistrictModuleOnSql(string districtId) => ModuleOnSql("district_modules", "fk_district_id", districtId);
 
     private static string LinkModuleOnSql(string alias) =>
         $"IF({alias}.row_scope_type = 'district', {DistrictModuleOnSql(alias + ".row_scope_id")}, {ClubModuleOnSql(alias + ".row_scope_id")})";
@@ -185,40 +188,22 @@ public class EventsLinkService(IEventsIdentityClient identity, EventsTokenServic
               AND {HierarchyScopeSql.DistrictIdLive("@scopeId")}", new { memberId, scopeId }) > 0;
     }
 
-    /// <summary>Hub list: districts and clubs the caller may manage where the module is on, with their link status.
-    /// Rows not linked yet are linked here (auto-link); after one Events failure the rest are returned unlinked.</summary>
-    public async Task<List<EventsLinkRow>> ListManageableAsync(int memberId, CancellationToken ct)
-    {
-        var result = new List<EventsLinkRow>();
-        var eventsOk = true;
-        foreach (var r in await ManageableRowsAsync(memberId))
-        {
-            var row = r;
-            if (eventsOk && r.Enabled != true)
-            {
-                try { row = (await EnsureLinkedAsync(memberId, r.ScopeType, r.ScopeId, ct) ?? r) with { Name = r.Name }; }
-                catch (Exception ex) when (ex is EventsException or HttpRequestException
-                                           || (ex is OperationCanceledException && !ct.IsCancellationRequested))
-                {
-                    eventsOk = false;
-                }
-            }
-            result.Add(row);
-        }
-        return result;
-    }
+    /// <summary>Districts and clubs the caller may manage where Events is on, with their link status. Never links: the
+    /// list can hold every club of ROW, and one is linked when its Events page is opened (EnsureLinkedAsync).</summary>
+    public Task<List<EventsLinkRow>> ListManageableAsync(int memberId, bool linkedOnly = false) => ManageableRowsAsync(memberId, linkedOnly);
 
-    protected virtual async Task<List<EventsLinkRow>> ManageableRowsAsync(int memberId)
+    protected virtual async Task<List<EventsLinkRow>> ManageableRowsAsync(int memberId, bool linkedOnly)
     {
         await using var conn = RowDb.Connect(_cs);
         var superAdmin = await ClubAdminAccessHelper.IsSuperAdminAsync(conn, memberId);
+        var linked = linkedOnly ? "AND l.events_org_id IS NOT NULL" : "";
         // UNION drops enabled's TINYINT(1) type (it comes back as sbyte), so read into a row Dapper can convert.
         return (await conn.QueryAsync<ManageableRow>($@"
             SELECT 'district' AS ScopeType, d.pk_district_id AS ScopeId, CONCAT('District ', d.DistrictNumber) AS Name,
                    l.events_org_id AS EventsOrgId, l.enabled AS Enabled
             FROM district_master d
             LEFT JOIN events_org_links l ON l.row_scope_type = 'district' AND l.row_scope_id = d.pk_district_id
-            WHERE d.isdeleted = 0 AND {HierarchyScopeSql.DistrictLive("d")} AND {DistrictModuleOnSql("d.pk_district_id")}
+            WHERE d.isdeleted = 0 AND {HierarchyScopeSql.DistrictLive("d")} AND {DistrictModuleOnSql("d.pk_district_id")} {linked}
               AND (@superAdmin OR EXISTS (
                 SELECT 1 FROM member_roles mr WHERE mr.fk_member_master_profile_id = @memberId AND mr.fk_role_id = 2
                   AND mr.fk_district_id = d.pk_district_id AND (mr.fk_club_id IS NULL OR mr.fk_club_id = 0)
@@ -228,7 +213,7 @@ public class EventsLinkService(IEventsIdentityClient identity, EventsTokenServic
             FROM club_master c
             LEFT JOIN events_org_links l ON l.row_scope_type = 'club' AND l.row_scope_id = c.pk_club_id
             WHERE c.isdeleted = 0 AND {HierarchyScopeSql.ClubLive("c")} AND {ClubScopeSql.NotRotaract("c")}
-              AND {ClubModuleOnSql("c.pk_club_id")}
+              AND {ClubModuleOnSql("c.pk_club_id")} {linked}
               AND (@superAdmin OR EXISTS (
                 SELECT 1 FROM member_roles mr WHERE mr.fk_member_master_profile_id = @memberId AND mr.fk_role_id = 2
                   AND mr.IsActive = 1 AND mr.isdeleted = 0

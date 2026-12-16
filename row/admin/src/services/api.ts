@@ -9101,43 +9101,6 @@ export async function setWebsiteApiDocumentPublic(scope: WebsiteApiScope, id: nu
   await api.put(`/api/${scope}/${id}/website-api/documents/${documentId}`, { isPublic });
 }
 
-// ===== Service hours (gap agent) =====
-// api/Controllers/ServiceHoursController.cs; flagged module "service_hours".
-import type {
-  Contribution, SaveContribution, ServiceHoursEntry, ServiceHoursStatus, ServiceProjectOption, ServiceReport,
-} from "@/types/serviceHours";
-
-const serviceHoursBase = (clubId: number) => `/api/clubs/${clubId}/service-hours`;
-
-export async function getServiceHours(clubId: number, yearId: number | null, status: ServiceHoursStatus | ""): Promise<ServiceHoursEntry[]> {
-  return (await api.get(serviceHoursBase(clubId), { params: { ...(yearId ? { yearId } : {}), ...(status ? { status } : {}) } })).data;
-}
-export async function reviewServiceHours(clubId: number, id: number, approve: boolean, note: string | null): Promise<ServiceHoursEntry> {
-  return (await api.post(`${serviceHoursBase(clubId)}/${id}/review`, { approve, note })).data;
-}
-export async function getServiceProjects(clubId: number, yearId: number): Promise<ServiceProjectOption[]> {
-  return (await api.get(`${serviceHoursBase(clubId)}/projects`, { params: { yearId } })).data;
-}
-export async function getServiceContributions(clubId: number, yearId: number): Promise<Contribution[]> {
-  return (await api.get(`${serviceHoursBase(clubId)}/contributions`, { params: { yearId } })).data;
-}
-export async function addServiceContribution(clubId: number, body: SaveContribution): Promise<Contribution> {
-  return (await api.post(`${serviceHoursBase(clubId)}/contributions`, body)).data;
-}
-export async function deleteServiceContribution(clubId: number, id: number): Promise<void> {
-  await api.delete(`${serviceHoursBase(clubId)}/contributions/${id}`);
-}
-export async function getClubServiceReport(clubId: number, yearId: number | null): Promise<ServiceReport> {
-  return (await api.get(`${serviceHoursBase(clubId)}/report`, { params: yearId ? { yearId } : {} })).data;
-}
-export async function getDistrictServiceReport(districtId: number, yearId: number | null): Promise<ServiceReport> {
-  return (await api.get(`/api/districts/${districtId}/service-hours/report`, { params: yearId ? { yearId } : {} })).data;
-}
-/** The report as an Excel file (club: by project, by member, contributions; district: by club). */
-export async function exportServiceReport(scope: "clubs" | "districts", id: number, yearId: number): Promise<Blob> {
-  return (await api.get(`/api/${scope}/${id}/service-hours/report/export`, { params: { yearId }, responseType: "blob", timeout: 120000 })).data;
-}
-
 // ===== Volunteer sheet extras (gap agent) =====
 // api/Controllers/VolunteerExtrasController.cs: confirmation text, follow-ups, coordinators, archive, copy.
 export async function getVolunteerSheetExtras(clubId: number, id: number): Promise<import("@/types/volunteers").VolunteerSheetExtras> {

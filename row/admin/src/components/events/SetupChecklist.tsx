@@ -13,6 +13,7 @@ import { SetupComments } from "@/components/events/SetupComments";
 import { useEventsData } from "@/components/events/useEventsData";
 import type { EventStatus } from "@/lib/events/events";
 import { SETUP_LANES, getEventSetup, getMySetup, getSetupCommentCounts, setupHint, setupHref, setupLabel, type SetupItem } from "@/lib/events/setup";
+import { orgOfEvent } from "@/lib/events/frame";
 
 /** An item's comment button and thread; My setup lists items without them. */
 interface ItemComments { count: number; open: boolean; toggle: () => void; changed: () => void }
@@ -118,9 +119,13 @@ export function EventSetupCard({ eventId, status }: { eventId: string; status: E
   );
 }
 
-/** The caller's open setup items across their events; nothing when there is nothing to do. */
-export function MySetupCard() {
-  const mine = useEventsData(() => getMySetup(), []);
+/** The caller's open setup items in the events of one district or club; nothing when there is nothing to do. */
+export function MySetupCard({ orgId }: { orgId: string }) {
+  const mine = useEventsData(async () => {
+    const all = await getMySetup(); // of every district and club the caller helps in
+    const orgs = await Promise.all(all.events.map((e) => orgOfEvent(e.eventId).catch(() => null)));
+    return { ...all, events: all.events.filter((_, i) => orgs[i] === orgId) };
+  }, [orgId]);
   const events = mine.data?.events ?? [];
   if (events.length === 0) return null;
   return (

@@ -149,14 +149,6 @@ class QuickLinksTab extends StatelessWidget {
           subtitle: 'Private documents and email of each committee group and sub-group',
           route: '/districts/$districtId/committees-admin',
         ),
-      if (context.watch<FeatureController>().isOn('service_hours'))
-        _QuickLink(
-          icon: Icons.timer_outlined,
-          color: AppColors.accentBlue,
-          title: 'Service Hours Report',
-          subtitle: 'Approved service hours and project money of every club this year, with Excel download',
-          route: '/districts/$districtId/service-hours-report',
-        ),
       _QuickLink(
         icon: Icons.workspace_premium_outlined,
         color: AppColors.accentBlue,

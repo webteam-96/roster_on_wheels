@@ -161,7 +161,6 @@ import '../../presentation/screens/surveys/surveys_screen.dart';
 import '../../presentation/screens/donations/donations_screen.dart';
 import '../../presentation/screens/youth/youth_screen.dart';
 import '../../presentation/screens/clubs/club_website_share_screen.dart';
-import '../../presentation/screens/service_hours/service_hours_screen.dart';
 import '../../presentation/screens/participation_points/participation_points_screen.dart';
 import '../../presentation/screens/job_board/job_board_screen.dart';
 import '../../presentation/screens/member_insights/member_insights_screen.dart';
@@ -287,7 +286,6 @@ class AppRouter {
         GoRoute(path: RouteNames.myDuties, builder: (_, __) => const MyDutiesScreen()),
         GoRoute(path: RouteNames.surveys, builder: (_, __) => const SurveysScreen()),
         GoRoute(path: RouteNames.youth, builder: (_, __) => const YouthScreen()),
-        GoRoute(path: RouteNames.serviceHours, builder: (_, __) => const ServiceHoursScreen()),
         GoRoute(path: RouteNames.participationPoints, builder: (_, __) => const ParticipationPointsScreen()),
         GoRoute(path: RouteNames.myVolunteerSignups, builder: (_, __) => const MyVolunteerSignupsScreen()),
         GoRoute(path: RouteNames.inviteGuest, builder: (_, __) => const InviteGuestScreen()),
@@ -321,7 +319,6 @@ class AppRouter {
         GoRoute(path: '/districts/:id/engagement', builder: (_, state) => SpotlightCardsScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/meeting-compliance', builder: (_, state) => MeetingComplianceScreen.club(clubId: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/meeting-compliance', builder: (_, state) => MeetingComplianceScreen.district(districtId: int.parse(state.pathParameters['id']!))),
-        GoRoute(path: '/clubs/:id/service-hours-review', builder: (_, state) => serviceHoursReviewScreen(int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/chat-moderation', builder: (_, state) => chatModerationScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/chat-moderation', builder: (_, state) => chatModerationScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/district-set-goals', builder: (_, state) => DistrictSetGoalsClubScreen(clubId: int.parse(state.pathParameters['id']!))),
@@ -335,9 +332,6 @@ class AppRouter {
         GoRoute(path: '/clubs/:id/contacts', builder: (_, state) => contactsScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/contacts', builder: (_, state) => contactsScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/former-members', builder: (_, state) => formerMembersScreen(int.parse(state.pathParameters['id']!))),
-        GoRoute(path: '/clubs/:id/service-hours-report', builder: (_, state) => serviceHoursReportScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
-        GoRoute(path: '/districts/:id/service-hours-report', builder: (_, state) => serviceHoursReportScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
-        GoRoute(path: '/clubs/:id/service-contributions', builder: (_, state) => serviceContributionsScreen(int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/foundation-recognition', builder: (_, state) => foundationDesignationsReportScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/foundation-recognition', builder: (_, state) => foundationDesignationsReportScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/grants-review', builder: (_, state) => districtGrantsScreen(int.parse(state.pathParameters['id']!))),

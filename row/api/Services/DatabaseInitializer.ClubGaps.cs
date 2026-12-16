@@ -18,7 +18,6 @@ public partial class DatabaseInitializer
                 meeting_points INT NOT NULL DEFAULT 1,
                 duty_points INT NOT NULL DEFAULT 2,
                 volunteer_points INT NOT NULL DEFAULT 2,
-                service_hour_points INT NOT NULL DEFAULT 1,
                 modified_by INT NULL,
                 modified_at DATETIME NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");

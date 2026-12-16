@@ -5,14 +5,12 @@ export interface PointRules {
   meetingPoints: number;
   dutyPoints: number;
   volunteerPoints: number;
-  serviceHourPoints: number;
 }
 
 export interface PointCounts {
   meetings: number;
   duties: number;
   volunteering: number;
-  serviceHours: number;
   manual: number;
 }
 

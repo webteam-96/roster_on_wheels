@@ -472,7 +472,15 @@ public static class MemberScopesHelper
                   AND m.IsActive = 1
                   AND m.isdeleted = 0
                   AND m.ModuleLevel IN ('Club','Both')
-                ORDER BY cm.fk_club_id, m.SortOrder, m.ModuleName",
+                UNION ALL  -- Events and QR is on without a row of its own (EventsLinkService)
+                SELECT s.pk_club_id, m.pk_module_id, m.ModuleName, m.ModuleKey, m.IconClass, m.IconPath, m.Description, m.RouteUrl,
+                       m.SortOrder, m.IsDefaultForMember
+                FROM club_master s
+                JOIN module_master m ON m.ModuleKey = 'events_qr' AND m.IsActive = 1 AND m.isdeleted = 0
+                JOIN platform_features pf ON pf.feature_key = 'events_qr' AND pf.enabled = 1
+                WHERE s.pk_club_id IN @ClubIds
+                  AND NOT EXISTS (SELECT 1 FROM club_modules x WHERE x.fk_club_id = s.pk_club_id AND x.fk_module_id = m.pk_module_id)
+                ORDER BY 1, SortOrder, ModuleName",
                 new { ClubIds = clubIds })).ToList();
 
             var clubRowsByClub = clubModuleRows.GroupBy(r => r.ClubId).ToDictionary(g => g.Key, g => g.ToList());
@@ -522,7 +530,15 @@ public static class MemberScopesHelper
                   AND m.IsActive = 1
                   AND m.isdeleted = 0
                   AND m.ModuleLevel IN ('District','Both')
-                ORDER BY dm.fk_district_id, m.SortOrder, m.ModuleName",
+                UNION ALL  -- Events and QR is on without a row of its own (EventsLinkService)
+                SELECT s.pk_district_id, m.pk_module_id, m.ModuleName, m.ModuleKey, m.IconClass, m.IconPath, m.Description, m.RouteUrl,
+                       m.SortOrder, m.IsDefaultForMember
+                FROM district_master s
+                JOIN module_master m ON m.ModuleKey = 'events_qr' AND m.IsActive = 1 AND m.isdeleted = 0
+                JOIN platform_features pf ON pf.feature_key = 'events_qr' AND pf.enabled = 1
+                WHERE s.pk_district_id IN @DistrictIds
+                  AND NOT EXISTS (SELECT 1 FROM district_modules x WHERE x.fk_district_id = s.pk_district_id AND x.fk_module_id = m.pk_module_id)
+                ORDER BY 1, SortOrder, ModuleName",
                 new { DistrictIds = districtIds })).ToList();
 
             var distRowsByDist = distModuleRows.GroupBy(r => r.DistrictId).ToDictionary(g => g.Key, g => g.ToList());

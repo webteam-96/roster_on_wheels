@@ -1,6 +1,6 @@
 /**
  * Feature labels (api FeatureGate) carry a name and what the feature covers in one string:
- * "Grants (district grant cycles and club applications)", "Service hours: member hours, officer approval".
+ * "Grants (district grant cycles and club applications)", "Participation points: weights, leaderboard".
  * The Features page shows them as a bold name and a description line.
  */
 export function splitLabel(label: string): { name: string; detail: string | null } {

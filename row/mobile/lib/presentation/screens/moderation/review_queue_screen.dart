@@ -48,7 +48,7 @@ class QueueAction {
   final void Function(BuildContext)? open;
 }
 
-/// A manager's review queue, as the web's moderation pages (service hours, job board, chat reports): filter chips,
+/// A manager's review queue, as the web's moderation pages (job board, chat reports): filter chips,
 /// a list loaded from `listUrl(filter)`, and per item the actions the API offers.
 class ReviewQueueScreen extends StatefulWidget {
   const ReviewQueueScreen({
@@ -288,31 +288,6 @@ String queueWhen(Object? v) {
   if (d == null) return '';
   if (!d.isUtc && d.hour == 0 && d.minute == 0 && d.second == 0 && d.millisecond == 0) return DateFormatter.toDisplay(d);
   return DateFormatter.toDisplayWithTime(d.toLocal());
-}
-
-/// Service hours a club's members logged, for the club's managers to approve or reject
-/// (api/clubs/{id}/service-hours, POST {id}/review). Hours from volunteer sheets are already counted.
-Widget serviceHoursReviewScreen(int clubId) {
-  final base = '/api/clubs/$clubId/service-hours';
-  return ReviewQueueScreen(
-    title: 'Service hours review',
-    filters: const [('Pending', 'pending'), ('Approved', 'approved'), ('Rejected', 'rejected')],
-    listUrl: (f) => '$base?status=$f',
-    itemTitle: (r) => '${r['memberName'] ?? ''}: ${r['hours']} h',
-    itemLines: (r) => [
-      (r['projectTitle'] ?? r['otherService'] ?? '') as String,
-      DateFormatter.toDisplay(DateTime.tryParse(r['serviceDate'] as String? ?? '')),
-      (r['note'] ?? '') as String,
-      if (r['reviewNote'] != null) 'Review note: ${r['reviewNote']}',
-    ],
-    actions: (r, f) => r['source'] == 'volunteer' || f != 'pending'
-        ? const []
-        : [
-            QueueAction('Approve', '$base/${r['id']}/review', body: const {'approve': true}),
-            QueueAction('Reject', '$base/${r['id']}/review', body: const {'approve': false}, askNote: true, danger: true),
-          ],
-    emptyText: 'No entries.',
-  );
 }
 
 /// Job and offer posts of the district's members waiting for review, reported or live

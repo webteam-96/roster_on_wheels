@@ -187,7 +187,8 @@
       "id": "events-qr",
       "name": "Events and QR (registration, tickets, check-in)",
       "checks": [
-        "events_approvals"
+        "events_approvals",
+        "events_everywhere"
       ]
     },
     {
@@ -214,14 +215,6 @@
       "checks": [
         "volunteers_speakers",
         "volunteer_extras"
-      ]
-    },
-    {
-      "from": "ROW and RIZones modules",
-      "id": "service-hours",
-      "name": "Service hours",
-      "checks": [
-        "service_hours"
       ]
     },
     {
@@ -907,14 +900,6 @@
       "name": "WordPress connector (API keys + plugin with shortcodes)",
       "checks": [
         "wordpress_connector"
-      ]
-    },
-    {
-      "from": "ClubRunner and DACdb features",
-      "id": 38,
-      "name": "Service hours and engagement (members log hours with photo)",
-      "checks": [
-        "service_hours"
       ]
     },
     {

@@ -140,7 +140,7 @@ export default function EventTeamPage() {
       </div>
 
       <AgCard>
-        <AgSectionHead title="District or club admins" hint="Kept in step with ROW roles. Change them in ROW, then use Refresh admins on the Events page." />
+        <AgSectionHead title="District or club admins" hint="Kept in step with ROW roles. Change them in ROW, then open the Events page again." />
         <DataState loading={org.loading} error={org.error} onRetry={org.reload} empty={!org.data?.members.length} emptyText="No admins are synced yet.">
           <AgTable label="District or club admins">
             {head}

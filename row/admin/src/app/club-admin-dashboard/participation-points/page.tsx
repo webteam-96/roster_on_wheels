@@ -2,8 +2,8 @@
 
 /**
  * Club Admin Dashboard › Participation Points (flagged module "participation_points"). Points per Rotary year come from
- * what ROW already records: meetings attended (present or approved make-up), meeting duties, volunteer sign-ups and
- * approved service hours, each worth what the club sets here, plus manual awards for anything else. Members see their
+ * what ROW already records: meetings attended (present or approved make-up), meeting duties and volunteer
+ * sign-ups, each worth what the club sets here, plus manual awards for anything else. Members see their
  * own points in the app. api/Services/ParticipationPointsService.cs.
  */
 
@@ -34,7 +34,6 @@ const RULE_FIELDS: { key: keyof PointRules; label: string; hint: string }[] = [
   { key: "meetingPoints", label: "Meeting attended", hint: "per meeting, present or approved make-up" },
   { key: "dutyPoints", label: "Meeting duty", hint: "per duty held" },
   { key: "volunteerPoints", label: "Volunteer sign-up", hint: "per slot signed up for" },
-  { key: "serviceHourPoints", label: "Service hour", hint: "per approved hour" },
 ];
 
 export default function ParticipationPointsPage() {
@@ -123,7 +122,6 @@ function Leaderboard({ board }: { board: { rules: PointRules; members: MemberPoi
               <th className={`${TH} text-right`}>Meetings</th>
               <th className={`${TH} text-right`}>Duties</th>
               <th className={`${TH} text-right`}>Volunteering</th>
-              <th className={`${TH} text-right`}>Service hours</th>
               <th className={`${TH} text-right`}>Awards</th>
               <th className={`${TH} text-right`}>Points</th>
             </tr>
@@ -136,7 +134,6 @@ function Leaderboard({ board }: { board: { rules: PointRules; members: MemberPoi
                 <td className="p-3 text-right tabular-nums">{m.counts.meetings}</td>
                 <td className="p-3 text-right tabular-nums">{m.counts.duties}</td>
                 <td className="p-3 text-right tabular-nums">{m.counts.volunteering}</td>
-                <td className="p-3 text-right tabular-nums">{fmt.number(m.counts.serviceHours)}</td>
                 <td className="p-3 text-right tabular-nums">{m.counts.manual}</td>
                 <td className="p-3 text-right text-base font-semibold tabular-nums">{m.total}</td>
               </tr>
@@ -272,7 +269,7 @@ function Awards({ clubId, yearId, members, onChange, onError }: AwardsProps) {
 function Rules({ clubId, rules, onSaved, onError }: { clubId: number; rules: PointRules; onSaved: () => void; onError: (m: string) => void }) {
   const [form, setForm] = useState<Record<keyof PointRules, string>>(() => ({
     meetingPoints: String(rules.meetingPoints), dutyPoints: String(rules.dutyPoints),
-    volunteerPoints: String(rules.volunteerPoints), serviceHourPoints: String(rules.serviceHourPoints),
+    volunteerPoints: String(rules.volunteerPoints),
   }));
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -283,7 +280,7 @@ function Rules({ clubId, rules, onSaved, onError }: { clubId: number; rules: Poi
     try {
       await savePointRules(clubId, {
         meetingPoints: Number(form.meetingPoints), dutyPoints: Number(form.dutyPoints),
-        volunteerPoints: Number(form.volunteerPoints), serviceHourPoints: Number(form.serviceHourPoints),
+        volunteerPoints: Number(form.volunteerPoints),
       });
       setSaved(true);
       onSaved();

@@ -4,6 +4,16 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-16: Service Hours module removed (owner; not built, not deployed)
+
+- Why: Man Hours is already entered when a project is added, so logging hours again is double work.
+- Gone: club and district Service Hours pages and menu entries, the app's My service hours / review / report / project
+  contributions screens, the API (`service-hours` routes), the `service_hours` feature switch, its tests and e2e script.
+  Cash and in-kind project contributions were part of the module and went with it.
+- Participation points no longer count service hours (meetings, duties, volunteer sign-ups, manual awards stay).
+- Kept: Man Hours on projects, volunteer sheets. Tables `service_hours`, `service_contributions` and the column
+  `participation_point_rules.service_hour_points` stay in existing databases, unused; nothing was deleted.
+
 ## 2026-12-14: Events catch-up to 9bcc0d37 (uncommitted, not deployed)
 
 - Event setup checklist and My setup card come from Events (it ticks items from the event's data); ROW only labels
@@ -2064,6 +2074,20 @@ breaking; a list nobody runs does not do that.
 
 - Booth sign-ups has its own switch (`booth_signup`, Settings > Features), off by default: Settings card, admin API and public page are closed.
 - Super Admin > Menus has one Testing switch. It shows every entry hidden by default (47) to all club and district admins. It is kept as `test:` rows in `menu_switches` over the saved choices, so off restores them exactly. Check: `kb/tools/menu_testing_e2e.py`.
+
+## 2026-12-16: Events and QR has one switch, and opens inside the own dashboard
+
+- **One switch** (owner): on in Settings > Features means on for every district and club. Nothing is assigned per district or club
+  any more, and Events is gone from their module lists. Only a plan (edition) that switched the module off leaves one out.
+- A district or club gets its place in Events when its Events page is first opened, not when a Super Admin opens the list
+  (the list holds every club of ROW).
+- **No second dashboard:** the Events tab shows the district's or club's own events. New event, event groups and the event pages
+  keep the same side menu, also from a direct link (`app/events/layout.tsx`, `lib/events/frame.ts`). Event groups and, for a
+  Super Admin, the recycle bin are buttons on that page.
+- "All districts and clubs" and "Approvals" are Super Admin pages (`RoleGate`); others are sent to their own dashboard.
+- When Events cannot be reached the page shows only that message, without buttons that would fail.
+- The `/events` admin pages now sit inside `FeatureGate` and `RoleGate`; before, the root frame took them for public pages.
+- Check: `kb/tools/events_everywhere_e2e.py`.
 
 ## 2026-12-16: One Contacts page; Report Builder tab removed for good
 - **Friends is a contact type only** (owner: "keep one thing"). The "Friends of the club / district" button and page are gone from

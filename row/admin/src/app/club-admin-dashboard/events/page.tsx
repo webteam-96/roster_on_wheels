@@ -1,2 +1,11 @@
-// Events inside the club layout (side menu change, 4 Dec): the same hub as /events/manage, which keeps working.
-export { default } from "@/app/events/manage/page";
+"use client";
+
+import DashboardEvents from "@/components/events/DashboardEvents";
+import { useAuth } from "@/contexts/AuthContext";
+import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
+
+export default function ClubEventsPage() {
+  const { selectedClubId } = useAuth();
+  const { overview } = useClubAdminCache();
+  return <DashboardEvents scopeType="club" scopeId={selectedClubId ?? overview?.club?.clubId ?? null} />;
+}

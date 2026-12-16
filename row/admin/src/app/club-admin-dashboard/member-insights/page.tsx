@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
 import { exportMemberLogins, getMemberLogins } from "@/services/api";
-import { saveBlob } from "@/lib/serviceHours";
+import { saveBlob } from "@/lib/saveBlob";
 import type { LoginActivityRow } from "@/types/clubGaps";
 
 const DAY = 24 * 60 * 60 * 1000;

@@ -26,12 +26,11 @@ export const CLUB_ADMIN_NAV: NavItem[] = [
   { section: "Meetings & Events", to: `${B}/attendance`, label: "Attendance", defaultOff: true },
   { section: "Meetings & Events", to: `${B}/speakers`, label: "Speakers & Duties", defaultOff: true },
   { section: "Meetings & Events", to: `${B}/speaker-bureau`, label: "Speaker Bureau", defaultOff: true },
-  // Kaizen Events hub inside the club layout (also at /events/manage); shown per lib/events/menu.ts.
-  { section: "Meetings & Events", to: `${B}/events`, label: "Events" },
+  // The club's events; /events/org/.. and /events/{event} open in this dashboard too (app/events/layout.tsx).
+  { section: "Meetings & Events", to: `${B}/events`, label: "Events", alsoActiveOn: ["/events"] },
 
   { section: "Projects", to: `${B}/service-projects-and-public-image`, label: "Service Projects & Public Image", moduleKey: "community_service" },
   { section: "Projects", to: `${B}/volunteers`, label: "Volunteers", defaultOff: true },
-  { section: "Projects", to: `${B}/service-hours`, label: "Service Hours", defaultOff: true },
   { section: "Projects", to: `${B}/youth-programs`, label: "Youth Programs", defaultOff: true },
 
   { section: "Foundation & Giving", to: `${B}/foundation`, label: "The Rotary Foundation", moduleKey: "trf_contribution" },
@@ -111,7 +110,6 @@ export const CLUB_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/club-admin-dashboard/custom-reports":                              "Report Builder",
   "/club-admin-dashboard/volunteers":                                  "Volunteers",
   "/club-admin-dashboard/surveys": "Surveys and Polls",
-  "/club-admin-dashboard/service-hours":                               "Service Hours",
   "/club-admin-dashboard/participation-points":                        "Participation Points",
   "/club-admin-dashboard/member-insights":                             "Member Insights",
   "/club-admin-dashboard/speakers":                                    "Speakers and Meeting Duties",

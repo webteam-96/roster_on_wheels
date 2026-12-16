@@ -16,6 +16,7 @@ import { useFormat } from "@/hooks/useFormat";
 import { toast } from "@/hooks/use-toast";
 import { confirmDialog } from "@/lib/confirm";
 import { APPROVAL_LABEL, approvalError, decideApproval, listApprovals, type ApprovalItem } from "@/lib/events/approvals";
+import { orgName } from "@/lib/events/orgs";
 import { money } from "@/lib/events/money";
 import { cx } from "@/utils/cx";
 
@@ -86,7 +87,7 @@ export default function EventApprovalsPage() {
                 <tr key={`${i.kind}-${i.id}`}>
                   <td className={agTd}>
                     {i.eventId ? <Link href={`/events/${i.eventId}`} className="text-body-semibold hover:underline">{i.eventName ?? "Event"}</Link> : i.eventName}
-                    <div className="text-caption-1-medium text-text-secondary">{i.organizationName}</div>
+                    <div className="text-caption-1-medium text-text-secondary">{orgName(i.organizationName)}</div>
                   </td>
                   <td className={agTd}>
                     {APPROVAL_LABEL[i.kind]}{i.amountPaise != null && `: ${money(i.amountPaise)}`}

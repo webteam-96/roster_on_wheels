@@ -32,10 +32,9 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   // `defaultOff` entry comes back with the testing switch).
 
   { section: "Projects & Events", to: `${B}/foundation`, label: "Projects / Events", moduleKey: "trf_contribution" },
-  // Kaizen Events hub inside the district layout (also at /events/manage); shown per lib/events/menu.ts.
-  { section: "Projects & Events", to: `${B}/events`, label: "Events" },
+  // The district's events; /events/org/.. and /events/{event} open in this dashboard too (app/events/layout.tsx).
+  { section: "Projects & Events", to: `${B}/events`, label: "Events", alsoActiveOn: ["/events"] },
   { section: "Projects & Events", to: `${B}/youth-programs`, label: "Youth Programs", defaultOff: true },
-  { section: "Projects & Events", to: `${B}/service-hours`, label: "Service Hours", defaultOff: true },
 
   { section: "Foundation & Giving", to: `${B}/foundation-designations`, label: "Foundation Designations", moduleKey: "directory" },
   { section: "Foundation & Giving", to: `${B}/donations`, label: "Donations" },
@@ -82,7 +81,6 @@ export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/district-admin-dashboard/youth-programs":     "Youth Programs",
   "/district-admin-dashboard/member-map":         "Member Map",
   "/district-admin-dashboard/business-directory": "Business Directory",
-  "/district-admin-dashboard/service-hours":      "Service Hours",
   "/district-admin-dashboard/contacts":      "Contacts",
   "/district-admin-dashboard/rotary-network": "Rotary Network",
   "/district-admin-dashboard/foundation":    "Projects / Events",

@@ -437,7 +437,6 @@ Widget participationRulesScreen(int clubId) => AdminSettingsScreen(
         FormFieldSpec('meetingPoints', 'Points per meeting attended', kind: FieldKind.number, required: true),
         FormFieldSpec('dutyPoints', 'Points per meeting duty', kind: FieldKind.number, required: true),
         FormFieldSpec('volunteerPoints', 'Points per volunteer slot', kind: FieldKind.number, required: true),
-        FormFieldSpec('serviceHourPoints', 'Points per service hour', kind: FieldKind.number, required: true),
       ],
       shape: (o) => {for (final e in o.entries) e.key: int.tryParse('${e.value}') ?? 0},
     );

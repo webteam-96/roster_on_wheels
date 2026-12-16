@@ -3,8 +3,8 @@ import { splitLabel } from "./featureLabel";
 
 describe("splitLabel", () => {
   it("splits on the first colon", () => {
-    expect(splitLabel("Service hours: member hours, officer approval, contributions, reports"))
-      .toEqual({ name: "Service hours", detail: "member hours, officer approval, contributions, reports" });
+    expect(splitLabel("Participation points: weights, leaderboard, manual awards"))
+      .toEqual({ name: "Participation points", detail: "weights, leaderboard, manual awards" });
   });
   it("splits a trailing parenthesis", () => {
     expect(splitLabel("Grants (district grant cycles and club applications)"))

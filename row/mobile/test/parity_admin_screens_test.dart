@@ -12,17 +12,6 @@ void main() {
     expect(ageBandShare(0, [0, 0]), 0);
   });
 
-  test('service hours: only pending logged entries can be reviewed', () {
-    final q = serviceHoursReviewScreen(7) as ReviewQueueScreen;
-    expect(q.listUrl('pending'), '/api/clubs/7/service-hours?status=pending');
-    final acts = q.actions({'id': 3, 'source': 'logged'}, 'pending');
-    expect(acts.map((a) => a.label), ['Approve', 'Reject']);
-    expect(acts.first.path, '/api/clubs/7/service-hours/3/review');
-    expect(acts.first.body, {'approve': true});
-    expect(q.actions({'id': 3, 'source': 'volunteer'}, 'pending'), isEmpty);
-    expect(q.actions({'id': 3, 'source': 'logged'}, 'approved'), isEmpty);
-  });
-
   test('job board: actions follow the filter', () {
     final q = jobBoardReviewScreen(9) as ReviewQueueScreen;
     expect(q.actions({'id': 1}, 'pending').map((a) => a.body['action']), ['approve', 'reject']);

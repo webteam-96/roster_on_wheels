@@ -176,7 +176,6 @@ class _EgovManagementGrid extends StatelessWidget {
     (label: 'Invite Prompts', icon: Icons.group_add_outlined, color: 0xFF16A34A, route: 'invite-prompts'),
     (label: 'Engagement', icon: Icons.celebration_outlined, color: 0xFFE97A10, route: 'engagement'),
     (label: 'Meeting Compliance', icon: Icons.fact_check_outlined, color: 0xFF9333EA, route: 'meeting-compliance'),
-    (label: 'Service Hours Review', icon: Icons.handshake_outlined, color: 0xFF0D9488, route: 'service-hours-review'),
     (label: 'Chat Moderation', icon: Icons.forum_outlined, color: 0xFF1C5BAE, route: 'chat-moderation'),
     (label: 'District Set Goals', icon: Icons.flag_circle_outlined, color: 0xFFE97A10, route: 'district-set-goals'),
     (label: 'Surveys and Polls', icon: Icons.poll_outlined, color: 0xFF4F46E5, route: 'surveys-admin'),
@@ -189,8 +188,6 @@ class _EgovManagementGrid extends StatelessWidget {
     (label: 'Contact Groups', icon: Icons.group_work_outlined, color: 0xFF4F46E5, route: 'contact-groups'),
     (label: 'Committees', icon: Icons.account_tree_outlined, color: 0xFF1C5BAE, route: 'committees-admin'),
     (label: 'Former Members', icon: Icons.person_off_outlined, color: 0xFF475569, route: 'former-members'),
-    (label: 'Service Hours Report', icon: Icons.timer_outlined, color: 0xFF0F766E, route: 'service-hours-report'),
-    (label: 'Project Contributions', icon: Icons.volunteer_activism_outlined, color: 0xFFB45309, route: 'service-contributions'),
     (label: 'Foundation Recognition', icon: Icons.workspace_premium_outlined, color: 0xFF1C5BAE, route: 'foundation-recognition'),
     (label: 'Duplicate Contacts', icon: Icons.merge_type_outlined, color: 0xFF4F46E5, route: 'contact-duplicates'),
     (label: 'Transfer In from RI', icon: Icons.move_to_inbox_outlined, color: 0xFF1C5BAE, route: 'ri-transfer-in'),
@@ -211,10 +208,9 @@ class _EgovManagementGrid extends StatelessWidget {
   /// Tiles whose app path differs from the admin's, so the switch is checked by key.
   static const _tileFeature = {'targets': 'target_dashboard', 'grants': 'grants', 'speaker-bureau': 'volunteers',
     'member-insights': 'directory', 'invite-prompts': 'contacts_growth', 'engagement': 'engagement',
-    'meeting-compliance': 'meetings', 'service-hours-review': 'service_hours', 'chat-moderation': 'chat',
+    'meeting-compliance': 'meetings', 'chat-moderation': 'chat',
     'volunteer-sheets': 'volunteers', 'meeting-duties': 'volunteers', 'contacts': 'contacts_growth',
     'contact-groups': 'contacts_growth', 'committees-admin': 'committees',
-    'service-hours-report': 'service_hours', 'service-contributions': 'service_hours',
     'contact-duplicates': 'contacts_growth', 'goal-reports': 'goal_setting_rotary', 'rotary-sync': 'goal_setting_rotary', 'youth-admin': 'youth_programs',
     'participation-rules': 'participation_points', 'participation-awards': 'participation_points',
     'email-settings': 'communication', 'email-delivery': 'communication'};

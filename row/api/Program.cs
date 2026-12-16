@@ -591,8 +591,6 @@ if (enableBackgroundJobs || builder.Configuration.GetValue<bool>("YouthReminders
 // Profile update requests + anniversaries report (gap agent)
 builder.Services.AddScoped<ProfileUpdateService>();
 
-// Service hours (gap agent)
-builder.Services.AddScoped<ServiceHoursService>();
 builder.Services.AddScoped<ParticipationPointsService>();
 builder.Services.AddScoped<MemberInsightsService>();
 // Volunteer sheet extras (gap agent): confirmation text, follow-ups, archive, copy, coordinators.

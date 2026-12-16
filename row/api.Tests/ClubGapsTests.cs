@@ -5,23 +5,13 @@ namespace RotaryApi.Tests;
 /// <summary>ClubRunner gaps (docs/plans/2026-12-03-clubrunner-gaps.md): points maths, repeat dates, age bands.</summary>
 public class ClubGapsTests
 {
-    private static readonly PointRules Rules = new(1, 2, 3, 2);
+    private static readonly PointRules Rules = new(1, 2, 3);
 
     [Fact]
     public void Score_weights_each_activity_and_adds_manual_points()
     {
-        // 10 meetings x1 + 2 duties x2 + 1 sign-up x3 + 2.5 hours x2 + 5 manual
-        Assert.Equal(10 + 4 + 3 + 5 + 5, ParticipationPointsService.Score(new PointCounts(10, 2, 1, 2.5m, 5), Rules));
-    }
-
-    [Theory]
-    [InlineData(1.25, 1, 1)]   // 1.25 points rounds down
-    [InlineData(1.5, 1, 2)]    // half rounds up
-    [InlineData(0.75, 2, 2)]   // 1.5 points rounds up
-    public void Score_rounds_service_hour_points_half_up(double hours, int perHour, int expected)
-    {
-        var rules = new PointRules(0, 0, 0, perHour);
-        Assert.Equal(expected, ParticipationPointsService.Score(new PointCounts(0, 0, 0, (decimal)hours, 0), rules));
+        // 10 meetings x1 + 2 duties x2 + 1 sign-up x3 + 5 manual
+        Assert.Equal(10 + 4 + 3 + 5, ParticipationPointsService.Score(new PointCounts(10, 2, 1, 5), Rules));
     }
 
     [Fact]
@@ -29,12 +19,12 @@ public class ClubGapsTests
     {
         var rows = new[]
         {
-            (1, "Zed", new PointCounts(3, 0, 0, 0, 0)),
-            (2, "Amy", new PointCounts(5, 0, 0, 0, 0)),
-            (3, "Bob", new PointCounts(3, 0, 0, 0, 0)),
-            (4, "Cat", new PointCounts(1, 0, 0, 0, 0)),
+            (1, "Zed", new PointCounts(3, 0, 0, 0)),
+            (2, "Amy", new PointCounts(5, 0, 0, 0)),
+            (3, "Bob", new PointCounts(3, 0, 0, 0)),
+            (4, "Cat", new PointCounts(1, 0, 0, 0)),
         };
-        var ranked = ParticipationPointsService.Rank(rows, new PointRules(1, 0, 0, 0));
+        var ranked = ParticipationPointsService.Rank(rows, new PointRules(1, 0, 0));
         Assert.Equal(new[] { "Amy", "Bob", "Zed", "Cat" }, ranked.Select(r => r.MemberName));
         Assert.Equal(new[] { 1, 2, 2, 4 }, ranked.Select(r => r.Rank));
     }
@@ -46,7 +36,7 @@ public class ClubGapsTests
     [InlineData(101, false)]
     public void CheckRules_keeps_points_between_0_and_100(int value, bool ok)
     {
-        var dto = new SavePointRulesDto { MeetingPoints = 1, DutyPoints = value, VolunteerPoints = 1, ServiceHourPoints = 1 };
+        var dto = new SavePointRulesDto { MeetingPoints = 1, DutyPoints = value, VolunteerPoints = 1 };
         Assert.Equal(ok, ParticipationPointsService.CheckRules(dto) == null);
     }
 

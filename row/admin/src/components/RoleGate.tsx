@@ -13,10 +13,10 @@ import type { DistrictScopeDto, RoleScopeDto } from "@/types/scope";
 //
 // Owner's rule (10 Dec): AG and plain-member logins do not reach club admin or district admin screens. A club admin
 // sees only the own club; a district admin the own district(s) and the clubs in them; a Super Admin everything.
-//   Super Admin only: /settings (but see below), /goal-overviews, /zones, the /clubs and /districts lists with their
+//   Super Admin only: /settings (but see below), /goal-overviews, /zones, /events/manage and /events/approvals, the /clubs and /districts lists with their
 //     new and edit forms, and the Super Admin pages under /admin. "/admin" itself is every role's home.
 //   "/settings/membership-dues" stays open: club admins create their dues plans there (payments on hold).
-const SUPER_ADMIN_ONLY = /^\/(settings(?!\/membership-dues(\/|$))|goal-overviews|zones|admin\/(login-logs|modules|club-modules|district-modules|module-categories))(\/|$)|^\/(clubs|districts)(\/(new|edit)(\/.*)?)?$/;
+const SUPER_ADMIN_ONLY = /^\/(settings(?!\/membership-dues(\/|$))|goal-overviews|zones|events\/(manage|approvals)|admin\/(login-logs|modules|club-modules|district-modules|module-categories))(\/|$)|^\/(clubs|districts)(\/(new|edit)(\/.*)?)?$/;
 const DISTRICT_PAGE = /^\/districts\/(\d+)(\/|$)/;
 const CLUB_PAGE = /^\/clubs\/(\d+)(\/|$)/;
 // Add and edit member forms: the admins' pages (a member's own profile is /account).

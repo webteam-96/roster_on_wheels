@@ -5334,8 +5334,6 @@ public partial class DatabaseInitializer
                 // Website donations with campaigns (gap #13): DatabaseInitializer.Donations.cs.
                 await EnsureDonationTablesAsync(connection);
                 await EnsureSpeakerBureauTablesAsync(connection);
-                // Service hours and contributions: DatabaseInitializer.ServiceHours.cs.
-                await EnsureServiceHoursTablesAsync(connection);
                 // Participation points, event types / templates / series: DatabaseInitializer.ClubGaps.cs.
                 await EnsureClubGapTablesAsync(connection);
                 await EnsureVolunteerExtrasTablesAsync(connection);

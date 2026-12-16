@@ -26,7 +26,7 @@ interface Props {
 const PAGE = 50;
 
 export default function RowMemberPicker({ orgId, multiple, actionLabel, busy, onPick }: Props) {
-  const links = useEventsData(() => getEventsLinks(), []);
+  const links = useEventsData(() => getEventsLinks(true), []);
   const link = links.data?.find((l) => l.eventsOrgId === orgId) ?? null;
   const [clubId, setClubId] = useState("");
   const [search, setSearch] = useState("");

@@ -27,7 +27,8 @@ const HIDE_YEAR_SELECTOR_PATHS = new Set(["/district-admin-dashboard/club-dues",
 export default function DistrictAdminDashboardLayoutClient({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/district-admin-dashboard";
   const { user, selectedDistrictId, isSuperAdmin } = useAuth();
-  const title = districtPageTitle(pathname);
+  const inEvents = pathname.startsWith("/events/"); // one event, its groups: no Rotary year there
+  const title = inEvents ? "Events" : districtPageTitle(pathname);
 
   // Wallet holds one balance, spent NOW — so it belongs to the current year's
   // admin, not to someone who only administers a past year.
@@ -63,7 +64,7 @@ export default function DistrictAdminDashboardLayoutClient({ children }: { child
             icons={DISTRICT_ADMIN_ICONS}
             sidebarFooter={<DashboardYearFooterText />}
             scope={<DistrictAdminTopbarStatus />}
-            topbarEnd={HIDE_YEAR_SELECTOR_PATHS.has(pathname) ? undefined : <DistrictAdminYearSelector />}
+            topbarEnd={inEvents || HIDE_YEAR_SELECTOR_PATHS.has(pathname) ? undefined : <DistrictAdminYearSelector />}
           >
             <PlanningBanner districtId={selectedDistrictId} />
             <SubscriptionLock kind="district" level={subscription.level} loading={subscription.loading}>{children}</SubscriptionLock>

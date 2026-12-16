@@ -8,7 +8,7 @@ public sealed record EventsLinkSwitchDto(bool Enabled);
 
 /// <summary>
 /// Events and QR links per district / club (plan E4, E5, E12). The link follows the events_qr module: it is created on
-/// first touch (hub list or status) and switched off when the module is removed. Access: EventsLinkService (SuperAdmin
+/// first touch (status) and switched off when the module is removed. Access: EventsLinkService (SuperAdmin
 /// any; a district: its District Admins; a club: its Club Admins or a District Admin with all-clubs access).
 /// </summary>
 [ApiController]
@@ -18,12 +18,14 @@ public class EventsLinksController(EventsLinkService links, ILogger<EventsLinksC
 {
     private int MemberId => int.TryParse(User.FindFirst("memberId")?.Value, out var id) ? id : 0;
 
-    /// <summary>Hub list: districts and clubs the caller manages where the module is on, linked on first touch.</summary>
+    /// <summary>Districts and clubs the caller manages where the module is on. Opening one (below) links it;
+    /// linkedOnly: just those already linked (a SuperAdmin's full list holds every club).</summary>
     [HttpGet]
-    public async Task<IActionResult> List([FromServices] Microsoft.Extensions.Options.IOptions<EventsOptions> opt, CancellationToken ct)
+    public async Task<IActionResult> List([FromServices] Microsoft.Extensions.Options.IOptions<EventsOptions> opt, CancellationToken ct,
+        [FromQuery] bool linkedOnly = false)
     {
         await GrantSuperAdminAsync(opt.Value, ct);
-        return Ok(await links.ListManageableAsync(MemberId, ct));
+        return Ok(await links.ListManageableAsync(MemberId, linkedOnly));
     }
 
     /// <summary>Link status; links the scope on first touch.</summary>
@@ -57,7 +59,7 @@ public class EventsLinksController(EventsLinkService links, ILogger<EventsLinksC
             var moduleOn = await links.ModuleOnAsync(scopeType, scopeId);
             if (dto.Enabled && !moduleOn) return ModuleOff(scopeType);
             if (!dto.Enabled && moduleOn)
-                return Conflict(new { code = "EVENTS_MODULE_ON", message = "Remove the Events and QR module from this district or club to turn Events off." });
+                return Conflict(new { code = "EVENTS_MODULE_ON", message = "Events and QR is on for every district and club. Turn it off for all in Settings > Features." });
             return Ok(await links.EnsureLinkedAsync(MemberId, scopeType, scopeId, ct) ?? new EventsLinkRow(scopeType, scopeId, "", null, null));
         }, needsModule: false);
 
@@ -98,7 +100,7 @@ public class EventsLinksController(EventsLinkService links, ILogger<EventsLinksC
     private ObjectResult ModuleOff(string scopeType) => StatusCode(403, new
     {
         code = "EVENTS_MODULE_OFF",
-        message = $"Events and QR is not assigned to this {(scopeType == EventsLinkService.District ? "district" : "club")}.",
+        message = $"Events and QR is not part of the plan of this {(scopeType == EventsLinkService.District ? "district" : "club")}.",
     });
 
     private async Task<IActionResult> CallEventsAsync(string scopeType, int scopeId, Func<Task<IActionResult>> action, bool needsModule)

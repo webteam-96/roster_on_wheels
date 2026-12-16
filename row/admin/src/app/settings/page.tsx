@@ -150,7 +150,7 @@ const settingsCards: SettingsCard[] = [
   {
     // Hidden by isPathOff while the events_qr platform switch is off (FeatureGate adminPaths).
     title: "Events and QR",
-    description: "Registered and ticketed events for every district and club with the Events and QR module",
+    description: "Registered and ticketed events of every district and club",
     icon: Calendar,
     href: "/events/manage",
   },

@@ -7,7 +7,7 @@ import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
 
 /// The member's participation points this Rotary year, per club (feature `participation_points`):
-/// `api/mobile/participation-points`. Points come from attendance, meeting duties, volunteering, service hours and
+/// `api/mobile/participation-points`. Points come from attendance, meeting duties, volunteering and
 /// awards the club adds; the club sets how many points each is worth.
 class ParticipationPointsScreen extends StatefulWidget {
   const ParticipationPointsScreen({super.key, this.api});
@@ -56,7 +56,7 @@ class _ParticipationPointsScreenState extends State<ParticipationPointsScreen> {
                   title: _failed ? 'Could not load your points' : 'No points yet',
                   subtitle: _failed
                       ? 'Pull down to try again.'
-                      : 'Points count once you attend meetings, take meeting duties, volunteer or log service hours.')
+                      : 'Points count once you attend meetings, take meeting duties or volunteer.')
               : RowRefresh(
                   onRefresh: _load,
                   child: ListView(
@@ -75,7 +75,6 @@ class _ParticipationPointsScreenState extends State<ParticipationPointsScreen> {
       ('Meetings attended', n(counts, 'meetings'), n(rules, 'meetingPoints')),
       ('Meeting duties', n(counts, 'duties'), n(rules, 'dutyPoints')),
       ('Volunteer sign-ups', n(counts, 'volunteering'), n(rules, 'volunteerPoints')),
-      ('Service hours', n(counts, 'serviceHours'), n(rules, 'serviceHourPoints')),
     ];
     final manual = n(counts, 'manual');
     final theme = Theme.of(context);

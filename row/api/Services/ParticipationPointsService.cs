@@ -3,9 +3,9 @@ using MySqlConnector;
 
 namespace RotaryApi.Services;
 
-public sealed record PointRules(int MeetingPoints, int DutyPoints, int VolunteerPoints, int ServiceHourPoints);
+public sealed record PointRules(int MeetingPoints, int DutyPoints, int VolunteerPoints);
 
-public sealed record PointCounts(int Meetings, int Duties, int Volunteering, decimal ServiceHours, int Manual);
+public sealed record PointCounts(int Meetings, int Duties, int Volunteering, int Manual);
 
 public sealed record MemberPoints(int MemberId, string MemberName, PointCounts Counts, int Total, int Rank);
 
@@ -16,7 +16,6 @@ public sealed class SavePointRulesDto
     public int MeetingPoints { get; set; }
     public int DutyPoints { get; set; }
     public int VolunteerPoints { get; set; }
-    public int ServiceHourPoints { get; set; }
 }
 
 public sealed class SavePointAwardDto
@@ -31,22 +30,21 @@ public sealed class SavePointAwardDto
 /// <summary>
 /// Participation points per Rotary year (ClubRunner gap, docs/plans/2026-12-03-clubrunner-gaps.md). Nothing is typed
 /// twice: points come from what ROW already records, weighted by the club: meetings attended (marked present, plus
-/// approved make-ups), meeting duties held, volunteer sign-ups for slots that have started, approved service hours;
+/// approved make-ups), meeting duties held, volunteer sign-ups for slots that have started;
 /// plus manual awards for anything else. Only past dates count, so a future duty earns nothing yet. Every member of
 /// the club that year is listed, honorary members too (the attendance percentage leaves them out; points do not).
 /// Who may call what: ParticipationPointsController. Flagged module "participation_points".
 /// </summary>
 public class ParticipationPointsService
 {
-    public static readonly PointRules Defaults = new(1, 2, 2, 1);
+    public static readonly PointRules Defaults = new(1, 2, 2);
     private readonly string _cs;
 
     public ParticipationPointsService(IConfiguration config) => _cs = config.GetConnectionString("DefaultConnection")!;
 
-    /// <summary>Weighted total; service hours are rounded to whole points (half up).</summary>
+    /// <summary>Weighted total.</summary>
     public static int Score(PointCounts c, PointRules r) =>
-        c.Meetings * r.MeetingPoints + c.Duties * r.DutyPoints + c.Volunteering * r.VolunteerPoints
-        + (int)Math.Round(c.ServiceHours * r.ServiceHourPoints, MidpointRounding.AwayFromZero) + c.Manual;
+        c.Meetings * r.MeetingPoints + c.Duties * r.DutyPoints + c.Volunteering * r.VolunteerPoints + c.Manual;
 
     /// <summary>Highest total first; equal totals share a rank (1, 2, 2, 4), ties ordered by name.</summary>
     public static List<MemberPoints> Rank(IEnumerable<(int Id, string Name, PointCounts Counts)> rows, PointRules r)
@@ -64,7 +62,7 @@ public class ParticipationPointsService
 
     public static string? CheckRules(SavePointRulesDto d)
     {
-        int[] all = { d.MeetingPoints, d.DutyPoints, d.VolunteerPoints, d.ServiceHourPoints };
+        int[] all = { d.MeetingPoints, d.DutyPoints, d.VolunteerPoints };
         return all.Any(v => v is < 0 or > 100) ? "Points per activity must be between 0 and 100." : null;
     }
 
@@ -77,8 +75,7 @@ public class ParticipationPointsService
 
     private static async Task<PointRules> RulesAsync(MySqlConnection c, int clubId) =>
         await c.QueryFirstOrDefaultAsync<PointRules>(@"
-            SELECT meeting_points AS MeetingPoints, duty_points AS DutyPoints, volunteer_points AS VolunteerPoints,
-                   service_hour_points AS ServiceHourPoints
+            SELECT meeting_points AS MeetingPoints, duty_points AS DutyPoints, volunteer_points AS VolunteerPoints
             FROM participation_point_rules WHERE fk_club_id = @clubId", new { clubId }) ?? Defaults;
 
     public async Task<PointRules> RulesAsync(int clubId)
@@ -91,12 +88,12 @@ public class ParticipationPointsService
     {
         await using var c = await OpenAsync(_cs);
         await c.ExecuteAsync(@"
-            INSERT INTO participation_point_rules (fk_club_id, meeting_points, duty_points, volunteer_points, service_hour_points, modified_by, modified_at)
-            VALUES (@clubId, @MeetingPoints, @DutyPoints, @VolunteerPoints, @ServiceHourPoints, @by, UTC_TIMESTAMP())
+            INSERT INTO participation_point_rules (fk_club_id, meeting_points, duty_points, volunteer_points, modified_by, modified_at)
+            VALUES (@clubId, @MeetingPoints, @DutyPoints, @VolunteerPoints, @by, UTC_TIMESTAMP())
             ON DUPLICATE KEY UPDATE meeting_points = VALUES(meeting_points), duty_points = VALUES(duty_points),
-                volunteer_points = VALUES(volunteer_points), service_hour_points = VALUES(service_hour_points),
+                volunteer_points = VALUES(volunteer_points),
                 modified_by = VALUES(modified_by), modified_at = VALUES(modified_at)",
-            new { clubId, d.MeetingPoints, d.DutyPoints, d.VolunteerPoints, d.ServiceHourPoints, by });
+            new { clubId, d.MeetingPoints, d.DutyPoints, d.VolunteerPoints, by });
         return await RulesAsync(c, clubId);
     }
 
@@ -140,15 +137,11 @@ public class ParticipationPointsService
         var manual = await CountsAsync(c, @"
             SELECT fk_member_id AS Id, CAST(SUM(points) AS SIGNED) AS N FROM participation_point_awards
             WHERE fk_club_id = @clubId AND fk_year_id = @yearId GROUP BY fk_member_id", args);
-        var hours = (await c.QueryAsync<(int Id, decimal H)>(@"
-            SELECT fk_member_id, SUM(hours) FROM service_hours
-            WHERE fk_club_id = @clubId AND fk_year_id = @yearId AND status = 'approved' GROUP BY fk_member_id", args))
-            .ToDictionary(x => x.Id, x => x.H);
 
         // anyone with recorded activity that year counts too, whatever their join date says (imported join dates are
         // often later than the attendance they come with)
         var active = present.Keys.Concat(makeups.Keys).Concat(duties.Keys).Concat(volunteering.Keys).Concat(manual.Keys)
-            .Concat(hours.Keys).Except(roster.Select(r => r.Id)).Distinct().ToList();
+            .Except(roster.Select(r => r.Id)).Distinct().ToList();
         if (active.Count > 0)
             roster.AddRange(await c.QueryAsync<(int Id, string Name)>(
                 "SELECT pk_member_master_profile_id, COALESCE(MemberName, '') FROM member_master_profile WHERE pk_member_master_profile_id IN @active AND isdeleted = 0",
@@ -156,7 +149,7 @@ public class ParticipationPointsService
 
         var rows = roster.Select(m => (m.Id, m.Name, new PointCounts(
             present.GetValueOrDefault(m.Id) + makeups.GetValueOrDefault(m.Id), duties.GetValueOrDefault(m.Id),
-            volunteering.GetValueOrDefault(m.Id), hours.GetValueOrDefault(m.Id), manual.GetValueOrDefault(m.Id))));
+            volunteering.GetValueOrDefault(m.Id), manual.GetValueOrDefault(m.Id))));
         return (rules, Rank(rows, rules));
     }
 

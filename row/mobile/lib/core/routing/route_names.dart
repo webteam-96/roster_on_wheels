@@ -12,8 +12,6 @@ class RouteNames {
   static const String volunteers = '/volunteers';
   static const String myDuties = '/volunteers/duties';
   static const String youth = '/youth';
-  // Matches the admin's path so the service_hours switch hides it
-  static const String serviceHours = '/service-hours';
   static const String participationPoints = '/participation-points';
   static const String myVolunteerSignups = '/volunteers/mine';
   static const String inviteGuest = '/invite-guest';

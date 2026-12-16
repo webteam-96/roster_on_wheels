@@ -28,14 +28,15 @@ import SubscriptionLock, { isLockedPath, useSubscriptionLevel } from "@/componen
 // would change nothing (user 2026-11-10, same as the Club Dues member list).
 // Pages with their own Rotary-year picker hide the global one, so the page never shows two year controls that disagree.
 const HIDE_YEAR_SELECTOR_PATHS = new Set(["/club-admin-dashboard/past-presidents", "/club-admin-dashboard/club-dues",
-  "/club-admin-dashboard/service-hours", "/club-admin-dashboard/ri-data", "/club-admin-dashboard/grants",
+  "/club-admin-dashboard/ri-data", "/club-admin-dashboard/grants",
   "/club-admin-dashboard/committees", "/club-admin-dashboard/youth-programs"]);
 
 export default function ClubAdminDashboardLayoutClient({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/club-admin-dashboard";
   const { selectedClubId } = useAuth();
-  const title = CLUB_ADMIN_PAGE_TITLES[pathname] ?? "Club Dashboard";
-  const showYearSelector = !HIDE_YEAR_SELECTOR_PATHS.has(pathname);
+  const inEvents = pathname.startsWith("/events/"); // one event, its groups: no Rotary year there
+  const title = inEvents ? "Events" : CLUB_ADMIN_PAGE_TITLES[pathname] ?? "Club Dashboard";
+  const showYearSelector = !inEvents && !HIDE_YEAR_SELECTOR_PATHS.has(pathname);
 
   // Officer-only nav items (District Dues) are shown only when the signed-in member is a
   // President / Secretary / Treasurer of THE CLUB OPEN ON THIS DASHBOARD and that club's
