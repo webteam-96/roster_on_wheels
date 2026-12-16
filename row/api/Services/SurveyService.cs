@@ -12,7 +12,7 @@ namespace RotaryApi.Services;
 /// the time the survey opens. Anonymous surveys keep the member id only to allow one response each: no API, result or
 /// CSV ever returns it. Who may call what: SurveysController. Rules and aggregation: SurveyRules.
 /// </summary>
-// shortcut: in-app bell only, no push or email for a new survey; add a push leg like the announcement push if clubs ask.
+// The phone push goes out when the survey opens: Push/SurveyPushBackgroundService.cs. No email.
 public class SurveyService
 {
     private readonly string _cs;
@@ -43,6 +43,9 @@ public class SurveyService
         SELECT fk_member_id FROM district_ag
         WHERE @ClubId IS NULL AND fk_district_id = @DistrictId AND isdeleted = 0 AND IFNULL(is_active, 1) = 1 AND fk_member_id > 0
           AND fk_year_id = " + CurrentYear;
+
+    /// <summary>The same rule for another query on surveys s, with the member taken from a column (the push job).</summary>
+    internal static string InAudienceSql(string memberIdColumn) => MemberInAudience.Replace("@MemberId", memberIdColumn);
 
     // The same audience rule as a predicate on survey s for member @MemberId (the app's list and the answer check).
     private const string MemberInAudience = @"(

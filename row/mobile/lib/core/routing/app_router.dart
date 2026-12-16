@@ -285,6 +285,7 @@ class AppRouter {
         GoRoute(path: RouteNames.donations, builder: (_, __) => const DonationsScreen()),
         GoRoute(path: RouteNames.myDuties, builder: (_, __) => const MyDutiesScreen()),
         GoRoute(path: RouteNames.surveys, builder: (_, __) => const SurveysScreen()),
+        GoRoute(path: '/surveys/:id', builder: (_, state) => SurveyScreen(id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: RouteNames.youth, builder: (_, __) => const YouthScreen()),
         GoRoute(path: RouteNames.participationPoints, builder: (_, __) => const ParticipationPointsScreen()),
         GoRoute(path: RouteNames.myVolunteerSignups, builder: (_, __) => const MyVolunteerSignupsScreen()),

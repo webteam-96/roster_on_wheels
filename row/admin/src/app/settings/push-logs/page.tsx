@@ -101,7 +101,7 @@ export default function PushLogsPage() {
           swapKey="push-logs"
           chips={<><HeroChip>Last 5 days</HeroChip><HeroChip>Older logs deleted daily at 04:00</HeroChip></>}
           title="Push Notification Logs"
-          lead="Announcements, events and documents pushed to the app, and who received them."
+          lead="Announcements, events, documents and surveys pushed to the app, and who received them."
         >
           <HeroTile label="Pushes" value={loading ? "–" : fmtInt(recent.length)} sub="In the last 5 days" />
           <HeroTile label="Delivered" value={loading ? "–" : fmtInt(sentAll)} sub="Recipient devices" />
@@ -125,6 +125,7 @@ export default function PushLogsPage() {
                   <SelectItem id="announcement">Announcement</SelectItem>
                   <SelectItem id="event">Event</SelectItem>
                   <SelectItem id="document">Document</SelectItem>
+                  <SelectItem id="survey">Survey</SelectItem>
                 </Select>
                 <Button variant="secondary" leadingIcon={RiRefreshLine} onClick={reload} disabled={loading}>Refresh</Button>
               </div>

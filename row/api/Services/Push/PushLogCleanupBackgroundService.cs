@@ -54,6 +54,7 @@ public class PushLogCleanupBackgroundService : BackgroundService
                 "event_push_log",
                 "event_reminder_push_log",
                 "document_push_log",
+                "survey_push_log",
             })
             {
                 var deleted = await conn.ExecuteAsync($"DELETE FROM {table} WHERE created_date < @C", new { C = cutoff });

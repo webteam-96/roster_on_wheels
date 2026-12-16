@@ -734,7 +734,7 @@ public class PrivacyService
             if (n > 0) done.Add($"{label}: {n}");
         }
         await Run("email_log bodies", "email_log", "sent_at", "UPDATE email_log SET body_html = NULL WHERE sent_at < @Cutoff AND body_html IS NOT NULL", "email_log_body");
-        foreach (var t in new[] { "announcement_push_log", "announcement_reminder_push_log", "event_push_log", "event_reminder_push_log", "document_push_log", "newsletter_push_log", "project_push_log" })
+        foreach (var t in new[] { "announcement_push_log", "announcement_reminder_push_log", "event_push_log", "event_reminder_push_log", "document_push_log", "newsletter_push_log", "project_push_log", "survey_push_log" })
             await Run(t, t, "created_date", $"DELETE FROM `{t}` WHERE created_date < @Cutoff", "push_log");
         await Run("login_audit_logs", "login_audit_logs", "login_time", "DELETE FROM login_audit_logs WHERE login_time < @Cutoff", "login_audit");
         foreach (var t in new[] { "mobile_login_otp", "event_payment_otp", "password_reset_tokens", "web_sso_token" })

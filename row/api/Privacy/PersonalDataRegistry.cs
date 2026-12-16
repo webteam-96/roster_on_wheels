@@ -168,7 +168,7 @@ public static class PersonalDataRegistry
         // ── Surveys (Services/SurveyService.cs): the survey stays with the club; the member's answers and bell rows go ──
         Keep("surveys", "created_by"),
         Del("survey_responses", "fk_member_id"),
-        Del("survey_notifications", "fk_member_id"),
+        Del("survey_notifications", "fk_member_id"), Del("survey_push_log", export: false),
 
         // ── Kaizen Events webhooks (Services/Events/EventsWebhookService.cs): the member's Events bell rows and registration map go ──
         Del("events_notifications", "fk_member_id"),

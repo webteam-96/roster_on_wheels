@@ -16,6 +16,7 @@ class RouteNames {
   static const String myVolunteerSignups = '/volunteers/mine';
   static const String inviteGuest = '/invite-guest';
   static const String surveys = '/surveys';
+  static String survey(int id) => '/surveys/$id';
   static const String donations = '/donations';
   static const String anniversaries = '/anniversaries'; // gap agent
   static const String prospectTasks = '/prospect-tasks';

@@ -120,6 +120,23 @@ public class PushLogsController : ControllerBase
                 new { F = fromDate, T = toDate }));
         }
 
+        if (type == null || type == "survey" || type == "all")
+        {
+            rows.AddRange(await conn.QueryAsync<dynamic>(@"
+                SELECT 'survey' AS type, 0 AS isReminder,
+                       s.pk_survey_id AS entityId, s.title AS title,
+                       s.fk_club_id AS clubId, s.fk_district_id AS districtId,
+                       MIN(l.SentAt) AS pushedAt,
+                       SUM(CASE WHEN l.Status = 'Sent' THEN 1 ELSE 0 END) AS totalSent,
+                       SUM(CASE WHEN l.Status = 'Failed' THEN 1 ELSE 0 END) AS totalFailed,
+                       COUNT(*) AS totalRecipients
+                FROM survey_push_log l
+                JOIN surveys s ON s.pk_survey_id = l.fk_survey_id
+                WHERE l.created_date BETWEEN @F AND @T
+                GROUP BY s.pk_survey_id, s.title, s.fk_club_id, s.fk_district_id",
+                new { F = fromDate, T = toDate }));
+        }
+
         return Ok(rows.OrderByDescending(r => r.pushedAt));
     }
 
@@ -138,6 +155,7 @@ public class PushLogsController : ControllerBase
             ("event", false)        => "event_push_log",
             ("event", true)         => "event_reminder_push_log",
             ("document", false)     => "document_push_log",
+            ("survey", false)       => "survey_push_log",
             _ => ""
         };
         if (string.IsNullOrEmpty(table)) return BadRequest(new { message = "Invalid type" });
@@ -147,6 +165,7 @@ public class PushLogsController : ControllerBase
             "announcement" => "fk_announcement_id",
             "event"        => "fk_upcoming_event_id",
             "document"     => "fk_document_id",
+            "survey"       => "fk_survey_id",
             _ => ""
         };
 
@@ -196,6 +215,13 @@ public class PushLogsController : ControllerBase
               AND PublishDateTime <= NOW() AND (ExpiryDateTime IS NULL OR ExpiryDateTime > NOW())
               AND IFNULL(Status, 'Unpublished') = 'Published'"));
 
+        stuck.AddRange(await conn.QueryAsync<dynamic>(@"
+            SELECT 'survey' AS type, pk_survey_id AS entityId, title AS title,
+                   fk_club_id AS clubId, fk_district_id AS districtId, opens_at AS publishDate
+            FROM surveys
+            WHERE status = 'published' AND push_sent_at IS NULL
+              AND opens_at <= UTC_TIMESTAMP() AND closes_at > UTC_TIMESTAMP()"));
+
         return Ok(stuck.OrderBy(s => s.publishDate));
     }
 
@@ -224,6 +250,10 @@ public class PushLogsController : ControllerBase
                 new { Id = req.EntityId }),
             "document" => await conn.ExecuteAsync(
                 "UPDATE club_documents SET PushNotificationSent = 0, PushNotificationSentAt = NULL WHERE pk_document_id = @Id AND isdeleted = 0",
+                new { Id = req.EntityId }),
+            // Only while it is open: nobody can answer a closed survey. Found rows count, so a waiting one is not "not found".
+            "survey" => await conn.ExecuteAsync(
+                "UPDATE surveys SET push_sent_at = NULL WHERE pk_survey_id = @Id AND status = 'published' AND closes_at > UTC_TIMESTAMP()",
                 new { Id = req.EntityId }),
             _ => 0
         };

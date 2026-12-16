@@ -2108,3 +2108,11 @@ breaking; a list nobody runs does not do that.
 - App: "Committee files and email" (district quick link) and "My committees" follow the `committees` feature only, not the
   club menu switch, so a district committee member can open the files. Both lists include sub-groups.
 - Check: `kb/tools/enhanced_committees_e2e.py`.
+
+## 2026-12-16: Surveys are pushed to phones
+- A published survey goes out as a phone push once, when it opens (checked every minute, `Push/SurveyPushBackgroundService.cs`), to the
+  people in its audience who are signed in on a phone and did not switch push off. A tap opens that survey (`/surveys/{id}`); older app
+  versions only open the app. No email. Edits to a published survey send nothing.
+- Surveys published before this change count as sent. Super Admin > Push Logs shows surveys and can resend an open one.
+- Database: `database/maintenance/2026-12-16-survey-push.sql` BEFORE the new API starts (undo: `-down.sql`).
+- Tests: `api.Tests/SurveyPushTests.cs` (needs `ROW_TEST_DB`), `mobile/test/survey_push_test.dart`.

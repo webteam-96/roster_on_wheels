@@ -8,6 +8,7 @@ namespace RotaryApi.Tests;
 /// Which phones get a push, on a real ROW database: set ROW_TEST_DB to a LOCAL copy's connection string; without it
 /// nothing runs. Everything happens in one transaction that is rolled back.
 /// </summary>
+[Collection("push phones")] // both change the same members: one at a time
 public sealed class PushTokensTests
 {
     private static readonly string? Db = Environment.GetEnvironmentVariable("ROW_TEST_DB");

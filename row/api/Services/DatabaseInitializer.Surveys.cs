@@ -82,5 +82,26 @@ public partial class DatabaseInitializer
                 UNIQUE KEY uk_survey_notification (fk_survey_id, fk_member_id),
                 INDEX idx_survey_notification_member (fk_member_id, notify_at)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        // Phone push (Push/SurveyPushBackgroundService.cs). Surveys published before the column existed count as sent.
+        if (await connection.ExecuteScalarAsync<int>(@"SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'surveys' AND COLUMN_NAME = 'push_sent_at'") == 0)
+        {
+            await connection.ExecuteAsync("ALTER TABLE surveys ADD COLUMN push_sent_at DATETIME NULL");
+            await connection.ExecuteAsync("UPDATE surveys SET push_sent_at = UTC_TIMESTAMP() WHERE status <> 'draft'");
+        }
+        await connection.ExecuteAsync(@"
+            CREATE TABLE IF NOT EXISTS survey_push_log (
+                pk_id INT AUTO_INCREMENT PRIMARY KEY,
+                fk_survey_id INT NOT NULL,
+                fk_member_master_profile_id INT NOT NULL,
+                FcmToken VARCHAR(500) NULL,
+                Status VARCHAR(20) NOT NULL,
+                FirebaseMessageId VARCHAR(200) NULL,
+                ErrorMessage VARCHAR(1000) NULL,
+                SentAt DATETIME NULL,
+                created_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_survey (fk_survey_id),
+                KEY idx_member_status (fk_member_master_profile_id, Status)
+            )");
     }
 }

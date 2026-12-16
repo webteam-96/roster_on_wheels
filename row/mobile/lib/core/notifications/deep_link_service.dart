@@ -103,6 +103,11 @@ class DeepLinkService {
         if (clubId == null) return null;
         return RouteNames.clubGreetings(clubId);
 
+      // Survey: straight to its questions; the list when the id is missing.
+      case 'survey':
+        final s = id('surveyId');
+        return s == null ? RouteNames.surveys : RouteNames.survey(s);
+
       // ── Birthday / Anniversary ──────────────────────────────────────────
       // Personal — just open the app (no deep-link).
       case 'my_birthday':

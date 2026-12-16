@@ -550,6 +550,7 @@ if (enableBackgroundJobs)
     builder.Services.AddHostedService<RotaryApi.Services.Push.NewsletterPushBackgroundService>();
     builder.Services.AddHostedService<RotaryApi.Services.Push.ProjectPushBackgroundService>();
     builder.Services.AddHostedService<RotaryApi.Services.Push.ReminderPushBackgroundService>();
+    builder.Services.AddHostedService<RotaryApi.Services.Push.SurveyPushBackgroundService>();
     builder.Services.AddHostedService<RotaryApi.Services.Push.PushLogCleanupBackgroundService>();
 }
 
