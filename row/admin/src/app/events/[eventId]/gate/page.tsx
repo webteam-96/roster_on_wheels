@@ -20,7 +20,7 @@ import {
 } from "@/components/events/EventsData";
 import { toEventsError, type EventsApiError } from "@/lib/events/http";
 import {
-  BOOTH_TYPES, SCAN_STATUSES, SCAN_STATUS_LABELS, createBooth, deleteBooth, deleteCategory, exportGateReport, exportScanLog,
+  BOOTH_TYPES, SCAN_STATUSES, SCAN_STATUS_LABELS, boothUsername, createBooth, deleteBooth, deleteCategory, exportGateReport, exportScanLog,
   getBooths, getCategories, getGateLive, getGateSettings, getGateStats, getGateSummary, getLimits, getScanLog,
   resetBoothPassword, saveCategory, saveGateSettings, saveLimits, updateBooth,
   type Booth, type BoothCredentials, type Category, type GateLive, type GateScanFeedRow, type LimitCell, type LimitMatrix,
@@ -215,7 +215,7 @@ function BoothsTab({ eventId }: { eventId: string }) {
   const { busy, run } = useEventsAction();
   const save = async () => {
     if (!edit?.name?.trim()) return;
-    const body = { name: edit.name.trim(), type: edit.type ?? "entry", isActive: edit.isActive ?? true, allowedCategoryIds: edit.allowedCategoryIds ?? [], username: edit.username?.trim() || undefined, password: edit.password || undefined };
+    const body = { name: edit.name.trim(), type: edit.type ?? "entry", isActive: edit.isActive ?? true, allowedCategoryIds: edit.allowedCategoryIds ?? [], username: edit.username?.trim() || boothUsername(edit.name), password: edit.password || undefined };
     if (edit.id) {
       if (await run(() => updateBooth(eventId, edit.id as string, body), "Scanner saved")) { setEdit(null); booths.reload(); }
     } else {

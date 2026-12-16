@@ -24,29 +24,39 @@ import {
   type AdminSponsor, type ContentImportKind, type ContentImportResult, type ContentSettings, type EventFeaturesView,
 } from "@/lib/events/content";
 
+// The Events server refuses a section whose feature the event does not have, so its tab is left out.
+const CONTENT_TABS: { key: string; label: string; feature?: string; Tab: (p: { eventId: string }) => React.ReactNode }[] = [
+  { key: "schedule", label: "Schedule", feature: "schedule", Tab: ScheduleTab },
+  { key: "sessions", label: "Sessions", feature: "sessions", Tab: SessionsTab },
+  { key: "speakers", label: "Speakers", feature: "sessions", Tab: SpeakersTab },
+  { key: "sponsors", label: "Sponsors", feature: "sponsors", Tab: SponsorsTab },
+  { key: "zones", label: "Venue zones", Tab: ZonesTab },
+  { key: "about", label: "About and gallery", Tab: AboutTab },
+];
+
 export default function EventContentPage() {
   const eventId = useEventId();
+  const features = useEventsData(`feat:${eventId}`, (s) => getEventFeatures(eventId, s));
   return (
     <AgPage>
       <EventHero section="Content" lead="What attendees see in the app: programme, speakers, sponsors, venue and gallery." />
-      <Tabs defaultValue="schedule">
-        <TabsList>
-          <TabsTrigger value="schedule">Schedule</TabsTrigger>
-          <TabsTrigger value="sessions">Sessions</TabsTrigger>
-          <TabsTrigger value="speakers">Speakers</TabsTrigger>
-          <TabsTrigger value="sponsors">Sponsors</TabsTrigger>
-          <TabsTrigger value="zones">Venue zones</TabsTrigger>
-          <TabsTrigger value="about">About and gallery</TabsTrigger>
-          <TabsTrigger value="features">Features</TabsTrigger>
-        </TabsList>
-        <TabsContent value="schedule" className="pt-4"><ScheduleTab eventId={eventId} /></TabsContent>
-        <TabsContent value="sessions" className="pt-4"><SessionsTab eventId={eventId} /></TabsContent>
-        <TabsContent value="speakers" className="pt-4"><SpeakersTab eventId={eventId} /></TabsContent>
-        <TabsContent value="sponsors" className="pt-4"><SponsorsTab eventId={eventId} /></TabsContent>
-        <TabsContent value="zones" className="pt-4"><ZonesTab eventId={eventId} /></TabsContent>
-        <TabsContent value="about" className="pt-4"><AboutTab eventId={eventId} /></TabsContent>
-        <TabsContent value="features" className="pt-4"><FeaturesTab eventId={eventId} /></TabsContent>
-      </Tabs>
+      <EventsData state={features} skeleton="form">
+        {(event) => {
+          const tabs = CONTENT_TABS.filter((t) => !t.feature || event.features.includes(t.feature));
+          return (
+            <Tabs defaultValue={tabs[0].key}>
+              <TabsList>
+                {tabs.map((t) => <TabsTrigger key={t.key} value={t.key}>{t.label}</TabsTrigger>)}
+                <TabsTrigger value="features">Features</TabsTrigger>
+              </TabsList>
+              {tabs.map(({ key, Tab }) => <TabsContent key={key} value={key} className="pt-4"><Tab eventId={eventId} /></TabsContent>)}
+              <TabsContent value="features" className="pt-4">
+                <FeaturesForm key={event.features.join()} eventId={eventId} event={event} onSaved={features.reload} />
+              </TabsContent>
+            </Tabs>
+          );
+        }}
+      </EventsData>
     </AgPage>
   );
 }
@@ -295,18 +305,13 @@ function AboutForm({ eventId, initial, onSaved }: { eventId: string; initial: Co
   );
 }
 
-function FeaturesTab({ eventId }: { eventId: string }) {
-  const state = useEventsData(`feat:${eventId}`, (s) => getEventFeatures(eventId, s));
-  return <EventsData state={state} skeleton="form">{(d) => <FeaturesForm key={d.features.join()} eventId={eventId} event={d} onSaved={state.reload} />}</EventsData>;
-}
-
 function FeaturesForm({ eventId, event, onSaved }: { eventId: string; event: EventFeaturesView; onSaved: () => void }) {
   const [on, setOn] = useState<string[]>(event.features);
   const { busy, run } = useEventsAction();
   const editable = event.kind === "custom";
   const missing = FEATURES.filter((f) => on.includes(f.key) && f.needs && !on.includes(f.needs));
   return (
-    <Panel title="Features" description={editable ? "Choose what this event offers in the app." : "This kind of event has a fixed set of features. Only a custom event chooses its own."}>
+    <Panel title="Features" description={editable ? "Choose what this event offers in the app." : "This kind of event has a fixed set of features. To choose them, for example to add a schedule or speakers, change the event's type to Custom under Edit."}>
       <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
         {FEATURES.map((f) => (
           <li key={f.key} className="flex items-center gap-2">

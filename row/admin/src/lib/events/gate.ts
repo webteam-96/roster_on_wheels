@@ -30,6 +30,11 @@ export interface Booth {
   lockedUntil: string | null; lastLoginAt: string | null; createdAt: string;
 }
 export interface SaveBoothBody { name?: string; type?: string; username?: string; password?: string; isActive?: boolean; allowedCategoryIds?: string[] }
+/** A sign-in name made from the scanner's name; the Events server wants 3 to 50 letters, digits, '.', '-' or '_'. */
+export function boothUsername(name: string): string {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+  return slug.length >= 3 ? slug : `scanner-${slug || Math.random().toString(36).slice(2, 8)}`;
+}
 export interface BoothCredentials { username: string; password: string; eventSlug: string }
 
 export const SCAN_STATUSES = ["success", "limit_exceeded", "unauthorized", "invalid", "unregistered", "voided"] as const;

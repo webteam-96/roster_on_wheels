@@ -68,8 +68,9 @@ export const saveLandingPage = (eventId: string, expectedVersion: number, page: 
   eventsFetch<LandingPageDto>(l(eventId), json("PUT", { expectedVersion, page, showOnHome }));
 export const deleteLandingPage = (eventId: string) => eventsFetch<{ deleted: boolean }>(l(eventId), json("DELETE"));
 
+/** The id may hold lower-case letters, digits and hyphens only (LandingPageValidator.cs); an underscore is refused on save. */
 export const newSection = (type: SectionType): LandingSection => ({
-  id: `${type}_${Math.random().toString(36).slice(2, 8)}`,
+  id: `${type}-${Math.random().toString(36).slice(2, 8)}`,
   type,
   title: SECTION_LABEL[type],
   visible: true,
