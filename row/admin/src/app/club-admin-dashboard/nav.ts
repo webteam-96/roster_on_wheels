@@ -45,9 +45,9 @@ export const CLUB_ADMIN_NAV: NavItem[] = [
   { section: "Goals", to: `${B}/rcc`, label: "RCC Goals", moduleKey: "goal_setting" },
   { section: "Goals", to: `${B}/district-set-goals`, label: "District Set Goals", moduleKey: "goal_setting", defaultOff: true },
 
-  // Named as in the district menu. Report Builder also opens from a button on E-Governance > Reports.
-  { section: "Club Reporting", to: `${B}/e-governance`, label: "E-Governance", moduleKey: "reports" },
-  { section: "Club Reporting", to: `${B}/custom-reports`, label: "Report Builder", defaultOff: true },
+  // Named as in the district menu. Owner 9 Dec, again 16 Dec: Report Builder is a button on E-Governance > Reports, never an entry here (a
+  // `defaultOff` entry comes back with the testing switch).
+  { section: "Club Reporting", to: `${B}/e-governance`, label: "E-Governance", moduleKey: "reports", alsoActiveOn: [`${B}/custom-reports`] },
 
   { section: "Communication", to: `${B}/communication`, label: "Communication", moduleKey: "announcements" },
   { section: "Communication", to: `${B}/surveys`, label: "Surveys", defaultOff: true },
@@ -102,7 +102,6 @@ export const CLUB_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/club-admin-dashboard/ri-data":                                     "RI Data",
   "/club-admin-dashboard/engagement":                                  "Engagement",
   "/club-admin-dashboard/contacts":                                    "Contacts",
-  "/club-admin-dashboard/contacts/friends":                            "Friends of the club",
   "/club-admin-dashboard/service-projects-and-public-image":           "Service Projects & Public Image",
   "/club-admin-dashboard/e-governance":                                "E-Governance & Reporting",
   "/club-admin-dashboard/rcc-goals":                                   "RCC & District Goals",

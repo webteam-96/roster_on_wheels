@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Club admin Contacts and Friends of the club in the AG design. Same API calls, dialogs and rules as the shared
+ * Club admin Contacts in the AG design. Same API calls, dialogs and rules as the shared
  * ContactsManager (district admin keeps that one); only the layout differs: lead, one toolbar, 2/3 table + 1/3 groups.
  */
 
@@ -47,13 +47,12 @@ const PAGE_SIZE = 25;
 const EMPTY: SaveContact = { name: "", email: "", mobile: "", contactType: "guest", organisation: "", notes: "", groupIds: [] };
 const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
-export default function ClubContacts({ ownerId, friendsOnly = false }: { ownerId: number; friendsOnly?: boolean }) {
-  const base = "/club-admin-dashboard/contacts";
+export default function ClubContacts({ ownerId }: { ownerId: number }) {
   const [data, setData] = useState<PagedResult<Contact> | null>(null);
   const [groups, setGroups] = useState<ContactGroup[] | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [type, setType] = useState(friendsOnly ? "friend" : "");
+  const [type, setType] = useState("");
   const [dupesOpen, setDupesOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [groupId, setGroupId] = useState(0);
@@ -116,7 +115,7 @@ export default function ClubContacts({ ownerId, friendsOnly = false }: { ownerId
     catch (e) { setError(errorText(e, "Could not export the contacts.")); }
     setExporting(false);
   };
-  const newContact = () => { setEditTags([]); setEditing({ id: null, form: { ...EMPTY, contactType: friendsOnly ? "friend" : "guest" } }); };
+  const newContact = () => { setEditTags([]); setEditing({ id: null, form: { ...EMPTY } }); };
   const editContact = (c: Contact) => {
     setEditTags(c.tagIds ?? []);
     setEditing({ id: c.id, form: { name: c.name, email: c.email ?? "", mobile: c.mobile ?? "", contactType: c.contactType,
@@ -125,32 +124,24 @@ export default function ClubContacts({ ownerId, friendsOnly = false }: { ownerId
 
   const groupName = (id: number) => groups?.find((g) => g.id === id)?.name;
   const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / PAGE_SIZE)) : 1;
-  const filtered = !!(search || groupId || tagId || (!friendsOnly && type));
+  const filtered = !!(search || groupId || tagId || type);
   const inGroups = (groups ?? []).reduce((s, g) => s + g.contactCount, 0);
   const biggest = Math.max(1, ...(groups ?? []).map((g) => g.contactCount));
-  const noun = friendsOnly ? "friend" : "contact";
 
   return (
     <AgPage>
       <AgHero
-        chips={<><HeroChip dot="#4ADE80">{friendsOnly ? "Friends of the club" : "Contacts"}</HeroChip><HeroChip>Not counted as members</HeroChip></>}
-        title={friendsOnly ? "Friends of the club" : "Contacts"}
-        lead={friendsOnly
-          ? "People who are not members but get your emails and event invites. They are never counted as members, in attendance or in the Rotary.org sync. Pick the Friends list as the recipients in Mass Email or an event invite."
-          : "Guests, speakers, sponsors, partners, volunteers and friends who are not members. Groups work as email and event invite lists."}
+        chips={<><HeroChip dot="#4ADE80">Contacts</HeroChip><HeroChip>Not counted as members</HeroChip></>}
+        title="Contacts"
+        lead="Guests, speakers, sponsors, partners, volunteers and friends who are not members. Groups work as email and event invite lists."
         action={
           <div className="flex flex-wrap gap-2">
-              {friendsOnly ? <ButtonLink variant="secondary" href={base}>All contacts</ButtonLink> : (
-                <>
-                  <ButtonLink variant="secondary" href={`${base}/friends`}>Friends of the club</ButtonLink>
-                  <ButtonLink variant="secondary" href={`/clubs/${ownerId}/rotary-network/potential-members/v2`}>Prospects</ButtonLink>
-                </>
-              )}
-            <Button leadingIcon={RiAddLine} onClick={newContact}>{friendsOnly ? "Add friend" : "Add contact"}</Button>
+            <ButtonLink variant="secondary" href={`/clubs/${ownerId}/rotary-network/potential-members/v2`}>Prospects</ButtonLink>
+            <Button leadingIcon={RiAddLine} onClick={newContact}>Add contact</Button>
           </div>
         }
       >
-        <HeroTile label={filtered ? "Matching filters" : friendsOnly ? "Friends" : "Contacts"} value={data ? data.totalCount : "-"} sub={filtered ? "With the filters below" : "Everyone on this list"} />
+        <HeroTile label={filtered ? "Matching filters" : "Contacts"} value={data ? data.totalCount : "-"} sub={filtered ? "With the filters below" : "Everyone on this list"} />
         <HeroTile label="Groups" value={groups ? groups.length : "-"} sub="Email and invite lists" />
         <HeroTile label="Group places" value={groups ? inGroups : "-"} sub="Contacts across all groups" />
         <HeroTile label="Tags" value={tags.length} sub="Club tags you can apply" />
@@ -160,10 +151,8 @@ export default function ClubContacts({ ownerId, friendsOnly = false }: { ownerId
         <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(searchInput.trim()); }}>
           <SearchField className="w-full sm:w-72" aria-label="Search contacts by name, email, phone or organisation" placeholder="Name, email, phone, organisation"
             value={searchInput} onChange={setSearchInput} onClear={() => { setPage(1); setSearch(""); }} />
-          {!friendsOnly && (
-            <FieldSelect aria-label="Type" className="w-full sm:w-44" value={type} onChange={(v) => { setPage(1); setType(v); }}
-              options={[{ value: "", label: "All types" }, ...CONTACT_TYPES.map((t) => ({ value: t, label: label(t) }))]} />
-          )}
+          <FieldSelect aria-label="Type" className="w-full sm:w-44" value={type} onChange={(v) => { setPage(1); setType(v); }}
+            options={[{ value: "", label: "All types" }, ...CONTACT_TYPES.map((t) => ({ value: t, label: label(t) }))]} />
           <FieldSelect aria-label="Group" className="w-full sm:w-44" value={groupId ? String(groupId) : ""} onChange={(v) => { setPage(1); setGroupId(Number(v) || 0); }}
             options={[{ value: "", label: "All groups" }, ...(groups ?? []).map((g) => ({ value: String(g.id), label: g.name }))]} />
           {tags.length > 0 && (
@@ -176,10 +165,10 @@ export default function ClubContacts({ ownerId, friendsOnly = false }: { ownerId
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <AgCard padded={false} className="self-start overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-5">
-            <AgSectionHead title={friendsOnly ? "Friends" : "People"} hint={data ? `${data.totalCount} ${noun}${data.totalCount === 1 ? "" : "s"}${filtered ? " match the filters" : ""}` : "Loading"} />
+            <AgSectionHead title="People" hint={data ? `${data.totalCount} contact${data.totalCount === 1 ? "" : "s"}${filtered ? " match the filters" : ""}` : "Loading"} />
             <div className="mb-4 flex flex-wrap gap-2">
               <Button variant="secondary" size="small" leadingIcon={RiSendPlaneLine} onClick={() => setInviteOpen(true)}>Invite to an event</Button>
-              {!friendsOnly && <Button variant="secondary" size="small" leadingIcon={RiUploadLine} onClick={() => setImportOpen(true)}>Import</Button>}
+              <Button variant="secondary" size="small" leadingIcon={RiUploadLine} onClick={() => setImportOpen(true)}>Import</Button>
               <Button variant="secondary" size="small" leadingIcon={RiDownloadLine} disabled={exporting} onClick={() => download("xlsx")}>Excel</Button>
               <Button variant="secondary" size="small" leadingIcon={RiDownloadLine} disabled={exporting} onClick={() => download("csv")}>CSV</Button>
               <Button variant="secondary" size="small" leadingIcon={RiFileCopyLine} onClick={() => setDupesOpen(true)}>Find duplicates</Button>
@@ -190,23 +179,22 @@ export default function ClubContacts({ ownerId, friendsOnly = false }: { ownerId
           ) : data.items.length === 0 ? (
             <div className="m-6 mt-0 rounded-lg border border-dashed border-separator-border p-8">
               <h3 className="m-0 text-headline-semibold text-text-primary">
-                {filtered ? `No ${noun}s match these filters` : friendsOnly ? "No friends of the club yet" : "No contacts yet"}
+                {filtered ? "No contacts match these filters" : "No contacts yet"}
               </h3>
               <p className="m-0 mt-2 max-w-xl text-body-regular text-text-secondary">
                 {filtered ? "Clear the search or pick another type, group or tag."
-                  : friendsOnly ? "Add one, or set a contact's type to Friend of the club. Friends get your emails and event invites without counting as members."
-                    : "Keep guests, speakers, sponsors and partners here, then group them into lists for mass email and event invites. Add one or import a spreadsheet."}
+                  : "Keep guests, speakers, sponsors and partners here, then group them into lists for mass email and event invites. Add one or import a spreadsheet."}
               </p>
               {!filtered && (
                 <div className="mt-5 flex flex-wrap gap-2">
-                  <Button leadingIcon={RiAddLine} onClick={newContact}>{friendsOnly ? "Add friend" : "Add contact"}</Button>
-                  {!friendsOnly && <Button variant="secondary" leadingIcon={RiUploadLine} onClick={() => setImportOpen(true)}>Import a spreadsheet</Button>}
+                  <Button leadingIcon={RiAddLine} onClick={newContact}>Add contact</Button>
+                  <Button variant="secondary" leadingIcon={RiUploadLine} onClick={() => setImportOpen(true)}>Import a spreadsheet</Button>
                 </div>
               )}
             </div>
           ) : (
             <>
-              <AgTable label={friendsOnly ? "Friends of the club" : "Contacts"}>
+              <AgTable label="Contacts">
                 <thead>
                   <tr>
                     <th className={agTh}>Name</th><th className={agTh}>Type</th><th className={agTh}>Email</th><th className={agTh}>Phone</th><th className={agTh}>Groups</th>
@@ -294,7 +282,7 @@ export default function ClubContacts({ ownerId, friendsOnly = false }: { ownerId
         </AgCard>
       </div>
 
-      {!friendsOnly && <ClubInvitePrompts clubId={ownerId} />}
+      <ClubInvitePrompts clubId={ownerId} />
 
       <Dialog open={!!editing} onOpenChange={(o) => { if (!o) setEditing(null); }}>
         <DialogContent className="max-w-lg">

@@ -15,10 +15,10 @@ describe("duplicate merge defaults", () => {
   });
 });
 
-describe("friends of the club", () => {
-  it("is a contact type with its own label", () => {
+describe("friend contacts", () => {
+  it("is a contact type like the others", () => {
     expect(CONTACT_TYPES).toContain("friend");
-    expect(label("friend")).toBe("Friend of the club");
+    expect(label("friend")).toBe("Friend");
     expect(label("guest")).toBe("Guest");
   });
 });

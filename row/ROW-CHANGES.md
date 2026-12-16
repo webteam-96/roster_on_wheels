@@ -2064,3 +2064,10 @@ breaking; a list nobody runs does not do that.
 
 - Booth sign-ups has its own switch (`booth_signup`, Settings > Features), off by default: Settings card, admin API and public page are closed.
 - Super Admin > Menus has one Testing switch. It shows every entry hidden by default (47) to all club and district admins. It is kept as `test:` rows in `menu_switches` over the saved choices, so off restores them exactly. Check: `kb/tools/menu_testing_e2e.py`.
+
+## 2026-12-16: One Contacts page; Report Builder tab removed for good
+- **Friends is a contact type only** (owner: "keep one thing"). The "Friends of the club / district" button and page are gone from
+  web admin; `/contacts/friends` redirects to `/contacts`. Type "Friend" in the Contacts filter shows them, and the API still keeps
+  the "Friends of the club / district" email group. The app's Friends screen is unchanged.
+- **Report Builder** is opened from the button on E-Governance > Reports only (owner 9 Dec). Its menu entry had come back as a
+  `defaultOff` entry on 10 Dec, so the testing switch showed it as a tab. The entry is deleted from both `nav.ts` files.

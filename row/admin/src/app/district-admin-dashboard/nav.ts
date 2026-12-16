@@ -28,9 +28,9 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Goals & Awards", to: `${B}/escalation`, label: "Escalation Alerts", defaultOff: true },
   { section: "Goals & Awards", to: `${B}/meeting-compliance`, label: "Meeting Compliance", defaultOff: true },
 
-  { section: "Club Reporting", to: `${B}/egovernance`, label: "E-Governance", moduleKey: "reports" },
-  // Report Builder also opens from a button on E-Governance > Reports.
-  { section: "Club Reporting", to: `${B}/custom-reports`, label: "Report Builder", defaultOff: true },
+  { section: "Club Reporting", to: `${B}/egovernance`, label: "E-Governance", moduleKey: "reports", alsoActiveOn: [`${B}/custom-reports`] },
+  // Owner 9 Dec, again 16 Dec: Report Builder is a button on E-Governance > Reports, never an entry here (a
+  // `defaultOff` entry comes back with the testing switch).
 
   { section: "Projects & Events", to: `${B}/foundation`, label: "Projects / Events", moduleKey: "trf_contribution" },
   // Kaizen Events hub inside the district layout (also at /events/manage); shown per lib/events/menu.ts.
@@ -126,7 +126,6 @@ export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/district-admin-dashboard/district-committee/groups": "Committee Groups",
   "/district-admin-dashboard/district-committee/groups/add": "Add Group",
   "/district-admin-dashboard/email-log": "Email Log",
-  "/district-admin-dashboard/contacts/friends": "Friends of Rotary",
   "/district-admin-dashboard/donations/receipt-letter": "Receipt Letter",
   "/district-admin-dashboard/my-district-website/about": "About Us",
   "/district-admin-dashboard/my-district-website/advertisements": "Advertisements",
