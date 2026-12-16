@@ -24,6 +24,7 @@ import EmailTokenChips, { CLUB_DUES_RECEIPT_TOKENS, CLUB_DUES_REMINDER_TOKENS } 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import { withBase } from "@/lib/basePath";
+import { offlinePending } from "@/lib/duesPending";
 import { AgCard, AgPill, AgProgress, AgSectionHead, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
 import { AgDonut } from "@/components/ag/AgCharts";
 import AgTabSwap from "@/components/ag/AgTabSwap";
@@ -470,7 +471,7 @@ function ClubsSection({ duesId, canManage, onSuccess, onError, onSummary }: { du
     offlineAmount: rows.reduce((s, r) => s + r.offlineAmount, 0),
     onlineAmount: rows.reduce((s, r) => s + r.onlineAmount, 0),
     collectedAmount: rows.reduce((s, r) => s + r.offlinePaid + r.onlinePaid, 0),
-    pendingAmount: rows.reduce((s, r) => s + Math.max(0, r.offlineAmount - r.offlinePaid), 0),
+    pendingAmount: rows.reduce((s, r) => s + offlinePending(r), 0),
   };
   useEffect(() => { onSummary?.(rows.length ? { ...summary, cur } : null); }, [rows, cur]); // eslint-disable-line react-hooks/exhaustive-deps
   const nonSync = rows.filter((r) => !r.isSyncedFromRotaryOrg).length;

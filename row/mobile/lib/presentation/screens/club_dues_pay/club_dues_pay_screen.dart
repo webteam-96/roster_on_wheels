@@ -43,6 +43,7 @@ class _ClubDuesPayScreenState extends State<ClubDuesPayScreen> {
   String? _error;
   bool _paying = false;
   bool _sharing = false;
+  String? _offlineOnly; // set when the district takes payments offline only
 
   bool get _showOnline =>
       _dues != null && (_dues!.modeOfPayment == 1 || _dues!.modeOfPayment == 3);
@@ -61,10 +62,13 @@ class _ClubDuesPayScreenState extends State<ClubDuesPayScreen> {
       _error = null;
     });
     try {
+      final offlineOnly = _api.offlineOnlyMessage(widget.duesId);
       final d = await _api.getDues(widget.duesId, widget.clubId);
+      final message = await offlineOnly;
       if (!mounted) return;
       setState(() {
         _dues = d;
+        _offlineOnly = message;
         _loading = false;
       });
     } catch (e) {
@@ -459,7 +463,13 @@ class _ClubDuesPayScreenState extends State<ClubDuesPayScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_showOnline)
+          if (_showOnline && _offlineOnly != null)
+            Text(
+              _offlineOnly!,
+              textAlign: TextAlign.center,
+              style: AppFonts.body(fontSize: 13, color: AppColors.textSecondary),
+            ),
+          if (_showOnline && _offlineOnly == null)
             SizedBox(
               width: double.infinity,
               height: 52,

@@ -4,6 +4,12 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-16: District dues fixes (not built, not deployed)
+
+- District Dues page: "Pending (Offline)" counted clubs that had paid online as owing the full amount. Now unpaid members
+  at the offline rate less part payments (`admin/src/lib/duesPending.ts`), the same rule as the app.
+- App, district dues pay screen: with "Collect payments online" off, a note replaces the Pay button.
+
 ## 2026-12-16: Service Hours module removed (owner; not built, not deployed)
 
 - Why: Man Hours is already entered when a project is added, so logging hours again is double work.
@@ -141,7 +147,7 @@ index and email-log SQL on live; reset link lifetime (8 h); a screen for the cro
   set to Offline also covers its clubs. ROW's own sales (wallet, website, subscription) are never blocked. No row = Online,
   so nothing changes until someone switches. Table `payment_collection_settings` (created on API start;
   `database/maintenance/2026-12-09-payment-collection{,-down}.sql`); endpoints `GET/PUT /api/payments/collection`, same
-  permission as payment accounts. Pay buttons are not hidden yet: a payer sees the refusal message.
+  permission as payment accounts. Pay buttons: hidden on the web pay pages since 15 Dec, in the app since 16 Dec.
 - District dashboard: Member Map, Business Directory (business details live on the member profile), Job Board,
   Youth Programs and Service Hours pages removed; the rest of Engagement & Network (Engagement, Speaker Bureau, Chat
   Moderation) hidden from the menu, pages kept. Club dashboard unchanged.

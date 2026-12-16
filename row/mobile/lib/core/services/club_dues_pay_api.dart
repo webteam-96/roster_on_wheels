@@ -37,6 +37,20 @@ class ClubDuesPayApi {
     return ClubDuesPublic.fromJson(res.data ?? const {});
   }
 
+  /// The text to show instead of the Pay button when the district takes payments offline only (the Online / Offline
+  /// switch on its Payments page), otherwise null. On an error the button stays: the API refuses the payment itself.
+  Future<String?> offlineOnlyMessage(int duesId) async {
+    try {
+      final res = await _api.get<Map<String, dynamic>>(
+        '/api/public/collects-online/club_dues/$duesId',
+        fromJson: (j) => (j as Map).cast<String, dynamic>(),
+      );
+      return res.data?['message'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Creates the Razorpay order (server re-computes the amount owed).
   Future<ClubDuesPaySession> createPayOrder(int duesId, int clubId) async {
     final res = await _api.post<Map<String, dynamic>>(
