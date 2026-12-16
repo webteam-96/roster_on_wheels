@@ -44,6 +44,7 @@ export interface PublicEvent {
   city?: string | null;
   logoUrl?: string | null;
   bannerUrl?: string | null;
+  brandColor?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
   website?: string | null;

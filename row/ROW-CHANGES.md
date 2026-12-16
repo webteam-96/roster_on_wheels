@@ -2122,3 +2122,14 @@ breaking; a list nobody runs does not do that.
 - Surveys published before this change count as sent. Super Admin > Push Logs shows surveys and can resend an open one.
 - Database: `database/maintenance/2026-12-16-survey-push.sql` BEFORE the new API starts (undo: `-down.sql`).
 - Tests: `api.Tests/SurveyPushTests.cs` (needs `ROW_TEST_DB`), `mobile/test/survey_push_test.dart`.
+
+## 2026-12-16 (evening): event website instead of a form page
+
+- **`/e/<slug>` is the event's website** (`components/events/EventSite.tsx`, `EventSiteSection.tsx`, rules in
+  `lib/events/eventSite.ts`): opening with picture or large date, date and place, the builder's sections, contact, Register
+  buttons. Without a landing page it is built from the event's details. Empty sections and items are left out.
+- **The form is only on `/register/<slug>`**, with a link back. Preview and invitation tokens are kept between the two.
+  A closed, externally handled or already registered event shows a message instead of the button.
+- **Builder**: main colour, and picture upload for the banner and speakers (was: picture address fields).
+- **Fixed**: a package's Description was dropped on save, because Events stores package text as `features`. The box is now
+  "What is included", one line each. Text typed there earlier was never stored.

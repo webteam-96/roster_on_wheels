@@ -1,20 +1,19 @@
 "use client";
 
-// A public event page on ROW (no sign-in): the event, its landing page sections and its registration form.
-// mode "form" (app/register/[slug]) shows the form alone.
+// The public pages of an event on ROW (no sign-in): the event's website (app/e/[slug], mode "page") and its
+// registration form (app/register/[slug], mode "form").
 
-import { useMemo, useState } from "react";
-import Image from "next/image";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
+import EventSite, { EventFooter } from "@/components/events/EventSite";
 import DataState from "@/components/events/EventsStates";
 import PublicForm from "@/components/events/PublicForm";
 import { useEventsData } from "@/components/events/useEventsData";
 import { useFormat } from "@/hooks/useFormat";
-import { withBase } from "@/lib/basePath";
-import { getPublicEvent, safeUrl, type PublicEvent } from "@/lib/events/public";
-import type { LandingSection } from "@/lib/events/landing";
+import { eventHref } from "@/lib/events/eventSite";
+import { getPublicEvent, safeUrl, type PublicEvent, type PublicTokens } from "@/lib/events/public";
 
 export default function PublicEventPage({ mode }: { mode: "page" | "form" }) {
   const { slug } = useParams<{ slug: string }>();
@@ -25,94 +24,66 @@ export default function PublicEventPage({ mode }: { mode: "page" | "form" }) {
   const invite = search?.get("invite") ?? hash.get("invite");
   const tokens = useMemo(() => ({ preview, invite }), [preview, invite]);
   const ev = useEventsData(() => getPublicEvent(slug, tokens), [slug, tokens]);
+  const name = ev.data?.name;
+
+  useEffect(() => {
+    if (name) document.title = mode === "form" ? `Register: ${name}` : name;
+  }, [name, mode]);
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-(--row-line) px-4 py-3 sm:px-8">
-        <Image src={withBase("/brand/row-logo.png")} alt="Roster On Wheels" width={120} height={52} className="h-8 w-auto" />
-      </header>
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <DataState
-          loading={ev.loading}
-          error={ev.error}
-          onRetry={ev.reload}
-          skeleton={<div className="space-y-3"><Skeleton className="h-9 w-2/3" /><Skeleton className="h-4 w-1/2" /><Skeleton className="h-64 w-full" /></div>}
-        >
-          {ev.data && <EventBody event={ev.data} mode={mode} slug={slug} tokens={tokens} />}
-        </DataState>
-      </main>
+    <div className="min-h-screen bg-background text-foreground">
+      {ev.data && !ev.loading ? (
+        mode === "page" ? <EventSite event={ev.data} slug={slug} tokens={tokens} /> : <RegisterPage event={ev.data} slug={slug} tokens={tokens} />
+      ) : (
+        <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
+          <DataState loading={ev.loading} error={ev.error} onRetry={ev.reload}
+            skeleton={<div className="space-y-5"><Skeleton className="h-80 w-full" /><Skeleton className="h-9 w-2/3" /><Skeleton className="h-4 w-1/2" /></div>}>
+            {null}
+          </DataState>
+        </main>
+      )}
     </div>
   );
 }
 
-function EventBody({ event: e, mode, slug, tokens }: { event: PublicEvent; mode: "page" | "form"; slug: string; tokens: { preview: string | null; invite: string | null } }) {
+function RegisterPage({ event: e, slug, tokens }: { event: PublicEvent; slug: string; tokens: PublicTokens }) {
   const fmt = useFormat();
-  const banner = safeUrl(e.bannerUrl);
-  const when = [e.startsOn ? fmt.date(e.startsOn) : null, e.endsOn && e.endsOn !== e.startsOn ? fmt.date(e.endsOn) : null].filter(Boolean).join(" to ");
+  const logo = safeUrl(e.logoUrl);
+  const when = [e.startsOn, e.endsOn !== e.startsOn ? e.endsOn : null].filter((d): d is string => !!d).map((d) => fmt.date(d)).join(" to ");
   const where = [e.venue, e.city].filter(Boolean).join(", ");
-  const sections = mode === "page" ? (e.landing?.sections ?? []).filter((s) => s.visible) : [];
+  const message = e.externalUrl ? "Registration for this event is handled by its organisers. Please contact them."
+    : !e.registration.open ? e.registration.message || "Registration is closed for this event."
+    : !e.form?.fields.length ? "The registration form is not ready yet." : null;
 
   return (
     <>
-      {e.preview && <p className="rounded-md border px-3 py-2 text-sm text-muted-foreground">Preview. Registrations made here are test entries.</p>}
-      {/* eslint-disable-next-line @next/next/no-img-element -- stored event images live on other hosts */}
-      {mode === "page" && banner && <img src={banner} alt="" className="max-h-72 w-full rounded-md object-cover" />}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-primary">{e.name}</h1>
-        {e.tagline && <p className="mt-1 text-lg">{e.tagline}</p>}
-        {(when || where) && <p className="mt-2 text-sm text-muted-foreground">{[when, where].filter(Boolean).join(" · ")}</p>}
-        {e.organizerName && <p className="text-sm text-muted-foreground">Organised by {e.organizerName}</p>}
-      </div>
-      {mode === "page" && e.description && <p className="whitespace-pre-line">{e.description}</p>}
-      {sections.map((s) => <Section key={s.id} section={s} />)}
-
-      <section id="register" aria-labelledby="register-title" className="space-y-3">
-        <h2 id="register-title" className="text-xl font-semibold">Register</h2>
-        {e.invitation && <p className="text-sm">Invitation for {e.invitation.name}.{e.invitation.registered ? " You are already registered." : ""}</p>}
-        {e.externalUrl ? (
-          <p className="text-sm text-muted-foreground">Registration for this event is handled by its organisers. Please contact them.</p>
-        ) : !e.registration.open ? (
-          <Card><CardContent className="p-5 text-sm">{e.registration.message || "Registration is closed for this event."}</CardContent></Card>
-        ) : !e.form || e.form.fields.length === 0 ? (
-          <Card><CardContent className="p-5 text-sm text-muted-foreground">The registration form is not ready yet.</CardContent></Card>
-        ) : (
-          <Card><CardContent className="p-5"><PublicForm slug={slug} form={e.form} tokens={tokens} /></CardContent></Card>
-        )}
-      </section>
-
-      {(e.contactEmail || e.contactPhone) && (
-        <p className="text-sm text-muted-foreground">
-          Questions? {[e.contactEmail, e.contactPhone].filter(Boolean).join(", ")}
-        </p>
-      )}
+      <header className="border-b border-(--row-line)">
+        <div className="mx-auto flex h-16 max-w-6xl items-center px-5 sm:px-8">
+          <Link href={eventHref(slug, tokens)} className="text-sm font-semibold text-foreground underline underline-offset-4">Back to the event page</Link>
+        </div>
+      </header>
+      <main className="mx-auto grid max-w-6xl gap-x-16 gap-y-8 px-5 py-10 sm:px-8 lg:grid-cols-[18rem_1fr] lg:py-16">
+        <div className="flex min-w-0 flex-col items-start gap-4">
+          {logo && <img src={logo} alt="" className="h-16 w-auto max-w-40 object-contain" />}
+          <h1 className="m-0 font-display text-3xl leading-tight font-bold text-balance break-words text-primary">Register for {e.name}</h1>
+          {(when || where) && <p className="m-0 text-base leading-relaxed">{when && <strong className="block font-semibold">{when}</strong>}{where}</p>}
+          {e.invitation && <p className="m-0 text-base">Invitation for {e.invitation.name}.{e.invitation.registered ? " You are already registered." : ""}</p>}
+          {(e.contactEmail || e.contactPhone) && (
+            <p className="m-0 max-w-full text-base break-words text-muted-foreground">
+              Questions?
+              {e.contactEmail && <span className="block">{e.contactEmail}</span>}
+              {e.contactPhone && <span className="block">{e.contactPhone}</span>}
+            </p>
+          )}
+        </div>
+        <section aria-label="Registration form" className="flex max-w-2xl min-w-0 flex-col gap-4">
+          {e.preview && <p className="m-0 rounded-md border px-3 py-2 text-sm">Preview. Registrations made here are test entries.</p>}
+          <div className="rounded-md border border-(--row-line) bg-card p-5 sm:p-8">
+            {message || !e.form ? <p className="m-0 text-base">{message}</p> : <PublicForm slug={slug} form={e.form} tokens={tokens} />}
+          </div>
+        </section>
+      </main>
+      <EventFooter />
     </>
-  );
-}
-
-function Section({ section: s }: { section: LandingSection }) {
-  const items = s.items ?? [];
-  return (
-    <section className="space-y-2">
-      {s.title && <h2 className="text-xl font-semibold">{s.title}</h2>}
-      {s.subtitle && <p className="text-muted-foreground">{s.subtitle}</p>}
-      {s.content && <p className="whitespace-pre-line">{s.content}</p>}
-      {s.type === "contact" && (
-        <p className="text-sm">{[s.email, s.phone, s.address].filter(Boolean).join(" · ")}</p>
-      )}
-      {items.length > 0 && (
-        <dl className="divide-y rounded-md border">
-          {items.map((it, i) => (
-            <div key={i} className="p-3 text-sm">
-              <dt className="font-medium">
-                {s.type === "faq" ? it.question : s.type === "schedule" ? [it.time, it.title].filter(Boolean).join("  ") : it.name}
-              </dt>
-              <dd className="text-muted-foreground">
-                {s.type === "faq" ? it.answer : s.type === "speakers" ? it.role : s.type === "pricing" ? [it.price, ...(it.features ?? [])].filter(Boolean).join(", ") : it.description}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </section>
   );
 }
