@@ -86,8 +86,8 @@ const settingsCards: SettingsCard[] = [
     href: "/settings/reports",
   },
   {
-    title: "Documentation and QA",
-    description: "What ROW does, its modules, API, flows and permissions, with the test results, bug list, security report and scaling plan",
+    title: "Guide and documentation",
+    description: "What each part of ROW is, why it is there and how to use it, in plain words. Below it the technical reference and test results",
     icon: BookOpen,
     href: "/document",
   },

@@ -2133,3 +2133,13 @@ breaking; a list nobody runs does not do that.
 - **Builder**: main colour, and picture upload for the banner and speakers (was: picture address fields).
 - **Fixed**: a package's Description was dropped on save, because Events stores package text as `features`. The box is now
   "What is included", one line each. Text typed there earlier was never stored.
+
+## 2026-12-16 (night): a guide for everyone in the documentation
+
+- Settings > "Guide and documentation" (was "Documentation and QA") opens on a Guide in plain words: what ROW is, a "Choose who you are"
+  list, 49 topics (what, why, how by role, good to know) and a word list. The old sections are under "Technical reference".
+- Text: `admin/src/app/document/guideTopics.ts`. Menu names are read from the real menus (`guide.ts`), with the live
+  hidden/shown state from Super Admin > Menus.
+- Search covers the guide, ignores filler words ("how do I ...") and puts the best hit first.
+- `guide.test.ts` fails when a club, district, AG or Super Admin menu page has no topic.
+- No API or database change. Still Super Admin only.

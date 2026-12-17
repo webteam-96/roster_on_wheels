@@ -4,6 +4,10 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-16 (night, NOT COMMITTED, NOT DEPLOYED): plain-language Guide in Super Admin > Guide and documentation** (`ROW-CHANGES.md`,
+last entry). Admin only. Text to correct: `admin/src/app/document/guideTopics.ts`. A new menu page needs a topic there or
+`guide.test.ts` fails. The technical reference below the Guide is still the data of 11 Dec.
+
 **2026-12-16 (evening): an event link opens an event website; the form is on its own page** (`ROW-CHANGES.md`, last entry).
 Admin only, no API or database change. Next, agreed with the owner: "Write it for me" in the landing page builder (a paragraph
 becomes draft sections, Claude, needs `Assistant:Anthropic:ApiKey` on the server; hidden without a key).

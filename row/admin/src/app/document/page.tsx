@@ -9,8 +9,10 @@ import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import { fmtInt } from "@/components/dashboard/formatters";
-import { cx } from "@/utils/cx";
-import { Empty, Pick, loadDoc } from "./docParts";
+import { Empty, loadDoc } from "./docParts";
+import { GUIDE_ENTRIES } from "./guide";
+import { GuideSection, WordsSection } from "./GuideSection";
+import { DocNav, DocPick } from "./DocNav";
 import { SECTIONS, buildSearchIndex, searchIndex, type SearchSources, type SectionId } from "./search";
 import { BugsSection } from "./sectionBugs";
 import { DesignSection } from "./sectionsDesign";
@@ -18,7 +20,7 @@ import { ApiSection, CatalogSection, CompetitorSection, FlowsSection, ModulesSec
 import { CoverageSection, MatrixSection, ResultsSection, ScalingSection, SecuritySection } from "./sectionsQa";
 
 const VIEWS: Record<SectionId, ComponentType<SectionProps>> = {
-  overview: OverviewSection, design: DesignSection, modules: ModulesSection, api: ApiSection, flows: FlowsSection, catalog: CatalogSection, competitor: CompetitorSection, matrix: MatrixSection,
+  guide: GuideSection, words: WordsSection, overview: OverviewSection, design: DesignSection, modules: ModulesSection, api: ApiSection, flows: FlowsSection, catalog: CatalogSection, competitor: CompetitorSection, matrix: MatrixSection,
   results: ResultsSection, bugs: BugsSection, security: SecuritySection, scaling: ScalingSection, coverage: CoverageSection,
 };
 
@@ -29,7 +31,7 @@ const MIN_QUERY = 2;
 function DocumentView() {
   const params = useSearchParams();
   const wanted = params.get("s");
-  const section: SectionId = SECTIONS.find((s) => s.id === wanted)?.id ?? "overview";
+  const section: SectionId = SECTIONS.find((s) => s.id === wanted)?.id ?? "guide";
   const item = params.get("i") ?? undefined;
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [sources, setSources] = useState<{ data: SearchSources; failed: string[] } | null>(null);
@@ -38,7 +40,7 @@ function DocumentView() {
   // ?s= section, ?i= the item it opens on, ?q= the search: a copied address opens the same view.
   const address = (s: SectionId, i: string | undefined, q: string) => {
     const p = new URLSearchParams();
-    if (s !== "overview") p.set("s", s);
+    if (s !== "guide") p.set("s", s);
     if (i) p.set("i", i);
     if (q.trim()) p.set("q", q.trim());
     const qs = p.toString();
@@ -67,15 +69,15 @@ function DocumentView() {
     return () => { live = false; };
   }, [active, sources]);
 
-  const index = useMemo(() => buildSearchIndex(sources?.data ?? {}), [sources]);
+  const index = useMemo(() => [...GUIDE_ENTRIES, ...buildSearchIndex(sources?.data ?? {})], [sources]);
   const groups = useMemo(() => (active ? searchIndex(index, query) : []), [active, index, query]);
   const View = VIEWS[section];
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <AgHero title="Documentation and QA" />
+      <AgHero title="Guide and documentation" />
 
-      <SearchField aria-label="Search the documentation" placeholder="Search modules, routes, endpoints, features, flows, design and bugs" value={query} onChange={onQuery} isLoading={active && !sources} />
+      <SearchField aria-label="Search the documentation" placeholder="What do you want to know? For example: add a member" value={query} onChange={onQuery} isLoading={active && !sources} />
 
       {active && (
         <AgCard ariaLabel="Search results">
@@ -110,30 +112,8 @@ function DocumentView() {
       )}
 
       <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
-        <nav aria-label="Sections" className="sticky top-24 hidden lg:block">
-          <AgCard padded={false} className="p-2" as="div">
-            <ol className="m-0 list-none p-0">
-              {SECTIONS.map((s, i) => (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    aria-current={s.id === section ? "page" : undefined}
-                    onClick={() => go(s.id)}
-                    className={cx(
-                      "flex w-full cursor-pointer gap-2 rounded-md px-3 py-2 text-start text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
-                      s.id === section ? "bg-accent-950 font-semibold text-white" : "text-text-primary hover:bg-background-secondary-default",
-                    )}
-                  >
-                    <span className="w-5 shrink-0 tabular-nums opacity-70">{i + 1}</span>{s.title}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </AgCard>
-        </nav>
-        <div className="lg:hidden">
-          <Pick label="Section" value={section} onChange={(s) => go(s)} options={SECTIONS.map((s, i) => [s.id, `${i + 1}. ${s.title}`])} className="w-full" />
-        </div>
+        <DocNav section={section} item={item} go={go} />
+        <DocPick section={section} item={item} go={go} />
         <div ref={content} className="flex min-w-0 scroll-mt-24 flex-col gap-6">
           <View key={`${section}:${item ?? ""}`} item={item} go={go} />
         </div>
