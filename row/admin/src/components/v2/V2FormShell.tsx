@@ -16,7 +16,8 @@
  */
 
 import { useCallback, useMemo, type ReactNode } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RiArrowLeftLine, RiCloseLine, RiSave3Line, RiSendPlaneLine } from "@remixicon/react";
 import { Button, ButtonLink, buttonStyles } from "@/components/base/buttons/button";
 import { cx } from "@/utils/cx";

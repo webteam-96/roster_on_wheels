@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Pencil, Trash2, Globe, MapPin, Building2 } from "@/components/icons";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import RotaryLoader from "@/components/RotaryLoader";
 
 interface ZoneTableProps {

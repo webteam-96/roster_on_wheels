@@ -2,7 +2,8 @@
 
 import { currencySymbol } from "@/lib/appFormat";
 import { useState, useEffect } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getTrfYears, getClub } from "@/services/api";
 import { ReportYear } from "@/types/clubMonthlyReport";
 import { Button } from "@/components/ui/button";

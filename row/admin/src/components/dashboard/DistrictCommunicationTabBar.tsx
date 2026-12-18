@@ -21,7 +21,8 @@
  * Added 2026-07-10 per user request "static tab bar like foundation menu".
  */
 
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 
 type TabKey = "events" | "announcements" | "documents" | "newsletters" | "greetings";

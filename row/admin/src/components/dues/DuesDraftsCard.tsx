@@ -4,7 +4,7 @@
 // shown above the dues list with Continue / Discard. Renders nothing when there are none.
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { DuesDraft, DuesDraftKind, deleteDuesDraft, formatDraftTime, listDuesDrafts } from "@/lib/duesDraft";
 import { Badge } from "@/components/ui/badge";

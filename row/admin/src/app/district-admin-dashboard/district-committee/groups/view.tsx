@@ -12,7 +12,8 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RotaryYear } from "@/types/rotaryYear";
 import {
   getCommitteeGroups, getCommitteeGroupAvailableYears,

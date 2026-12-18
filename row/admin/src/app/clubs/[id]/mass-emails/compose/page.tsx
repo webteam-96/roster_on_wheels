@@ -3,7 +3,8 @@
 import { rotaryYearOf } from "@/lib/format";
 import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { createMassEmail, updateMassEmail, sendMassEmail, getMassEmailDetail, getClub, getSubGroups, getSubGroupClubMembers, getClubSubGroupAvailableYears, getMassEmailRecipientCount, getClubCreditBalance } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button, Input, Label, Textarea, Card, CardContent, CardHeader, CardTitle, Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";

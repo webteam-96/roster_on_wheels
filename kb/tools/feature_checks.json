@@ -1023,6 +1023,14 @@
       "checks": [
         "rotary_differences_jobs"
       ]
+    },
+    {
+      "from": "ROW",
+      "id": "page-curtain",
+      "name": "Page changes behind a curtain, tabs in place, no page-load screen",
+      "checks": [
+        "page_curtain"
+      ]
     }
   ]
 }

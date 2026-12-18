@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Download, Mail, MoreHorizontal, Receipt, CreditCard, Pencil, Paperclip, Send } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 

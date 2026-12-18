@@ -12,7 +12,7 @@ import {
 import { MoreVertical, Pencil, Trash2, Building2, Users, MapPin, Calendar } from "@/components/icons";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import RotaryLoader from "@/components/RotaryLoader";
 import { formatMeetingTime12Hour } from "@/lib/dateUtils";
 

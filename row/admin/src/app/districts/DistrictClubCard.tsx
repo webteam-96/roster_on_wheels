@@ -3,7 +3,7 @@
 // AG-design club tile for the district / zone club lists (3 Dec). Same click routing and actions as
 // components/ClubCard (kept for /clubs, owned by another group): only the look is forked.
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { ClubListItem } from "@/types/club";
 import { getPhotoUrl } from "@/services/api";
 import { AgPill } from "@/components/ag/AgUi";

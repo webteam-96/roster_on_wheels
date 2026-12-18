@@ -14,7 +14,8 @@
 
 import { startTransition, useState, useEffect, useCallback, type ReactNode } from "react";
 import { useFeature } from "@/contexts/BrandContext";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   getClubInfoForDistrict, getClubMembers, getClubMemberDetail,

@@ -18,7 +18,8 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   getDistrictMassEmailList, deleteDistrictMassEmail, sendDistrictMassEmail, getDistrict,
 } from "@/services/api";

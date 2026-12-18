@@ -16,7 +16,8 @@
 import { DISTRICT_AWARDS_TAB_VISIBLE } from "@/lib/districtAwardsFlag";
 import { ChevronRight, Loader2, Download, FileText, Mail, Settings } from "@/components/icons";
 import { startTransition, useMemo, useState, useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
 import { fmtInt } from "@/components/dashboard/formatters";
 import DistrictAwardsModule from "@/app/district-admin-dashboard/_goal-forms/DistrictAwardsModule";

@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth, decodeJwt } from "@/contexts/AuthContext";
 import { ArrowLeft } from "@/components/icons";
 

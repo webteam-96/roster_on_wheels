@@ -18,7 +18,8 @@ import RequiredNote from "@/components/form/RequiredNote";
  */
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useRouter, useSearchParams, useParams } from "next/navigation";
+import { useSearchParams, useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { SubGroupMember, SubGroupDetail } from "@/types/subGroup";
 import {
   getDistrictSubGroupDetail,

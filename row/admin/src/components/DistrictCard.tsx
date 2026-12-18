@@ -5,7 +5,7 @@ import { DistrictListItem } from "@/types/district";
 import { getPhotoUrl } from "@/services/api";
 import { AgPill } from "@/components/ag/AgUi";
 import { AgClubMark } from "@/components/ag/AgClubMark";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { cx } from "@/utils/cx";
 import DistrictRowActions from "@/components/DistrictRowActions";
 

@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 

@@ -5,7 +5,7 @@
 // the add form. When `message` is empty, it navigates directly (no gate).
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Plus, Info } from "@/components/icons";
 import AlertModal from "@/components/AlertModal";
 import RotaryLoader from "@/components/RotaryLoader";

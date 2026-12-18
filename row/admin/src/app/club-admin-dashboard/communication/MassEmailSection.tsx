@@ -8,7 +8,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { stackOnMobile } from "@/app/club-admin-dashboard/stackTable";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getMassEmailList, deleteMassEmail, sendMassEmail } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYearless, isCurrentYearSelected, heldYearLabels } from "@/lib/adminYears";

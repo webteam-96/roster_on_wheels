@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { ArrowLeftRight, Check, ChevronUp, Building2, Search } from "@/components/icons";
 import { resolveDashboardLanding, getDistrictAllClubsForAdmin, type DashboardEntry } from "@/services/api";
 import { useAuth, useSelectedClub, useSelectedDistrict } from "@/contexts/AuthContext";

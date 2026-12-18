@@ -4,7 +4,8 @@ import { toast } from "@/hooks/use-toast";
 import { currencySymbol } from "@/lib/appFormat";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   getPublicMembershipDues, searchMembershipDuesMembers,
   getMemberDuesStatus, sendMembershipDuesOtp, verifyMembershipDuesOtp,

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { cx } from "@/utils/cx";
 
 /** Corner piece that rounds the navy hero where it meets the notch (an inverted radius). */
@@ -60,7 +61,7 @@ export default function HeroTabs({ tabs, label }: { tabs: { href: string; label:
 
   return (
     // max-w: on a narrow screen the strip stays inside the hero (room left for the 20px corner) and scrolls sideways.
-    <nav aria-label={label} className="absolute -start-px -top-px max-w-[calc(100%-19px)] rounded-ee-[20px] bg-background-full pe-2 pb-2">
+    <nav aria-label={label} data-curtain="off" className="absolute -start-px -top-px max-w-[calc(100%-19px)] rounded-ee-[20px] bg-background-full pe-2 pb-2">
       <span aria-hidden className="pointer-events-none absolute start-full top-0 size-5" style={{ background: CORNER }} />
       <span aria-hidden className="pointer-events-none absolute start-0 top-full size-5" style={{ background: CORNER }} />
       {/* -m/p: room for the focus ring, which the scroll box would clip. */}

@@ -11,7 +11,8 @@ import RequiredNote from "@/components/form/RequiredNote";
 // group page (where the sub-group list lives).
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   createCommitteeSubGroup, createSubGroupCommitteeMember, getCommitteeGroupById,
   searchDistrictCommitteeMembers, uploadCommitteePhoto, getPhotoUrl,

@@ -14,7 +14,8 @@
  * previously only on the membership page.
  */
 
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 
 type TabKey = "directory" | "districtCommittee" | "assistantGovernors" | "clubs";

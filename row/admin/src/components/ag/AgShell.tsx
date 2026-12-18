@@ -400,7 +400,7 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
                 // Section header: which menu item you are in, and its pages as tabs. The navy pill glides to the open
                 // page; the header stays still while the page under it changes. Each tab is its own URL. The links (not the
                 // <li>s) are `relative`: Glide measures offsetLeft from the list, and the text must sit above the pill.
-                <nav aria-label={`${currentItem.section} pages`} className="mb-5 flex">
+                <nav aria-label={`${currentItem.section} pages`} data-curtain="off" className="mb-5 flex">
                   <div className="min-w-0 max-w-full flex-1 overflow-x-auto [scrollbar-width:none]">
                     <ul className="relative m-0 inline-flex list-none items-center gap-1 rounded-lg bg-accent-950 p-1">
                       <Glide className="rounded-md bg-marigold" />

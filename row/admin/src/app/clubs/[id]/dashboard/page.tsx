@@ -17,7 +17,7 @@ import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPage
 import { Building2, ExternalLink, FileText, ChevronDown, ChevronUp, Image as ImageIcon } from "@/components/icons";
 
 import DashboardModuleGrid from "@/components/DashboardModuleGrid";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
 import { safeReturnPath } from "@/lib/returnUrl";

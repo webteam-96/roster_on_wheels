@@ -11,7 +11,8 @@
 
 import { startTransition, useEffect, useState, useCallback, useMemo } from "react";
 import { isAnnualOnlyCategory } from "@/lib/goalCategories";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { ArrowLeft, Download, Loader2 } from "@/components/icons";
 import { saveAs } from "file-saver";
 import ProtectedRoute from "@/components/ProtectedRoute";

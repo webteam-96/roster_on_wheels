@@ -2,7 +2,7 @@
 
 import { SaBack } from "@/app/settings/_ag/SaParts";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { createZone } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";

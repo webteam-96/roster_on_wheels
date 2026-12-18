@@ -42,7 +42,8 @@ import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPage
 import { cx } from "@/utils/cx";
 import { RecordLoading } from "../../../../recordParts";
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import Link from "next/link";
 import {
   ArrowLeft, ArrowRight, Plus, Pencil, Trash2, Calendar, DollarSign,

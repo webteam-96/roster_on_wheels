@@ -6,7 +6,8 @@ import RequiredNote from "@/components/form/RequiredNote";
 // districtId from useAuth(); routes/returnTo use /district-admin-dashboard/... V2 paths.
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   getSubGroupCommitteeMembers, createSubGroupCommitteeMember, updateSubGroupCommitteeMember,
   deleteSubGroupCommitteeMember, searchDistrictCommitteeMembers, uploadCommitteePhoto,

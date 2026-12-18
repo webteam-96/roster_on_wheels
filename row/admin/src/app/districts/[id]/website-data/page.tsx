@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getDistrict } from "@/services/api";
 import { AgCard, AgPage } from "@/components/ag/AgUi";
 import { Button as AgButton } from "@/components/base/buttons/button";

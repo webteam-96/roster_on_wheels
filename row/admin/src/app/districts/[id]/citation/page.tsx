@@ -4,7 +4,8 @@ import DOMPurify from "dompurify";
 
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import "react-quill-new/dist/quill.snow.css";
 import { fileTimestamp } from "@/lib/dateUtils";
 

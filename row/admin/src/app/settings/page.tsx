@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { BookOpen, Building2, MapPin, LayoutGrid, Settings, Calendar, Globe, Palette, Target, Layers, Wallet, CreditCard, QrCode, BadgeDollarSign, Coins, Crown, History, Megaphone, Search, UserCog2, MonitorSmartphone, UserCircle2, FileBarChart, ClipboardList, ShieldCheck, Bell, Smartphone, Wrench, Mail, RefreshCw, type LucideIcon } from "@/components/icons";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useFeature } from "@/contexts/BrandContext";
 import { useIsPathOff } from "@/components/FeatureGate";

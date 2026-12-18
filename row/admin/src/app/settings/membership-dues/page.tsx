@@ -21,7 +21,7 @@ import { Input } from "@/app/settings/_ag/agUiCompat";
 
 import { Label } from "@/app/settings/_ag/agUiCompat";
 import RotaryLoader from "@/components/RotaryLoader";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { appLocale } from "@/lib/appFormat";

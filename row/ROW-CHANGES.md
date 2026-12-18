@@ -2143,3 +2143,23 @@ breaking; a list nobody runs does not do that.
 - Search covers the guide, ignores filler words ("how do I ...") and puts the best hit first.
 - `guide.test.ts` fails when a club, district, AG or Super Admin menu page has no topic.
 - No API or database change. Still Super Admin only.
+
+## 2026-12-18: page changes run behind a curtain, no white loading screen
+
+- Owner: no click may show a "page load"; use a curtain transition like motion.dev's "curtains, mixed". The old
+  `NavigationLoader` put a white screen with a spinner over every page on every link click, tabs included (AG and club
+  dashboards excepted).
+- `admin/src/components/NavigationLoader.tsx` is now the curtain: six navy blinds close from the top, one after another,
+  over the old page; the link's navigation is held until they are closed; then the whole curtain wipes away upwards.
+  A loader appears on the curtain only when the next page takes longer than 250 ms after the cover. Everywhere, all roles.
+- No curtain for tabs: a link that only changes the query (`?tab=`), or one inside `role="tablist"` or
+  `data-curtain="off"` (AgShell section tabs, HeroTabs such as Settings > System), swaps in place with the existing crossfade.
+- The AgShell view-transition crossfade is switched off while the curtain is up (`styles/page-transitions.css`): the
+  browser paints view transitions above every element, so the new page showed through the closing curtain.
+- Full page reloads removed: member table row click (`router.push`), Club Committees "Open Sub Groups", and internal links
+  on the legal, about, contact and invite pages (now `<Link>`).
+- Buttons too: every `useRouter` now comes from `admin/src/lib/curtainRouter.ts` (same API as Next's). `push` / `replace`
+  to another page close the curtain first; a query-only change goes at once. 226 files had their import switched.
+- Checks: `kb/tools/page_curtain_e2e.py` (browser, in `feature_checks.json` as `page-curtain`) and
+  `admin/src/lib/curtainRouter.test.ts`.
+- Not changed: page data that loads after the page appears still shows each page's own skeleton.

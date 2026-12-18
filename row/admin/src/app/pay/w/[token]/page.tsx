@@ -15,7 +15,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   Search, Mail, Globe, Megaphone, BarChart3,
   CheckCircle2, ShieldCheck, Zap, Lock, Check,

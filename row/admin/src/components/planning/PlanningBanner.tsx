@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Button } from "@/components/ui/button";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import { useFormat } from "@/hooks/useFormat";

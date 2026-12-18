@@ -11,7 +11,8 @@ import RequiredNote from "@/components/form/RequiredNote";
 // land on the new group's detail page so sub-groups can be added next.
 
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RotaryYear } from "@/types/rotaryYear";
 import {
   createCommitteeGroup, createGroupMember, getRotaryYears, getDistrict,

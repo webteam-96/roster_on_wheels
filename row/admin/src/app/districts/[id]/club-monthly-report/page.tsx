@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getDistrictReportYears, getDistrictReportMonths, getDistrict } from "@/services/api";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AgCard, AgPage, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";

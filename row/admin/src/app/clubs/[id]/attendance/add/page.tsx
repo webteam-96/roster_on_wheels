@@ -4,7 +4,8 @@ import { RecordLoading, FormHead, FormFoot } from "../../recordParts";
 
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getClub, createAttendance, getClubMembersForAttendance } from "@/services/api";
 import { ClubMemberSimple } from "@/types/attendance";
 import { Button, Input, Label, Textarea } from "@/components/sa/SaUi";

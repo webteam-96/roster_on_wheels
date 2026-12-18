@@ -25,7 +25,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { stackOnMobile } from "@/app/club-admin-dashboard/stackTable";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RiAddLine, RiExternalLinkLine, RiFileCopyLine, RiFileExcel2Line, RiGroupLine, RiLinksLine, RiPencilLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
 import { Chip } from "@/components/base/badges/chip";

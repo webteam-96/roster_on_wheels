@@ -2,7 +2,7 @@
 
 import { clubWebsiteUrl, districtWebsiteUrl } from "@/lib/clubWebsite";
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { RiArrowRightSLine, RiErrorWarningLine, RiSearchLine } from "@remixicon/react";
 import ProtectedRoute from "@/components/ProtectedRoute";

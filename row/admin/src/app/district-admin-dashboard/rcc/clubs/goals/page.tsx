@@ -5,7 +5,8 @@
 // Membership / Foundation on their section's heading bar. ?clubId=&club=<name>[&yearId=]
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { AgCard, AgPage, AgPill, AgSectionHead } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";

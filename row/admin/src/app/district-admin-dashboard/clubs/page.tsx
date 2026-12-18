@@ -19,7 +19,8 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { ClubListItem } from "@/types/club";
 import { PagedResult } from "@/types/member";
 import { getDistrict, getClubs, deleteClub, getPhotoUrl } from "@/services/api";

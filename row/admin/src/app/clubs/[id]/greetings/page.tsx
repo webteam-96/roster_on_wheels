@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getClub, getGreetingSettings, updateGreetingSettings } from "@/services/api";
 import { UpdateGreetingSettingsRequest } from "@/types/greeting";
 import { Button, Input, Label, Switch, Textarea } from "@/components/sa/SaUi";

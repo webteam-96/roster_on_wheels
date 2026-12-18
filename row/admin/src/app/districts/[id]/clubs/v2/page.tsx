@@ -19,7 +19,8 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import Image from "next/image";
 import Link from "next/link";
 import { ClubListItem } from "@/types/club";

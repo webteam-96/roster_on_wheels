@@ -15,7 +15,8 @@ import RequiredNote from "@/components/form/RequiredNote";
  */
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import Image from "next/image";
 import { RotaryYear } from "@/types/rotaryYear";
 import {

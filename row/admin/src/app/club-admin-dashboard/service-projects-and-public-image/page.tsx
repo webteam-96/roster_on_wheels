@@ -3,7 +3,8 @@
 // BoardUI edition (2026-12-02): AgCard / AgKpi / AgTable / Chip / Tabs / SegmentedControl / Button. Data and behaviour as before.
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import AgTabSwap from "@/components/ag/AgTabSwap";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   RiArrowDownSLine, RiArrowRightSLine, RiDeleteBinLine, RiEdit2Line, RiEyeLine, RiPuzzleLine, RiRestartLine,
 } from "@remixicon/react";

@@ -5,7 +5,7 @@ import { SaBack } from "@/app/settings/_ag/SaParts";
 import { AgCard } from "@/components/ag/AgUi";
 import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { CreateModuleRequest, ModuleCategory } from "@/types/module";
 import { createModule, getModuleCategories, uploadModuleIcon, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";

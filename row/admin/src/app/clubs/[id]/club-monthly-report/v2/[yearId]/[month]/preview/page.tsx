@@ -15,7 +15,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   ArrowLeft, Upload, Calendar, DollarSign, Users, FolderOpen,
   FileText, Info,

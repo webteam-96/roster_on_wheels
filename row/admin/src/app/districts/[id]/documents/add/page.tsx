@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getDistrict, createDistrictDocument, uploadDistrictDocumentFile } from "@/services/api";
 import { documentUploadHint, validateDocumentFile, describeUploadError, DOC_EXTENSIONS } from "@/lib/uploadValidate";
 import { Button } from "@/components/sa/SaUi";

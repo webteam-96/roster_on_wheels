@@ -11,7 +11,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   Search, Trash2, AlertTriangle, X, Eye, Pencil,
 } from "@/components/icons";

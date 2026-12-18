@@ -8,7 +8,8 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { ssoExchange, resolveDashboardLanding } from "@/services/api";
 import RotaryLoader from "@/components/RotaryLoader";

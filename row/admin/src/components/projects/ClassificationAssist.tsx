@@ -17,7 +17,7 @@
  */
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Search, Sparkles, Loader2, Check, ArrowRightLeft, Lock } from "@/components/icons";
 import {
   searchProjectClassifications,

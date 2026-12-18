@@ -76,7 +76,7 @@ open the file for the text. Do not edit by hand.
 
 ## row (80 documents)
 
-- **row/HANDOFF.md** (74 KB)
+- **row/HANDOFF.md** (76 KB)
   - ROW: session handoff (read this first)
   -   14 Dec 2026 evening: RIZones modules "zero errors" round DONE (uncommitted)
   -   Ground rules (from the user)
@@ -114,8 +114,10 @@ open the file for the text. Do not edit by hand.
   -   Configuration (set per server as environment variables; never commit values)
   -   Checks
   -   Refreshing from a newer RIZones copy
-- **row/ROW-CHANGES.md** (201 KB)
+- **row/ROW-CHANGES.md** (212 KB)
   - ROW changes to consider later
+  -   2026-12-16: District dues fixes (not built, not deployed)
+  -   2026-12-16: Service Hours module removed (owner; not built, not deployed)
   -   2026-12-14: Events catch-up to 9bcc0d37 (uncommitted, not deployed)
   -   2026-12-11: QA bug-fix round (uncommitted, not deployed)
   -   2026-12-10: Super Admin > Menus, a switch for every club and district menu entry (owner; uncommitted, done)
@@ -138,9 +140,7 @@ open the file for the text. Do not edit by hand.
   -   2026-11-30: Super Admin live test fixes (owner; not deployed)
   -   2026-11-30: strict live testing of web + app, and the fixes (owner)
   -   2026-11-30: RIZones 17-20 Nov gap ported (owner; not committed)
-  -   2026-11-28: admin design reverted to 24 Nov, features kept (owner, 27 Nov; branch `fix/admin-design-revert`)
-  -   2026-11-27: district websites on the club-site wildcard (owner; not committed)
-  - … 57 more headings
+  - … 67 more headings
 - **row/STATUS-REPORT.md** (6 KB)
   - ROW status report (updated 2026-10-23, evening)
   -   Done (verified on a local copy of production, `row_prod_copy`)
@@ -678,7 +678,7 @@ open the file for the text. Do not edit by hand.
   -   Server setup
   -   Options
 
-## reference (432 documents)
+## reference (431 documents)
 
 - **reference/RotaryIndia_Admin_API_Claude/Announcements.txt** (0 KB)
   - _Announcements:_
@@ -2654,8 +2654,6 @@ open the file for the text. Do not edit by hand.
   - _Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)_
 - **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/README.txt** (2 KB)
   - _Badge fonts (P07b decision 7, D-70), embedded in Kaizen.Infrastructure so every server prints the same. The list of_
-- **reference/kaizen_events_merge/deploy/README-2026-12-14.txt** (1 KB)
-  - _Build 2026-12-14 from main 9bcc0d37 (previous build: 032171b9, 2026-12-10)_
 - **reference/kaizen_events_merge/deploy/backend/LandingTemplates/CREDITS.md** (2 KB)
   - Landing template pictures
 - **reference/kaizen_events_merge/deploy/frontend/fonts/OFL-Outfit.txt** (4 KB)
@@ -2776,8 +2774,14 @@ open the file for the text. Do not edit by hand.
   -   1. How it was run
   -   2. Checks and results
   -   3. Conclusion
-- **reference/kaizen_events_merge/docs/08-plan-status.md** (135 KB)
+- **reference/kaizen_events_merge/docs/08-plan-status.md** (147 KB)
   - 08 — Plan status
+  -   Merge-rerun fixes
+  -   Super admin "Add registration" (branch `worktree-agent-a02f1d0d121d797e4`, not merged)
+  -   P03e and merge-rerun leftovers (branch `worktree-agent-af3ea4de5ad568284`)
+  -   P08h progress: stall booking for delegates (branch `worktree-agent-a5d1b06e0b2f587ac`)
+  -   KE form look: theme, submit text, section title and display flags (merge audit row 13, requested by the user directly)
+  -   Platform leads: registration and operations leads for the whole platform (branch `worktree-agent-a2118aac7db90e6b6`)
   -   Event setup plan, step 5: handoff notices and comments on setup items (branch `worktree-agent-a08b00e57c08c2db1`)
   -   Event setup plan, step 4: every approval goes to the super admin (branch `worktree-agent-a449986784bbca105`)
   -   Full backend suite on main 2987c4fb (overnight 2026-12-06)
@@ -2796,13 +2800,7 @@ open the file for the text. Do not edit by hand.
   -   D-57 panel fixes (requested by the user directly)
   -   D-65 payment flow fixes (approved by the user)
   -   D-66 splits missing safety net (requested by the user directly)
-  -   D-63 badge templates usability redesign and D-59 designer text features (requested by the user directly)
-  -   Form link /register/:slug (requested by the user directly)
-  -   Batch 2 merged into main (main-b2)
-  -   Big check A merged into main (batch-a)
-  -   D-69 multi-select delete (bulk-delete, merged)
-  -   Check F merged into main (confirm-dialogs)
-  - … 16 more headings
+  - … 22 more headings
 - **reference/kaizen_events_merge/docs/09-parity-audit.md** (78 KB)
   - 09 — Feature-parity audit (Kaizen Events, Udhyam Bharat, Kaizen-QR)
   -   1. Summary counts
@@ -2839,7 +2837,7 @@ open the file for the text. Do not edit by hand.
   -   Totals
   -   Exact find commands used
   -   Lists
-- **reference/kaizen_events_merge/docs/migration-runbook.md** (33 KB)
+- **reference/kaizen_events_merge/docs/migration-runbook.md** (37 KB)
   - Migration runbook (P13a: foundation, tenancy and the event reconciliation report; P13b: people; P13c: forms, registrations and members)
   -   Rules that never change
   -   1. Get the inputs (outside git)

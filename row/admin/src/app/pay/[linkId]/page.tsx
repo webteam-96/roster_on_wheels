@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   getPublicEventLink, getPublicEventClubs, searchPublicEventMembers,
   sendPublicEventOtp, verifyPublicEventOtp, createPublicEventOrder,

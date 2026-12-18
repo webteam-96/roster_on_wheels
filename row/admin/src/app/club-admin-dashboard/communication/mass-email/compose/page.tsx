@@ -9,7 +9,8 @@
 
 import { rotaryYearOf } from "@/lib/format";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   createMassEmail, updateMassEmail, sendMassEmail, getMassEmailDetail, getClub,
   getSubGroups, getSubGroupClubMembers, getClubSubGroupAvailableYears,

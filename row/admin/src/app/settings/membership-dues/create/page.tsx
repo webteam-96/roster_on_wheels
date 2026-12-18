@@ -12,7 +12,8 @@ import { RiArrowLeftLine, RiArrowRightLine, RiSave3Line } from "@remixicon/react
 import DateField from "@/components/DateField";
 import dynamic from "next/dynamic";
 import "react-quill-new/dist/quill.snow.css";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 
 // ReactQuill — client-only so SSR doesn't trip on `document`. Same setup the
 // club-side membership-dues v2 edit page uses, so SuperAdmin and Club Admin

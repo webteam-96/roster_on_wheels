@@ -16,7 +16,8 @@ import RequiredNote from "@/components/form/RequiredNote";
  */
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RotaryYear } from "@/types/rotaryYear";
 import { getCommitteeMembers, getCommitteeMemberAvailableYears, createCommitteeMember, updateCommitteeMember, deleteCommitteeMember, searchDistrictCommitteeMembers, uploadCommitteePhoto, getRotaryYears, getDistrict, getPhotoUrl, reorderCommitteeMembers } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";

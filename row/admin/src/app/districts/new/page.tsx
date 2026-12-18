@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense, useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { createDistrict, uploadDistrictLogo, getZones, getZone } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import SuccessAlert from "@/components/SuccessAlert";

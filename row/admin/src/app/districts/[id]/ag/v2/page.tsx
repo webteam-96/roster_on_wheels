@@ -16,7 +16,8 @@ import RequiredNote from "@/components/form/RequiredNote";
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getAGs, getAGYearsWithData, getRotaryYears, getAvailableClubsForAG, saveAG, deleteAGByMember, searchMembersForAG, getDistrict, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";

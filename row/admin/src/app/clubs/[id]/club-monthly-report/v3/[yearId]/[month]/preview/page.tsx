@@ -14,7 +14,8 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useParams, useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { ArrowLeft, CheckCircle2, Download, FileText, Loader2, Upload } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";

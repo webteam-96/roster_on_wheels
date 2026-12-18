@@ -3,7 +3,7 @@
 // Event overview (M06 status and toggles, M07 share link, M24 dashboard figures).
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Pencil } from "@/components/icons";
 import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
 import { Button, ButtonLink } from "@/components/base/buttons/button";

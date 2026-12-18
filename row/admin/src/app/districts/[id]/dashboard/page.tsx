@@ -7,7 +7,8 @@ import { getDistrictDashboard, getDistrictCreditBalance, getModulesComingSoon, g
 import type { ClubListItem } from "@/types/club";
 import type { District } from "@/types/district";
 import WebsiteStatusPill from "@/components/WebsiteStatusPill";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
 import { AG, AgCard, AgError, AgPage, AgPageSkeleton, AgPill, AgSectionHead, AgBento } from "@/components/ag/AgUi";

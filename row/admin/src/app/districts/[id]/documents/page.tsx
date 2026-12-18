@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { safeReturnPath } from "@/lib/returnUrl";
 import { DocumentListItem } from "@/types/document";
 import { getDistrict, getDistrictDocuments, deleteDistrictDocument } from "@/services/api";

@@ -23,7 +23,8 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { plainActivities } from "@/components/goal-flow/common";
 import RccSetPointsTab from "@/components/goal-flow/RccSetPointsTab";
 import dynamic from "next/dynamic";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import "react-quill-new/dist/quill.snow.css";
 import { fileTimestamp } from "@/lib/dateUtils";
 

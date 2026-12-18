@@ -11,7 +11,8 @@
  * (read directly, or parsed out of ?returnTo on the add/edit pages).
  */
 
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFeatureOn } from "@/components/FeatureGate";
 

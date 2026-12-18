@@ -2,7 +2,8 @@
 
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RiAddLine, RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 import { getClubAdminDashboardRotaryNetwork, deletePotentialMember, getRotaryOrgTerminatedMembers } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";

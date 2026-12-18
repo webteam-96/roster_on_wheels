@@ -3,7 +3,8 @@
 import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import { useState } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { recordOfflinePayment } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button, Input, Label, Textarea, Switch, Card, CardContent, CardHeader, CardTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";

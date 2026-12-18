@@ -22,7 +22,8 @@
 
 import { siteUrl } from "@/lib/clubWebsite";
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDistrictWebsiteStatus } from "@/services/api";
 import {

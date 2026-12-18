@@ -18,7 +18,8 @@ import DOMPurify from "dompurify";
  */
 
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   getDistrictMassEmailDetail, sendDistrictMassEmail, deleteDistrictMassEmail, getDistrict,
 } from "@/services/api";

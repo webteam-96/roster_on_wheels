@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import MemberForm from "@/components/MemberForm";
 import FoundationDesignationsCard from "@/components/membership/FoundationDesignationsCard";
 import { MembershipRiFieldsCard } from "@/components/membership/MembershipRiFieldsCard";

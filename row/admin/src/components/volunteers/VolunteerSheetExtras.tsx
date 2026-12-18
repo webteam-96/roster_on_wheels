@@ -8,7 +8,7 @@
 
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Archive, Copy, Loader2, Mail, Plus, RotateCcw, Save, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

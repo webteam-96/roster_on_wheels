@@ -17,7 +17,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useFeature } from "@/contexts/BrandContext";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getClubInfoForDistrict, getClubMembers, getClubMemberDetail, getBoardOfDirectors, getBoardYearsByClub, getUpcomingEvents, getNewsletters, getClubProjectsView, getClubProjectsAvailableYears, getPhotoUrl, getCurrentRotaryYear } from "@/services/api";
 import { ClubMemberItem } from "@/types/club";
 import { Button } from "@/components/ui/button";

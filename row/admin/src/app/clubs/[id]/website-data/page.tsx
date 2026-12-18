@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Club } from "@/types/club";
 import { WebsiteDataModule } from "@/types/websiteDataModule";
 import { getClub, getWebsiteDataModules, getClubHasWebsite } from "@/services/api";

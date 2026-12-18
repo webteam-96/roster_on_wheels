@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreVertical, Pencil, Trash2, MapPin, Building2, Users, Globe } from "@/components/icons";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import RotaryLoader from "@/components/RotaryLoader";
 
 interface ZoneCardProps {

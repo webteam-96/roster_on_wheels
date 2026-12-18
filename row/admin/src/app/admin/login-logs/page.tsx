@@ -5,7 +5,7 @@ import { SYSTEM_TABS } from "@/components/superadmin/superAdminNav";
 import { toast } from "@/hooks/use-toast";
 import { useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { parseDate, type CalendarDate } from "@internationalized/date";
 import { getLoginLogs } from "@/services/api";
 import { LoginAuditLog } from "@/types/auth";

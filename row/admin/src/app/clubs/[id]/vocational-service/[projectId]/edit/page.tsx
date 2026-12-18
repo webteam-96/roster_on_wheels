@@ -8,7 +8,8 @@ import { confirmDialog } from "@/lib/confirm";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { AreaOfFocus, Funding, ProjectPhotoInput } from "@/types/project";
 import {
   getClub,

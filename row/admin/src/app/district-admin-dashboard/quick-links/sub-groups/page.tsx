@@ -20,7 +20,8 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { SubGroup, SubGroupDetail } from "@/types/subGroup";
 import {
   getDistrictSubGroups,

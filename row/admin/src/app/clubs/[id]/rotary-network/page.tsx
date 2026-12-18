@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getClub } from "@/services/api";
 import { UserX, UserPlus } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";

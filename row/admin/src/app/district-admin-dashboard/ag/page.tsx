@@ -23,7 +23,8 @@ import RequiredNote from "@/components/form/RequiredNote";
  */
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   getAGs, getAGYearsWithData, getRotaryYears, getAvailableClubsForAG, saveAG,
   deleteAGByMember,

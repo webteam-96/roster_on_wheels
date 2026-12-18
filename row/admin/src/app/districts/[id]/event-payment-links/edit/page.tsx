@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getEventPaymentLinkDetail, updateEventPaymentLink, getEventRegistrations, saveEventRegistration, updateEventRegistration, deleteEventRegistration, getEventVendorSplits, saveEventVendorSplits, getEventDesignations, saveEventDesignation, deleteEventDesignation, getDistrict } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/sa/SaUi";

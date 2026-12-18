@@ -2,7 +2,8 @@
 
 import { Suspense, useState, useEffect } from "react";
 import DateField from "@/components/DateField";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { createClub, uploadClubLogo, getDistricts, getDistrict, getPhotoUrl } from "@/services/api";
 import { DistrictListItem } from "@/types/district";
 import { useAuth } from "@/contexts/AuthContext";

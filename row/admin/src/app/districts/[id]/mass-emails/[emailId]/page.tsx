@@ -2,7 +2,8 @@
 
 import DOMPurify from "dompurify";
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getDistrictMassEmailDetail, sendDistrictMassEmail, getDistrict } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import SuccessAlert from "@/components/SuccessAlert";

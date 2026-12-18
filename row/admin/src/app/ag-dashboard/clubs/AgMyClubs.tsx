@@ -5,7 +5,8 @@
 // merged tabs had, then projects by month and by avenue (owner 9 Dec: no project list here; a club's projects are on its own page). Four AG endpoints, all prefetched.
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RiArrowRightLine, RiDownloadLine, RiGlobalLine, RiSearchLine } from "@remixicon/react";
 import { getAgDashboardClubs, getAgDashboardEGovernance, getAgDashboardMembership, getAgDashboardProjects } from "@/services/api";
 import type {

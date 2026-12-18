@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getDistrict, createDistrictEventItem, uploadDistrictEventPhoto } from "@/services/api";
 import { Button } from "@/components/sa/SaUi";
 import { Input } from "@/components/sa/SaUi";

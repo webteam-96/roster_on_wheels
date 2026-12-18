@@ -6,6 +6,7 @@
  * (RootShell): its own header and footer.
  */
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { getPublicInvite, sendInviteRsvp, type PublicInvite } from "@/services/api";
@@ -130,8 +131,8 @@ export default function InvitePage() {
 
       <footer className="border-t border-slate-200 bg-card">
         <nav className="mx-auto flex max-w-xl justify-center gap-6 px-4 py-4 text-xs text-slate-500">
-          <a href={withBase("/terms-and-conditions")} className="hover:text-slate-800">Terms of Service</a>
-          <a href={withBase("/privacy-policy")} className="hover:text-slate-800">Privacy Policy</a>
+          <Link href="/terms-and-conditions" className="hover:text-slate-800">Terms of Service</Link>
+          <Link href="/privacy-policy" className="hover:text-slate-800">Privacy Policy</Link>
         </nav>
       </footer>
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import dynamic from "next/dynamic";
 import { Weblink } from "@/types/weblink";
 import { getDistrict, getDistrictWeblinks, createDistrictWeblink, updateDistrictWeblink, deleteDistrictWeblink, toggleDistrictWeblinkActive } from "@/services/api";

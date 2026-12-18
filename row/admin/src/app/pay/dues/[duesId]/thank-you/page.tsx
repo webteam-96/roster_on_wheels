@@ -2,7 +2,8 @@
 
 import { currencySymbol } from "@/lib/appFormat";
 import { useState, useEffect } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { verifyMembershipDuesPayment } from "@/services/api";
 import { getCurrencySymbol } from "@/lib/currency";
 import { Card, CardContent } from "@/components/ui/card";

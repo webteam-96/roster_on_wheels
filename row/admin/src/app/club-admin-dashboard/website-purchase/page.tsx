@@ -24,7 +24,7 @@ import { cx } from "@/utils/cx";
 
 import { startTransition, useCallback, useEffect, useState } from "react";
 import AgTabSwap from "@/components/ag/AgTabSwap";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   getWebsiteQuote, checkWebsiteSubdomain, createWebsiteOrder, verifyWebsiteOrder,

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { NewsletterListItem } from "@/types/newsletter";
 import { getClub, getNewsletters, deleteNewsletter, getNewsletterYears } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";

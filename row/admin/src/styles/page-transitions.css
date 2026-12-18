@@ -97,3 +97,11 @@
   ::view-transition-group(.hero-tab-label) { animation: none; }
   .hero-tab-ripple::after { animation: none; }
 }
+
+/* Page curtain (components/NavigationLoader): while it covers the screen, a view transition must not run, because the
+   browser paints view-transition snapshots above every element, the curtain included. */
+html[data-curtain]::view-transition-group(*),
+html[data-curtain]::view-transition-old(*),
+html[data-curtain]::view-transition-new(*) {
+  animation: none !important;
+}

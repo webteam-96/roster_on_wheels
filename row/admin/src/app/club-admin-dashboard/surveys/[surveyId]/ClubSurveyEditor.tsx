@@ -7,7 +7,7 @@
 
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   RiAddLine, RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiDeleteBinLine, RiDownloadLine, RiLockLine, RiSave3Line, RiSendPlaneLine,

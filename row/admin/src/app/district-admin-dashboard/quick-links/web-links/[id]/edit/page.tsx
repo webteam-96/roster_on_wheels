@@ -12,7 +12,8 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams, useParams } from "next/navigation";
+import { useSearchParams, useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { WeblinkTree } from "@/types/weblink";
 import { updateDistrictWeblink, getDistrictWeblinkTree } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";

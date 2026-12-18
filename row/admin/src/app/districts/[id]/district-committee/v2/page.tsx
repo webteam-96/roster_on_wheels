@@ -13,7 +13,8 @@
  */
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getDistrict } from "@/services/api";
 import { Button as AgButton } from "@/components/base/buttons/button";
 import { Users, UsersRound } from "@/components/icons";

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { recordOfflinePayment } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/sa/SaUi";

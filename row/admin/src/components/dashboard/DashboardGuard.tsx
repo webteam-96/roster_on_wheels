@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth } from "@/contexts/AuthContext";
 import type { RoleScopeDto, DistrictScopeDto } from "@/types/scope";
 import RotaryLoader from "@/components/RotaryLoader";

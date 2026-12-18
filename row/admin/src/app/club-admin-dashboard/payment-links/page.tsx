@@ -19,7 +19,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RiExternalLinkLine, RiFileChartLine, RiFileCopyLine, RiGroupLine, RiPencilLine } from "@remixicon/react";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { getEventPaymentLinks } from "@/services/api";

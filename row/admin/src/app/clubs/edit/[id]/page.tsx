@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import DateField from "@/components/DateField";
-import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getClub, updateClub, uploadClubLogo, getDistricts, getDistrict, getPhotoUrl } from "@/services/api";
 import { DistrictListItem } from "@/types/district";
 import { useAuth } from "@/contexts/AuthContext";

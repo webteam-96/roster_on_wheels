@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, Suspense } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { createDistrictMassEmail, updateDistrictMassEmail, sendDistrictMassEmail, getDistrictMassEmailDetail, getDistrict, getDistrictClubs, getDistrictSubGroups, getDistrictSubGroupAvailableYears, getDistrictMassEmailRecipientCount } from "@/services/api";
 import { Button } from "@/components/sa/SaUi";
 import { Input } from "@/components/sa/SaUi";

@@ -8,7 +8,7 @@
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowLeft, Download, Lock, Plus, Save, Send, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";

@@ -3,7 +3,8 @@
 import { moneyText } from "@/lib/money";
 import { confirmDialog } from "@/lib/confirm";
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { TrfFund, TrfContribution } from "@/types/trfContribution";
 import { ReportYear } from "@/types/clubMonthlyReport";
 import {

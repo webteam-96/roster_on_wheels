@@ -17,7 +17,8 @@
  * Added 2026-07-10 per user request "tab bar should be constant / static".
  */
 
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type TabKey = "projects" | "events";

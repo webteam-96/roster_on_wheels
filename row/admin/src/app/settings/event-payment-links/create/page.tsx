@@ -5,7 +5,8 @@ import { SaBack } from "@/app/settings/_ag/SaParts";
 import DOMPurify from "dompurify";
 
 import { useState, useEffect, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   createFullEventPaymentLink, updateFullEventPaymentLink,
   getEventPaymentLinkDetail,

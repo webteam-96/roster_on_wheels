@@ -16,7 +16,8 @@ import { toast } from "@/hooks/use-toast";
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   Upload, X, Star, Info, FileText, Camera, Calendar, Users, FileUp,
 } from "@/components/icons";

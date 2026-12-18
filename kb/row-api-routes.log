@@ -1158,6 +1158,8 @@ Mapped {api/membership-dues/{id}/export, Get}
 Mapped {api/membership-dues/{id}/create-google-sheet, Post}
 Mapped {api/membership-dues/{id}/delete-google-sheet, Delete}
 Mapped {api/menu-switches, Get}
+Mapped {api/menu-switches/testing, Get}
+Mapped {api/menu-switches/testing, Put}
 Mapped {api/menu-switches, Put}
 Mapped {api/mobile/ag-dashboard/available-years, Get}
 Mapped {api/mobile/ag-dashboard/clubs, Get}

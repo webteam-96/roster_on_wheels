@@ -4,7 +4,8 @@ import { useFeatureOn } from "@/components/FeatureGate";
 import { DISTRICT_AWARDS_TAB_VISIBLE } from "@/lib/districtAwardsFlag";
 import { startTransition, useState } from "react";
 import AgTabSwap from "@/components/ag/AgTabSwap";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 // Live module views rendered inline (embedded) so each tab opens its module's
 // data in-place instead of navigating away — same UX as the Communication tab.

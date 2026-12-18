@@ -6,7 +6,8 @@ import { FormHead, RecordLoading } from "../../recordParts";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { AreaOfFocus, Funding, ProjectPhotoInput } from "@/types/project";
 import {
   getClub,

@@ -3,7 +3,7 @@
 // Super Admin: every district and club, and the way into its events, which open in that district's or club's dashboard.
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/ui/input";
 import Pagination from "@/components/Pagination";

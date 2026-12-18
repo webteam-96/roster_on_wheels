@@ -24,7 +24,8 @@
  */
 
 import { useEffect, useState, useRef } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { ChevronDown, Calendar } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { getClubAdminAvailableYears } from "@/services/api";

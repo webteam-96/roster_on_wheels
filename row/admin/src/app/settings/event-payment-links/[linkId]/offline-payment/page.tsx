@@ -3,7 +3,8 @@
 import { SaBack } from "@/app/settings/_ag/SaParts";
 import { useState, useEffect, Suspense } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   getEventPaymentLinkDetail, getEventTshirtSizes, getEventFoodPreferences,
   getEventRegistrations, getEventDesignations, recordOfflinePayment, updateOfflinePayment, getMemberPaymentDetail,

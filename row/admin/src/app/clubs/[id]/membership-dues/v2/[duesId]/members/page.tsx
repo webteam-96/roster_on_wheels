@@ -18,7 +18,8 @@
 import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import DateField from "@/components/DateField";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   Mail, FileText, Search, X, Globe, Banknote,
 } from "@/components/icons";

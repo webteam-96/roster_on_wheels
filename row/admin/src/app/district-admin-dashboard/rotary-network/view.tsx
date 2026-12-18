@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { Search, X, RefreshCw, Eye, Download } from "@/components/icons";
 import * as XLSX from "xlsx-js-style";
 import RotaryLoader from "@/components/RotaryLoader";

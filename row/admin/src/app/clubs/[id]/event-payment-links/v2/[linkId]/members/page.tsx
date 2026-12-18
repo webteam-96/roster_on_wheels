@@ -12,7 +12,8 @@
  */
 
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import Link from "next/link";
 import {
   Download, Mail, Receipt, CreditCard, Search, CheckCircle2, XCircle,

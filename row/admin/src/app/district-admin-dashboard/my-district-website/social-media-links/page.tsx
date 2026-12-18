@@ -33,7 +33,8 @@ import RequiredNote from "@/components/form/RequiredNote";
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { SOCIAL_PLATFORMS } from "@/types/socialLink";
 import {
   getDistrictSocialLinks,

@@ -3,7 +3,8 @@
 // M06 create an event in one Events org. It starts as a draft; publish it from the event's overview.
 
 import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import DataState, { EventsErrorCard } from "@/components/events/EventsStates";
 import { AgPage } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";

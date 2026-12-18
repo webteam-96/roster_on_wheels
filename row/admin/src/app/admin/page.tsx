@@ -3,7 +3,7 @@
 import HeroTabs from "@/components/ag/HeroTabs";
 import { SETUP_TABS } from "@/components/superadmin/superAdminNav";
 import { useState, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { ZoneListItem } from "@/types/zone";
 import { PagedResult } from "@/types/member";
 import { getZones, deleteZone, resolveDashboardLanding } from "@/services/api";

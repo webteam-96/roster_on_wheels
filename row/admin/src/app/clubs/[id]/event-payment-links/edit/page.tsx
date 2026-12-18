@@ -2,7 +2,8 @@
 
 import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getEventPaymentLinkDetail, updateEventPaymentLink, getEventRegistrations, saveEventRegistration, updateEventRegistration, deleteEventRegistration, getEventVendorSplits, saveEventVendorSplits, getEventDesignations, saveEventDesignation, deleteEventDesignation } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button, Input, Label, Textarea, Card, CardContent } from "@/components/sa/SaUi";

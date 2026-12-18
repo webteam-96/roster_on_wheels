@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { readBorrowedClub, useAuth } from "@/contexts/AuthContext";
 import RotaryLoader from "@/components/RotaryLoader";
 import { getClub } from "@/services/api";

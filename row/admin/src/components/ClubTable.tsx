@@ -10,7 +10,7 @@ import {
 import { MoreHorizontal, Pencil, Trash2, Building2 } from "@/components/icons";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import RotaryLoader from "@/components/RotaryLoader";
 
 interface ClubTableProps {

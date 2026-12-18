@@ -21,7 +21,8 @@ import { Button } from "@/components/base/buttons/button";
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import Link from "next/link";
 import {
   Info, Mail, ListChecks, Wallet, BadgeCheck, Save, Plus, Edit3, Trash2, AlertTriangle, X,

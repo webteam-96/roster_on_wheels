@@ -33,7 +33,8 @@ import {
   useRef,
   ReactNode,
 } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 
 import {
   getClubAdminOverview,

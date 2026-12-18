@@ -8,7 +8,8 @@
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiFileCopyLine, RiSaveLine } from "@remixicon/react";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";

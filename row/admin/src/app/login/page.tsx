@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { safeReturnPath } from "@/lib/returnUrl";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import Link from "next/link";
 import { Eye, EyeOff } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";

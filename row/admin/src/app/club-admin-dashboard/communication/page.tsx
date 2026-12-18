@@ -24,7 +24,8 @@
 import { startTransition, useEffect, useState } from "react";
 import AgTabSwap from "@/components/ag/AgTabSwap";
 import Link from "next/link";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { AgBento, AgCard, AgError, AgPage, AgProgress, AgSectionHead } from "@/components/ag/AgUi";

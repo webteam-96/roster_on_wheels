@@ -3,7 +3,7 @@
 // M06 edit an event's details.
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { AgError, AgPage } from "@/components/ag/AgUi";
 import { useEvent } from "@/components/events/EventContext";

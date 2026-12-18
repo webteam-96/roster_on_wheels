@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import MemberForm from "@/components/MemberForm";
 import { useAuth } from "@/contexts/AuthContext";
 import SuccessAlert from "@/components/SuccessAlert";

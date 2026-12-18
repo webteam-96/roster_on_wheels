@@ -3,7 +3,7 @@
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import DuesDraftsCard from "@/components/dues/DuesDraftsCard";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { getClubDuesList, deleteClubDues, toggleClubDuesActive, createClubDuesGoogleSheet, deleteClubDuesGoogleSheet } from "@/services/api";
 import { getCurrencySymbol } from "@/lib/currency";

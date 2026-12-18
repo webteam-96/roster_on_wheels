@@ -3,7 +3,7 @@
 // Super admin club search, AG design (3 Dec): navy lead with the figures, one aligned filter toolbar, results as an
 // AgTable (or the club cards grid), BoardUI pagination. Same API calls, filters, row navigation and delete as before.
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { RiAddLine, RiDeleteBinLine, RiLayoutGridLine, RiListUnordered, RiPencilLine, RiSearchLine } from "@remixicon/react";
 import { ClubListItem } from "@/types/club";
 import { DistrictListItem } from "@/types/district";

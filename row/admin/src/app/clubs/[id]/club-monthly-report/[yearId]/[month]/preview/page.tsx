@@ -2,7 +2,8 @@
 
 import { RecordHero, HeroChip, HeroTile, RecordLoading } from "../../../../recordParts";
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import { getMonthlyReportPreview, uploadMonthlyReportToDistrict, sendMonthlyReportEmail } from "@/services/api";
 import { generatePDFBase64 } from "@/utils/reportDownload";
 import { MonthlyReportPreview, ReportMeeting } from "@/types/clubMonthlyReport";

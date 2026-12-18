@@ -22,7 +22,8 @@ import Link from "next/link";
 
 import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useRouter } from "@/lib/curtainRouter";
 import {
   ArrowLeft, ArrowRight, Plus, Pencil, Trash2, Calendar, DollarSign,
   FolderOpen, Users, FileText, CheckCircle2, Loader2, ChevronDown, RefreshCw,
